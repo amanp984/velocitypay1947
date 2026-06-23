@@ -1,0 +1,62 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Eye, EyeOff, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { MobileShell, TopBar } from "@/components/upi/MobileShell";
+import { formatINR, SELF_ACCOUNT, useTransactions } from "@/lib/upi-store";
+
+export const Route = createFileRoute("/balance")({
+  head: () => ({ meta: [{ title: "Balance & History — PayFlow" }] }),
+  component: Balance,
+});
+
+function Balance() {
+  const [show, setShow] = useState(false);
+  const txns = useTransactions().slice(0, 5);
+  return (
+    <MobileShell>
+      <TopBar title="Balance & History" />
+      <div className="px-5 pb-10">
+        <div className="rounded-3xl bg-gradient-to-br from-bank to-primary text-primary-foreground p-5 shadow-card">
+          <div className="text-xs opacity-80">Available Balance</div>
+          <div className="mt-2 flex items-center gap-3">
+            <div className="text-3xl font-bold">
+              {show ? formatINR(SELF_ACCOUNT.balance) : "₹ ••••••"}
+            </div>
+            <button onClick={() => setShow((s) => !s)} className="opacity-80">
+              {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
+          <div className="mt-4 text-sm opacity-90">{SELF_ACCOUNT.bankName} • {SELF_ACCOUNT.masked}</div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between">
+          <h3 className="font-semibold">Recent Transactions</h3>
+          <Link to="/history" className="text-sm font-semibold text-bank inline-flex items-center gap-1">
+            View all <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        {txns.length === 0 ? (
+          <div className="mt-3 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            No transactions yet.
+          </div>
+        ) : (
+          <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
+            {txns.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
+                  {t.beneficiaryName.charAt(0).toUpperCase()}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium truncate">{t.beneficiaryName}</div>
+                  <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString("en-IN")}</div>
+                </div>
+                <div className="font-semibold">{t.type === "sent" ? "-" : "+"}{formatINR(t.amount)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </MobileShell>
+  );
+}
