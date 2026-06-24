@@ -3,7 +3,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankPicker } from "@/components/upi/BankPicker";
-import { getBank } from "@/lib/banks";
+import { BANKS, getBank } from "@/lib/banks";
 import { saveBeneficiary, setDraft, SELF_ACCOUNT } from "@/lib/upi-store";
 
 const search = z.object({
