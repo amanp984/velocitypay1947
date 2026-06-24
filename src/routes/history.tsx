@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
+import { BankLogo } from "@/components/upi/BankLogo";
 import { formatINR, useTransactions } from "@/lib/upi-store";
 import { getBankByName } from "@/lib/banks";
 
 export const Route = createFileRoute("/history")({
-  head: () => ({ meta: [{ title: "Transactions — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Transactions — FreedomPay" }] }),
   component: History,
 });
 
@@ -28,30 +29,28 @@ function History() {
 
   return (
     <MobileShell>
-      <TopBar title="" showHelp />
-      <div className="px-5">
-        <h1 className="text-3xl font-extrabold tracking-tight">Transactions</h1>
-
-        <div className="relative mt-5">
+      <TopBar title="Transactions" />
+      <div className="px-5 pb-10">
+        <div className="relative">
           <Search className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search contact"
-            className="w-full rounded-2xl border border-border bg-background pl-10 pr-3 py-4 text-base outline-none focus:border-bank"
+            className="w-full rounded-2xl border border-border bg-background pl-10 pr-3 py-3 text-sm outline-none focus:border-bank"
           />
         </div>
 
-        <div className="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button className="h-9 w-9 grid place-items-center rounded-full border border-border shrink-0">
-            <SlidersHorizontal className="h-4 w-4" />
+        <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button className="h-8 w-8 grid place-items-center rounded-full border border-border shrink-0">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
-          <span className="h-6 w-px bg-border mx-1" />
+          <span className="h-5 w-px bg-border mx-1" />
           {FILTERS.map((f) => (
             <button
               key={f}
               onClick={() => setActive(active === f ? null : f)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${
                 active === f ? "bg-foreground text-background border-foreground" : "border-border bg-background"
               }`}
             >
@@ -60,42 +59,38 @@ function History() {
           ))}
         </div>
 
-        <h3 className="mt-7 text-sm text-muted-foreground">This Month</h3>
+        <h3 className="mt-5 mb-1 text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+          Recent
+        </h3>
 
         {filtered.length === 0 ? (
           <div className="mt-8 text-center text-sm text-muted-foreground">No transactions yet.</div>
         ) : (
-          <ul className="mt-3 divide-y divide-border">
+          <ul className="divide-y divide-border">
             {filtered.map((t) => {
               const bank = getBankByName(t.bankName);
               const dt = new Date(t.createdAt);
               const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+              const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+              const statusColor =
+                t.status === "success" ? "text-success" : t.status === "failed" ? "text-destructive" : "text-muted-foreground";
               return (
                 <li key={t.id}>
-                  <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 py-4">
-                    <span className="h-12 w-12 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
-                      {t.beneficiaryName.charAt(0).toUpperCase()}
-                    </span>
+                  <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 py-3">
+                    <BankLogo bank={bank} size="md" />
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate uppercase text-sm">{t.beneficiaryName}</div>
-                      <div className="text-xs text-muted-foreground">{time}, Today</div>
-                      <div className="text-xs text-muted-foreground truncate">
-                        {t.upiId ?? `${t.bankName.toUpperCase()}${t.accountNumber ? "-xx" + t.accountNumber.slice(-4) : ""}`}
+                      <div className="font-semibold truncate text-sm">{t.beneficiaryName}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {t.bankName}
+                        {t.accountNumber ? ` • xx${t.accountNumber.slice(-4)}` : ""}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {date}, {time} · <span className={`capitalize ${statusColor}`}>{t.status}</span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className={`font-semibold ${t.type === "sent" ? "" : "text-success"}`}>
-                        {t.type === "sent" ? "-" : "+"}
-                        {formatINR(t.amount)}
-                      </div>
-                      <div className="mt-1 text-[10px] text-muted-foreground inline-flex items-center gap-1">
-                        {t.type === "sent" ? "from" : "to"}
-                        {bank && (
-                          <span className="rounded px-1 py-0.5 text-white text-[8px]" style={{ backgroundColor: bank.color }}>
-                            {bank.short.slice(0, 4)}
-                          </span>
-                        )}
-                      </div>
+                    <div className={`text-sm font-semibold shrink-0 ${t.type === "sent" ? "text-foreground" : "text-success"}`}>
+                      {t.type === "sent" ? "−" : "+"}
+                      {formatINR(t.amount)}
                     </div>
                   </Link>
                 </li>

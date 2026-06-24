@@ -30,17 +30,26 @@ function Home() {
   return (
     <div className="min-h-screen w-full bg-muted/40 flex justify-center">
       <div className="relative w-full max-w-md min-h-screen bg-background pb-32">
-        {/* Header */}
-        <header className="flex items-center justify-between px-5 pt-6 pb-4">
+        {/* Header: profile + welcome on left, FreedomPay logo centered, icons on right */}
+        <header className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-5 pb-4">
           <Link
             to="/"
             aria-label="Profile"
-            className="h-11 w-11 rounded-full bg-gradient-to-br from-primary to-bank ring-2 ring-background shadow-card grid place-items-center text-primary-foreground font-semibold"
+            className="relative z-10 flex min-w-0 items-center gap-2.5"
           >
-            R
+            <span className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-primary to-bank ring-2 ring-background shadow-card grid place-items-center text-primary-foreground font-semibold">
+              R
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[10px] text-muted-foreground">Welcome back</span>
+              <span className="block text-sm font-semibold truncate">Rahul</span>
+            </span>
           </Link>
-          <h1 className="font-display text-lg font-extrabold tracking-tight">PayFlow</h1>
-          <div className="flex items-center gap-1">
+          <h1 className="justify-self-center shrink-0 font-display text-[15px] font-extrabold tracking-tight">
+            <span className="text-primary">Freedom</span>
+            <span className="text-bank">Pay</span>
+          </h1>
+          <div className="relative z-10 flex items-center justify-end gap-0.5">
             <button aria-label="Search" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
               <Search className="h-5 w-5" />
             </button>
