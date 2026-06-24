@@ -50,6 +50,7 @@ function read<T>(key: string, fallback: T): T {
 function write<T>(key: string, value: T) {
   if (!isBrowser) return;
   localStorage.setItem(key, JSON.stringify(value));
+  invalidateCaches();
   emit();
 }
 
