@@ -50,11 +50,34 @@ function read<T>(key: string, fallback: T): T {
 function write<T>(key: string, value: T) {
   if (!isBrowser) return;
   localStorage.setItem(key, JSON.stringify(value));
+  invalidateCaches();
   emit();
 }
 
+let _benfCache: Beneficiary[] | null = null;
+let _benfRaw: string | null = null;
+let _txnCache: Transaction[] | null = null;
+let _txnRaw: string | null = null;
+
+function invalidateCaches() {
+  _benfCache = null;
+  _benfRaw = null;
+  _txnCache = null;
+  _txnRaw = null;
+}
+
 export function listBeneficiaries(): Beneficiary[] {
-  return read<Beneficiary[]>(BENF_KEY, []).sort((a, b) => b.createdAt - a.createdAt);
+  if (!isBrowser) return _benfCache ?? (_benfCache = []);
+  const raw = localStorage.getItem(BENF_KEY);
+  if (_benfCache && raw === _benfRaw) return _benfCache;
+  _benfRaw = raw;
+  try {
+    const arr = raw ? (JSON.parse(raw) as Beneficiary[]) : [];
+    _benfCache = [...arr].sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    _benfCache = [];
+  }
+  return _benfCache;
 }
 export function findBeneficiaryByAccount(account: string): Beneficiary | undefined {
   const a = account.replace(/\s+/g, "");
@@ -84,7 +107,17 @@ export function deleteBeneficiary(id: string) {
 }
 
 export function listTransactions(): Transaction[] {
-  return read<Transaction[]>(TXN_KEY, []).sort((a, b) => b.createdAt - a.createdAt);
+  if (!isBrowser) return _txnCache ?? (_txnCache = []);
+  const raw = localStorage.getItem(TXN_KEY);
+  if (_txnCache && raw === _txnRaw) return _txnCache;
+  _txnRaw = raw;
+  try {
+    const arr = raw ? (JSON.parse(raw) as Transaction[]) : [];
+    _txnCache = [...arr].sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    _txnCache = [];
+  }
+  return _txnCache;
 }
 export function getTransaction(id: string): Transaction | undefined {
   return listTransactions().find((t) => t.id === id);
