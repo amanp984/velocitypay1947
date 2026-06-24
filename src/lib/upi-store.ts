@@ -53,8 +53,30 @@ function write<T>(key: string, value: T) {
   emit();
 }
 
+let _benfCache: Beneficiary[] | null = null;
+let _benfRaw: string | null = null;
+let _txnCache: Transaction[] | null = null;
+let _txnRaw: string | null = null;
+
+function invalidateCaches() {
+  _benfCache = null;
+  _benfRaw = null;
+  _txnCache = null;
+  _txnRaw = null;
+}
+
 export function listBeneficiaries(): Beneficiary[] {
-  return read<Beneficiary[]>(BENF_KEY, []).sort((a, b) => b.createdAt - a.createdAt);
+  if (!isBrowser) return _benfCache ?? (_benfCache = []);
+  const raw = localStorage.getItem(BENF_KEY);
+  if (_benfCache && raw === _benfRaw) return _benfCache;
+  _benfRaw = raw;
+  try {
+    const arr = raw ? (JSON.parse(raw) as Beneficiary[]) : [];
+    _benfCache = [...arr].sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    _benfCache = [];
+  }
+  return _benfCache;
 }
 export function findBeneficiaryByAccount(account: string): Beneficiary | undefined {
   const a = account.replace(/\s+/g, "");
