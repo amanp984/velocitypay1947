@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router"
 import { useState } from "react";
 import { z } from "zod";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
+import { BankPicker } from "@/components/upi/BankPicker";
 import { BANKS, getBank } from "@/lib/banks";
 import { saveBeneficiary, setDraft, SELF_ACCOUNT } from "@/lib/upi-store";
 
@@ -61,19 +62,7 @@ function AddBenf() {
         <Field label="Beneficiary Name">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="w-full bg-transparent outline-none text-base font-medium" />
         </Field>
-        <Field label="Bank">
-          <select
-            value={bId}
-            onChange={(e) => setBId(e.target.value)}
-            className="w-full bg-transparent outline-none text-base font-medium"
-          >
-            {BANKS.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <BankPicker value={bId} onChange={setBId} label="Bank" />
         <Field label="Account Number">
           <input
             inputMode="numeric"

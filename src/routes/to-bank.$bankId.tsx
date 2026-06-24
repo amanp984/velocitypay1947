@@ -2,6 +2,7 @@ import { createFileRoute, notFound, useNavigate, useParams } from "@tanstack/rea
 import { useMemo, useState } from "react";
 import { CheckCircle2, Info } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
+import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
 import { findBeneficiaryByAccount, setDraft, SELF_ACCOUNT } from "@/lib/upi-store";
 
@@ -58,12 +59,7 @@ function Page() {
       <TopBar title="Enter account details" />
       <div className="px-5 pb-10">
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
-          <span
-            className="h-10 w-10 rounded-xl grid place-items-center text-white font-bold text-[11px]"
-            style={{ backgroundColor: bank.color }}
-          >
-            {bank.short.slice(0, 4)}
-          </span>
+          <BankLogo bank={bank} size="md" />
           <div>
             <div className="text-xs text-muted-foreground">Transferring to</div>
             <div className="font-semibold">{bank.name}</div>
