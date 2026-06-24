@@ -107,7 +107,17 @@ export function deleteBeneficiary(id: string) {
 }
 
 export function listTransactions(): Transaction[] {
-  return read<Transaction[]>(TXN_KEY, []).sort((a, b) => b.createdAt - a.createdAt);
+  if (!isBrowser) return _txnCache ?? (_txnCache = []);
+  const raw = localStorage.getItem(TXN_KEY);
+  if (_txnCache && raw === _txnRaw) return _txnCache;
+  _txnRaw = raw;
+  try {
+    const arr = raw ? (JSON.parse(raw) as Transaction[]) : [];
+    _txnCache = [...arr].sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    _txnCache = [];
+  }
+  return _txnCache;
 }
 export function getTransaction(id: string): Transaction | undefined {
   return listTransactions().find((t) => t.id === id);
