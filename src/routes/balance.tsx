@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eye, EyeOff, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Wallet } from "lucide-react";
 import { useState } from "react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
-import { formatINR, SELF_ACCOUNT, useTransactions } from "@/lib/upi-store";
+import { formatINR, maskAccount, usePrimaryAccount, useTransactions } from "@/lib/upi-store";
 
 export const Route = createFileRoute("/balance")({
-  head: () => ({ meta: [{ title: "Balance & History — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Balance & History — FreedomPay" }] }),
   component: Balance,
 });
 
 function Balance() {
   const [show, setShow] = useState(false);
+  const primary = usePrimaryAccount();
   const txns = useTransactions().slice(0, 5);
   return (
     <MobileShell>
@@ -20,14 +21,23 @@ function Balance() {
           <div className="text-xs opacity-80">Available Balance</div>
           <div className="mt-2 flex items-center gap-3">
             <div className="text-3xl font-bold">
-              {show ? formatINR(SELF_ACCOUNT.balance) : "₹ ••••••"}
+              {show ? formatINR(primary.balance) : "₹ ••••••"}
             </div>
             <button onClick={() => setShow((s) => !s)} className="opacity-80">
               {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
           </div>
-          <div className="mt-4 text-sm opacity-90">{SELF_ACCOUNT.bankName} • {SELF_ACCOUNT.masked}</div>
+          <div className="mt-4 text-sm opacity-90">{primary.bankName} • {maskAccount(primary.accountNumber)}</div>
         </div>
+
+        <Link
+          to="/manage-accounts"
+          className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 active:scale-[0.99]"
+        >
+          <Wallet className="h-5 w-5 text-bank" />
+          <span className="flex-1 font-semibold text-sm">Manage Accounts</span>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
 
         <div className="mt-6 flex items-center justify-between">
           <h3 className="font-semibold">Recent Transactions</h3>

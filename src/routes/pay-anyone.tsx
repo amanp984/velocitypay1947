@@ -1,11 +1,12 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Search, User, AtSign } from "lucide-react";
+import { Search, AtSign, Plus, Pencil, Trash2, Users } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
-import { setDraft, useBeneficiaries, SELF_ACCOUNT } from "@/lib/upi-store";
+import { buildDraftFrom, deleteBeneficiary, setDraft, useBeneficiaries } from "@/lib/upi-store";
+import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 
 export const Route = createFileRoute("/pay-anyone")({
-  head: () => ({ meta: [{ title: "Pay Anyone — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Pay Anyone — FreedomPay" }] }),
   component: PayAnyone,
 });
 
@@ -25,14 +26,14 @@ function PayAnyone() {
 
   const goWithUpi = () => {
     if (!upi.trim()) return;
-    setDraft({
-      recipientName: upi.split("@")[0],
-      upiId: upi.trim(),
-      bankId: "upi",
-      bankName: "UPI",
-      fromBankId: SELF_ACCOUNT.bankId,
-      fromAccountMasked: SELF_ACCOUNT.masked,
-    });
+    setDraft(
+      buildDraftFrom({
+        recipientName: upi.split("@")[0],
+        upiId: upi.trim(),
+        bankId: "upi",
+        bankName: "UPI",
+      }),
+    );
     nav({ to: "/pay/amount" });
   };
 
@@ -40,7 +41,9 @@ function PayAnyone() {
     <MobileShell>
       <TopBar title="Pay Anyone" />
       <div className="px-5 pb-10">
-        <div className="relative">
+        <PrimaryAccountBar />
+
+        <div className="relative mt-4">
           <AtSign className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={upi}
@@ -56,16 +59,31 @@ function PayAnyone() {
           </button>
         </div>
 
-        <div className="mt-6">
-          <div className="relative">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search beneficiary"
-              className="w-full rounded-2xl border border-border bg-card pl-9 pr-3 py-3 text-sm outline-none focus:border-bank"
-            />
-          </div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Link
+            to="/beneficiaries/add"
+            className="rounded-2xl border border-border bg-card p-4 flex items-center gap-3 active:scale-[0.99]"
+          >
+            <Plus className="h-5 w-5 text-bank" />
+            <span className="text-sm font-semibold">Add Beneficiary</span>
+          </Link>
+          <Link
+            to="/beneficiaries"
+            className="rounded-2xl border border-border bg-card p-4 flex items-center gap-3 active:scale-[0.99]"
+          >
+            <Users className="h-5 w-5 text-bank" />
+            <span className="text-sm font-semibold">Manage</span>
+          </Link>
+        </div>
+
+        <div className="mt-5 relative">
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search beneficiary"
+            className="w-full rounded-2xl border border-border bg-card pl-9 pr-3 py-3 text-sm outline-none focus:border-bank"
+          />
         </div>
 
         <h3 className="mt-6 mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -78,31 +96,50 @@ function PayAnyone() {
         ) : (
           <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
             {filtered.map((b) => (
-              <li key={b.id}>
+              <li key={b.id} className="flex items-center gap-3 px-3 py-3">
                 <button
                   onClick={() => {
-                    setDraft({
-                      recipientName: b.name,
-                      accountNumber: b.accountNumber,
-                      bankId: b.bankId,
-                      bankName: b.bankName,
-                      fromBankId: SELF_ACCOUNT.bankId,
-                      fromAccountMasked: SELF_ACCOUNT.masked,
-                    });
+                    setDraft(
+                      buildDraftFrom({
+                        recipientName: b.name,
+                        accountNumber: b.accountNumber,
+                        ifsc: b.ifsc,
+                        bankId: b.bankId,
+                        bankName: b.bankName,
+                        isSavedBeneficiary: true,
+                      }),
+                    );
                     nav({ to: "/pay/amount" });
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/60"
+                  className="flex-1 flex items-center gap-3 min-w-0 text-left"
                 >
                   <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
                     {b.name.charAt(0).toUpperCase()}
                   </span>
                   <span className="flex-1 min-w-0">
-                    <div className="font-medium truncate">{b.name}</div>
+                    <div className="font-medium truncate">
+                      {b.name}
+                      {b.nickname && <span className="ml-2 text-xs text-muted-foreground">({b.nickname})</span>}
+                    </div>
                     <div className="text-xs text-muted-foreground truncate">
                       {b.bankName} • xx{b.accountNumber.slice(-4)}
                     </div>
                   </span>
-                  <User className="h-4 w-4 text-muted-foreground" />
+                </button>
+                <Link
+                  to="/beneficiaries/add"
+                  search={{ editId: b.id } as never}
+                  aria-label="Edit"
+                  className="h-9 w-9 grid place-items-center rounded-full hover:bg-muted"
+                >
+                  <Pencil className="h-4 w-4 text-muted-foreground" />
+                </Link>
+                <button
+                  onClick={() => deleteBeneficiary(b.id)}
+                  aria-label="Delete"
+                  className="h-9 w-9 grid place-items-center rounded-full hover:bg-destructive/10 text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </li>
             ))}

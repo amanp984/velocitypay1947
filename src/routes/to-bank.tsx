@@ -1,9 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronRight, Users, Plus, ArrowLeftRight, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { searchBanks } from "@/lib/banks";
+import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 
 export const Route = createFileRoute("/to-bank")({
   head: () => ({ meta: [{ title: "To Bank & Self A/c — FreedomPay" }] }),
@@ -19,28 +20,9 @@ function ToBank() {
     <MobileShell>
       <TopBar title="To Bank & Self A/c" />
       <div className="px-5 pb-10">
-        <h3 className="text-[20px] font-bold tracking-tight">Transfer to</h3>
+        <PrimaryAccountBar label="Sending from" />
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <Link
-            to="/self-transfer"
-            className="rounded-2xl border border-border bg-card p-4 shadow-card flex flex-col gap-2 active:scale-[0.99]"
-          >
-            <ArrowLeftRight className="h-5 w-5 text-bank" />
-            <div className="font-semibold">Self Transfer</div>
-            <div className="text-xs text-muted-foreground">Between your accounts</div>
-          </Link>
-          <Link
-            to="/beneficiaries"
-            className="rounded-2xl border border-border bg-card p-4 shadow-card flex flex-col gap-2 active:scale-[0.99]"
-          >
-            <Users className="h-5 w-5 text-bank" />
-            <div className="font-semibold">Manage Beneficiary</div>
-            <div className="text-xs text-muted-foreground">Saved payees</div>
-          </Link>
-        </div>
-
-        <h3 className="mt-7 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="mt-5 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Select Bank
         </h3>
 
@@ -76,13 +58,6 @@ function ToBank() {
             ))
           )}
         </ul>
-
-        <Link
-          to="/beneficiaries/add"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-bank"
-        >
-          <Plus className="h-4 w-4" /> Add new beneficiary
-        </Link>
       </div>
     </MobileShell>
   );
