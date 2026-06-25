@@ -50,7 +50,7 @@ function AddBenf() {
 
   const valid = name.trim().length >= 2 && acc.length >= 8 && bId;
 
-  const submit = () => {
+  const submit = async () => {
     if (!valid) return;
     const bank = getBank(bId)!;
     if (editing) {
@@ -66,7 +66,7 @@ function AddBenf() {
       nav({ to: "/beneficiaries" });
       return;
     }
-    const saved = saveBeneficiary({
+    const saved = await saveBeneficiary({
       name: name.trim(),
       bankId: bank.id,
       bankName: bank.name,
@@ -75,6 +75,7 @@ function AddBenf() {
       nickname: nickname.trim() || undefined,
       mobile: mobile.trim() || undefined,
     });
+
     if (next === "pay") {
       setDraft(
         buildDraftFrom({

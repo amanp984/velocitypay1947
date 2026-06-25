@@ -37,28 +37,43 @@ function PinScreen() {
   const submit = () => {
     if (pin.length !== 4 || submitted || !draft) return;
     setSubmitted(true);
+    if (!draft) return;
     setShowAnimation(true);
-    // Create the transaction immediately so data flows through
-    const txn = addTransaction({
-      amount: draft.amount!,
-      type: "sent",
-      status: "success",
-      beneficiaryName: draft.recipientName,
-      accountNumber: draft.accountNumber,
-      upiId: draft.upiId,
-      bankId: draft.bankId,
-      bankName: draft.bankName,
-      fromBankId: draft.fromBankId,
-      fromBankName: draft.fromBankName,
-      fromAccountMasked: draft.fromAccountMasked,
-    });
-    // Hold animation, then navigate
-    const t = setTimeout(() => {
-      clearDraft();
-      nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
-    }, 2600);
-    return () => clearTimeout(t);
+    let cancelled = false;
+    const startedAt = Date.now();
+    (async () => {
+      try {
+        const txn = await addTransaction({
+          amount: draft.amount!,
+          type: "sent",
+          status: "success",
+          beneficiaryName: draft.recipientName,
+          accountNumber: draft.accountNumber,
+          upiId: draft.upiId,
+          bankId: draft.bankId,
+          bankName: draft.bankName,
+          fromBankId: draft.fromBankId,
+          fromBankName: draft.fromBankName,
+          fromAccountMasked: draft.fromAccountMasked,
+        });
+        const elapsed = Date.now() - startedAt;
+        const wait = Math.max(0, 2400 - elapsed);
+        setTimeout(() => {
+          if (cancelled) return;
+          clearDraft();
+          nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
+        }, wait);
+      } catch (e) {
+        console.error(e);
+        setShowAnimation(false);
+        alert("Payment failed. Please try again.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   };
+
 
   if (!draft) return null;
 
