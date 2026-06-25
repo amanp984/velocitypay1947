@@ -289,9 +289,15 @@ export function findBeneficiaryByAccount(account: string): Beneficiary | undefin
   if (!a) return undefined;
   return _benf.find((b) => b.accountNumber === a);
 }
+export function findBeneficiaryByUpi(upi: string): Beneficiary | undefined {
+  const u = upi.trim().toLowerCase();
+  if (!u) return undefined;
+  return _benf.find((b) => b.bankId === "upi" && b.accountNumber.toLowerCase() === u);
+}
 export function getBeneficiary(id: string): Beneficiary | undefined {
   return _benf.find((b) => b.id === id);
 }
+
 
 export async function saveBeneficiary(
   input: Omit<Beneficiary, "id" | "createdAt">,
