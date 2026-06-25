@@ -165,8 +165,8 @@ function AddAccountForm({ onClose }: { onClose: () => void }) {
           className="w-full bg-transparent outline-none text-base font-medium tracking-wide"
         />
       </Field>
-      <label className="flex items-center gap-2 text-sm">
       <Field label="Available Balance (₹)">
+
         <input
           inputMode="decimal"
           value={balance}
