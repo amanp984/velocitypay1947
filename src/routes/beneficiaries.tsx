@@ -1,15 +1,37 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Plus, Trash2, Pencil, Search, AtSign } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { deleteBeneficiary, useBeneficiaries } from "@/lib/upi-store";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/beneficiaries")({
-  head: () => ({ meta: [{ title: "Manage Beneficiaries — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Manage Beneficiaries — FreedomPay" }] }),
   component: BenfList,
 });
 
 function BenfList() {
   const items = useBeneficiaries();
+  const [q, setQ] = useState("");
+
+  const filtered = items.filter(
+    (b) =>
+      !q ||
+      b.name.toLowerCase().includes(q.toLowerCase()) ||
+      b.accountNumber.toLowerCase().includes(q.toLowerCase()) ||
+      b.nickname?.toLowerCase().includes(q.toLowerCase()),
+  );
+
+  const confirmDelete = async (id: string, name: string) => {
+    if (!confirm(`Delete beneficiary "${name}"?`)) return;
+    try {
+      await deleteBeneficiary(id);
+      toast.success("Beneficiary deleted");
+    } catch {
+      toast.error("Could not delete");
+    }
+  };
+
   return (
     <MobileShell>
       <TopBar
@@ -21,6 +43,16 @@ function BenfList() {
         }
       />
       <div className="px-5 pb-10">
+        <div className="relative">
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name, account or UPI ID"
+            className="w-full rounded-2xl border border-border bg-card pl-9 pr-3 py-3 text-sm outline-none focus:border-bank"
+          />
+        </div>
+
         {items.length === 0 ? (
           <div className="mt-12 text-center">
             <div className="mx-auto h-16 w-16 rounded-full bg-bank-surface grid place-items-center text-bank text-2xl">
@@ -35,33 +67,46 @@ function BenfList() {
               Add Beneficiary
             </Link>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="mt-8 text-center text-sm text-muted-foreground">No matches.</div>
         ) : (
-          <ul className="rounded-2xl border border-border bg-card divide-y divide-border">
-            {items.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
-                  {b.name.charAt(0).toUpperCase()}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">
-                    {b.name}
-                    {b.nickname && (
-                      <span className="ml-2 text-xs text-muted-foreground">({b.nickname})</span>
-                    )}
+          <ul className="mt-4 rounded-2xl border border-border bg-card divide-y divide-border">
+            {filtered.map((b) => {
+              const isUpi = b.bankId === "upi";
+              return (
+                <li key={b.id} className="flex items-center gap-3 px-4 py-3">
+                  <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
+                    {isUpi ? <AtSign className="h-5 w-5" /> : b.name.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium truncate">
+                      {b.name}
+                      {b.nickname && (
+                        <span className="ml-2 text-xs text-muted-foreground">({b.nickname})</span>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {isUpi ? b.accountNumber : `${b.bankName} • xx${b.accountNumber.slice(-4)}`}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground truncate">
-                    {b.bankName} • xx{b.accountNumber.slice(-4)}
-                  </div>
-                </div>
-                <button
-                  onClick={() => deleteBeneficiary(b.id)}
-                  aria-label="Delete"
-                  className="h-9 w-9 grid place-items-center rounded-full hover:bg-destructive/10 text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </li>
-            ))}
+                  <Link
+                    to="/beneficiaries/add"
+                    search={{ editId: b.id } as never}
+                    aria-label="Edit"
+                    className="h-9 w-9 grid place-items-center rounded-full hover:bg-muted"
+                  >
+                    <Pencil className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                  <button
+                    onClick={() => confirmDelete(b.id, b.name)}
+                    aria-label="Delete"
+                    className="h-9 w-9 grid place-items-center rounded-full hover:bg-destructive/10 text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
