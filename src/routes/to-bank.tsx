@@ -1,9 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { ChevronRight, Search } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
-import { BankLogo } from "@/components/upi/BankLogo";
-import { searchBanks } from "@/lib/banks";
+import { BankPicker } from "@/components/upi/BankPicker";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 
 export const Route = createFileRoute("/to-bank")({
@@ -13,8 +10,6 @@ export const Route = createFileRoute("/to-bank")({
 
 function ToBank() {
   const nav = useNavigate();
-  const [q, setQ] = useState("");
-  const banks = useMemo(() => searchBanks(q), [q]);
 
   return (
     <MobileShell>
@@ -23,41 +18,18 @@ function ToBank() {
         <PrimaryAccountBar label="Sending from" />
 
         <h3 className="mt-5 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Select Bank
+          Beneficiary Bank
         </h3>
 
-        <div className="relative mb-3">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search bank"
-            className="w-full rounded-2xl border border-border bg-card pl-9 pr-3 py-3 text-sm outline-none focus:border-bank"
-          />
-        </div>
+        <BankPicker
+          label="Select Bank"
+          placeholder="Tap to select beneficiary bank"
+          onChange={(bankId) => nav({ to: "/to-bank/$bankId", params: { bankId } })}
+        />
 
-        <ul className="rounded-2xl border border-border bg-card divide-y divide-border overflow-hidden">
-          {banks.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">No banks found</li>
-          ) : (
-            banks.map((b) => (
-              <li key={b.id}>
-                <button
-                  type="button"
-                  onClick={() => nav({ to: "/to-bank/$bankId", params: { bankId: b.id } })}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/60"
-                >
-                  <BankLogo bank={b} size="sm" />
-                  <span className="flex-1 min-w-0">
-                    <div className="font-medium truncate text-sm">{b.name}</div>
-                    <div className="text-[11px] text-muted-foreground">{b.category}</div>
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
+        <p className="mt-3 text-xs text-muted-foreground px-1">
+          Search and select the bank where the recipient holds their account. You will enter the account number on the next step.
+        </p>
       </div>
     </MobileShell>
   );
