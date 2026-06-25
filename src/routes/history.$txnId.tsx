@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowUpRight, Check, Copy, HelpCircle, Share2 } from "lucide-react";
+import { ArrowUpRight, Copy, HelpCircle, Share2 } from "lucide-react";
 import {
   buildDraftFrom,
   formatINR,
@@ -9,7 +9,9 @@ import {
 } from "@/lib/upi-store";
 import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
+import { shareReceipt } from "@/lib/receipt-image";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({ meta: [{ title: "Transaction Details — FreedomPay" }] }),

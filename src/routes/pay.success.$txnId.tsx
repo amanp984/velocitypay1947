@@ -149,18 +149,12 @@ function Success() {
         {/* Bottom actions */}
         <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 py-4 flex gap-3" style={{ backgroundColor: "#1f6e57" }}>
           <button
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({ title: "Payment Receipt", text: `Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}` });
-              } else {
-                navigator.clipboard.writeText(`Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`);
-                toast.success("Copied receipt");
-              }
-            }}
+            onClick={() => shareReceipt(txn)}
             className="flex-1 rounded-2xl border border-white/40 text-white font-semibold py-3.5 inline-flex items-center justify-center gap-2"
           >
             Share <Share2 className="h-4 w-4" />
           </button>
+
           <Link
             to="/"
             className="flex-1 rounded-2xl border border-white text-white font-semibold py-3.5 text-center"
