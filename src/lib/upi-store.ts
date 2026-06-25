@@ -626,11 +626,12 @@ export const SELF_ACCOUNT = {
 
 /* -------- Legacy addTransaction shim (kept for older callers) -------- */
 export async function addTransaction(
-  input: Omit<Transaction, "id" | "utr" | "txnId" | "createdAt">,
+  input: Omit<Transaction, "id" | "utr" | "txnId" | "createdAt"> & { beneficiaryId?: string },
 ): Promise<Transaction> {
   const sender = getPrimaryAccount();
   return processPayment({
     senderAccountId: sender.id,
+    beneficiaryId: input.beneficiaryId,
     receiverName: input.beneficiaryName,
     receiverBankId: input.bankId,
     receiverBank: input.bankName,

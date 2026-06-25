@@ -4,8 +4,9 @@ import { CheckCircle2, Info } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
-import { buildDraftFrom, findBeneficiaryByAccount, setDraft } from "@/lib/upi-store";
+import { buildDraftFrom, saveBeneficiary, setDraft, useBeneficiaries } from "@/lib/upi-store";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/to-bank/$bankId")({
   head: () => ({ meta: [{ title: "Enter Account — FreedomPay" }] }),
@@ -30,8 +31,14 @@ function Page() {
   const [conf, setConf] = useState("");
   const [name, setName] = useState("");
   const [ifsc, setIfsc] = useState("");
+  const [saving, setSaving] = useState(false);
+  const beneficiaries = useBeneficiaries();
 
-  const matched = useMemo(() => (acc.length >= 8 ? findBeneficiaryByAccount(acc) : undefined), [acc]);
+  const matched = useMemo(() => {
+    const account = acc.replace(/\D/g, "");
+    if (account.length < 8) return undefined;
+    return beneficiaries.find((b) => b.bankId === bank.id && b.accountNumber === account);
+  }, [acc, bank.id, beneficiaries]);
 
   // Auto-fill on beneficiary match
   useEffect(() => {
@@ -44,22 +51,40 @@ function Page() {
   const mismatch = !matched && conf.length > 0 && acc !== conf;
   const valid = matched
     ? acc.length >= 8
-    : acc.length >= 8 && acc === conf && name.trim().length >= 2;
+    : acc.length >= 8 && acc === conf && name.trim().length >= 2 && ifsc.trim().length >= 4;
 
-  const proceed = () => {
-    if (!valid) return;
-    setDraft(
-      buildDraftFrom({
-        recipientName: matched?.name ?? name.trim(),
+  const proceed = async () => {
+    if (!valid || saving) return;
+    setSaving(true);
+    try {
+      const saved = matched ?? await saveBeneficiary({
+        name: name.trim(),
         accountNumber: acc,
-        ifsc: matched?.ifsc ?? (ifsc.trim() || undefined),
+        ifsc: ifsc.trim().toUpperCase(),
         bankId: bank.id,
         bankName: bank.name,
-        isSavedBeneficiary: !!matched,
-        beneficiaryId: matched?.id,
+      });
+
+      if (!matched) toast.success("Beneficiary saved");
+
+    setDraft(
+      buildDraftFrom({
+        recipientName: saved.name,
+        accountNumber: saved.accountNumber,
+        ifsc: saved.ifsc,
+        bankId: bank.id,
+        bankName: bank.name,
+        isSavedBeneficiary: true,
+        beneficiaryId: saved.id,
       }),
     );
     nav({ to: "/pay/amount" });
+    } catch (e) {
+      console.error(e);
+      toast.error("Could not save beneficiary");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -139,11 +164,11 @@ function Page() {
         </div>
 
         <button
-          disabled={!valid}
+          disabled={!valid || saving}
           onClick={proceed}
           className="mt-8 w-full rounded-2xl bg-success text-success-foreground font-semibold py-4 disabled:opacity-40"
         >
-          Continue
+          {saving ? "Saving…" : "Continue"}
         </button>
       </div>
     </MobileShell>
