@@ -1,16 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Delete, ChevronDown, AlertCircle, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Delete, ChevronDown, AlertCircle, Check, Loader2 } from "lucide-react";
 import {
   addTransaction,
   clearDraft,
   formatINR,
   getDraft,
-  maskAccount,
   type PaymentDraft,
 } from "@/lib/upi-store";
-import pinSuccessAsset from "@/assets/pin-success.mp4.asset.json";
-const pinSuccessVideo = pinSuccessAsset.url;
+
 
 export const Route = createFileRoute("/pay/pin")({
   head: () => ({ meta: [{ title: "Enter UPI PIN — FreedomPay" }] }),
