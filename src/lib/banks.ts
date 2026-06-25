@@ -120,7 +120,9 @@ export const BANKS: Bank[] = [
   mk("Fino Payments Bank", "FINO", "#F58220", "Payments & Other"),
   mk("Dhanlaxmi Bank", "DLB", "#7A1F3D", "Payments & Other"),
   mk("Catholic Syrian Bank", "CSYB", "#0B6E4F", "Payments & Other"),
+  mk("UPI", "UPI", "#1f6e57", "Payments & Other"),
 ];
+
 
 export function getBank(id?: string | null): Bank | undefined {
   if (!id) return undefined;
