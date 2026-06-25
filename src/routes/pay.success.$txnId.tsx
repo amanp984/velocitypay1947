@@ -1,120 +1,150 @@
-import { createFileRoute, Link, notFound, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Check, Share2 } from "lucide-react";
-import { MobileShell } from "@/components/upi/MobileShell";
-import { clearDraft, formatINR, getTransaction, maskAccount } from "@/lib/upi-store";
-import { getBankByName } from "@/lib/banks";
-import { useEffect } from "react";
+import {
+  findBeneficiaryByAccount,
+  formatINR,
+  getTransaction,
+  saveBeneficiary,
+} from "@/lib/upi-store";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/pay/success/$txnId")({
-  head: () => ({ meta: [{ title: "Payment Successful — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Payment Successful — FreedomPay" }] }),
   component: Success,
-  notFoundComponent: () => (
-    <MobileShell>
-      <div className="p-6">Transaction not found.</div>
-    </MobileShell>
-  ),
-  loader: ({ params }) => {
-    // can't read localStorage on server; defer check to component
-    return { id: params.txnId };
-  },
 });
 
 function Success() {
   const { txnId } = useParams({ from: "/pay/success/$txnId" });
+  const nav = useNavigate();
   const txn = typeof window !== "undefined" ? getTransaction(txnId) : undefined;
+  const [showSave, setShowSave] = useState(false);
 
   useEffect(() => {
-    clearDraft();
-  }, []);
+    if (!txn) return;
+    if (txn.accountNumber && !findBeneficiaryByAccount(txn.accountNumber)) {
+      setShowSave(true);
+    }
+  }, [txn]);
 
   if (!txn) {
     return (
-      <MobileShell>
-        <div className="p-6 text-sm">Loading…</div>
-      </MobileShell>
+      <div className="min-h-screen grid place-items-center text-sm">Loading…</div>
     );
   }
 
-  const bank = getBankByName(txn.bankName);
   const dt = new Date(txn.createdAt);
   const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
   const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
 
+  const saveAsBenf = () => {
+    if (!txn.accountNumber) return;
+    saveBeneficiary({
+      name: txn.beneficiaryName,
+      bankId: txn.bankId,
+      bankName: txn.bankName,
+      accountNumber: txn.accountNumber,
+    });
+    toast.success("Beneficiary saved");
+    setShowSave(false);
+  };
+
   return (
-    <div className="min-h-screen w-full bg-muted/40 flex justify-center">
-      <div className="relative w-full max-w-md min-h-screen bg-background pb-32">
-        {/* Top hero */}
-        <div className="bg-success-surface px-5 pt-5 pb-6">
-          <div className="flex items-center justify-between">
-            <Link to="/" className="h-10 w-10 -ml-2 grid place-items-center rounded-full hover:bg-foreground/5">
-              ←
-            </Link>
-            <button className="h-10 w-10 grid place-items-center rounded-full hover:bg-foreground/5">?</button>
-          </div>
-          <div className="mt-2">
-            <div className="text-sm text-foreground/80">Successfully paid</div>
-            <div className="mt-2 flex items-center gap-3">
-              <h1 className="text-5xl font-bold tracking-tight">{formatINR(txn.amount)}</h1>
-              <span className="h-7 w-7 rounded-full bg-background grid place-items-center text-success">
-                <Check className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-muted-foreground">
-              {time}, {date}
-            </div>
+    <div className="min-h-screen w-full flex justify-center" style={{ backgroundColor: "#1f6e57" }}>
+      <div className="relative w-full max-w-md min-h-screen text-white flex flex-col pb-32" style={{ backgroundColor: "#1f6e57" }}>
+        {/* Top bar */}
+        <div className="px-5 pt-5 flex items-center justify-end">
+          <button className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-sm">
+            <span className="h-5 w-5 rounded grid place-items-center bg-orange-400 text-[10px] font-bold text-white">M</span>
+            Mcoins Zone
+          </button>
+        </div>
+
+        {/* Check icon */}
+        <div className="mt-6 grid place-items-center">
+          <div className="h-20 w-20 rounded-full bg-white grid place-items-center">
+            <Check className="h-10 w-10" style={{ color: "#1f6e57" }} strokeWidth={3} />
           </div>
         </div>
 
-        {/* To / From card */}
-        <div className="mx-4 -mt-4 rounded-3xl border border-border bg-card shadow-card p-5">
-          <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">TO</div>
-          <div className="mt-1 font-bold uppercase">{txn.beneficiaryName}</div>
-          <div className="mt-1 text-sm flex items-center gap-2">
-            {bank && (
-              <span className="h-5 w-5 rounded grid place-items-center text-[9px] text-white" style={{ backgroundColor: bank.color }}>
-                {bank.short.slice(0, 3)}
-              </span>
-            )}
-            <span className="uppercase">{txn.bankName}{txn.accountNumber ? ` ${maskAccount(txn.accountNumber)}` : ""}</span>
-          </div>
-          {txn.upiId && <div className="mt-1 text-xs text-muted-foreground">{txn.upiId}</div>}
-
-          <div className="my-4 border-t border-border" />
-
-          <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">FROM</div>
-          <div className="mt-1 font-semibold uppercase">Federal Bank xx9460</div>
-          <div className="mt-2 text-sm font-semibold text-success underline">View balance</div>
+        <div className="mt-5 text-center text-sm flex items-center justify-center gap-2">
+          <span className="font-semibold">Paid in a flash</span>
+          <span className="text-orange-300">⚡</span>
+          <span className="opacity-50">|</span>
+          <span className="opacity-90">{time}, {date}</span>
         </div>
 
-        {/* IDs */}
-        <div className="mx-4 mt-4 rounded-3xl border border-border bg-card shadow-card p-5 grid grid-cols-2 gap-4">
-          <div>
-            <div className="text-xs text-muted-foreground">UPI Txn ID</div>
-            <div className="mt-1 text-lg font-medium tracking-wide">{txn.txnId}</div>
+        {/* Recipient card */}
+        <div className="mx-5 mt-6 rounded-3xl p-6 text-center" style={{ backgroundColor: "#175044", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)" }}>
+          <div className="font-bold text-lg">{txn.beneficiaryName}</div>
+          <div className="text-sm text-white/70 mt-1 truncate">
+            {txn.upiId ?? (txn.accountNumber ? `${txn.bankName} • xx${txn.accountNumber.slice(-4)}` : txn.bankName)}
           </div>
-          <div>
-            <div className="text-xs text-muted-foreground">UTR</div>
-            <div className="mt-1 text-lg font-medium tracking-wide">{txn.utr}</div>
-          </div>
-        </div>
-
-        <div className="mt-8 px-5 text-center text-xs text-muted-foreground">
-          Powered by UPI • HDFC Bank
-        </div>
-
-        {/* Bottom actions */}
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-background border-t border-border px-5 py-4 flex gap-3">
+          <div className="mt-6 text-4xl font-bold tracking-tight">{formatINR(txn.amount)}</div>
           <Link
-            to="/history"
-            className="flex-1 rounded-2xl border border-success text-success font-semibold py-3.5 text-center"
+            to="/history/$txnId"
+            params={{ txnId: txn.id }}
+            className="mt-6 inline-block text-white font-semibold underline underline-offset-4"
           >
             View Details
           </Link>
+        </div>
+
+        {/* Save beneficiary prompt */}
+        {showSave && (
+          <div className="mx-5 mt-4 rounded-2xl bg-white/10 backdrop-blur p-4 flex items-center gap-3">
+            <div className="flex-1 text-sm">
+              <div className="font-semibold">Save as beneficiary?</div>
+              <div className="text-white/70 text-xs">Quickly pay {txn.beneficiaryName} next time.</div>
+            </div>
+            <button onClick={() => setShowSave(false)} className="text-sm px-3 py-2 rounded-lg border border-white/30">
+              Skip
+            </button>
+            <button onClick={saveAsBenf} className="text-sm px-3 py-2 rounded-lg bg-white text-[#1f6e57] font-semibold">
+              Save
+            </button>
+          </div>
+        )}
+
+        {/* Rewards */}
+        <div className="mx-5 mt-6 rounded-2xl bg-white/95 text-foreground p-5 text-center">
+          <div className="mx-auto h-12 w-12 rounded-xl bg-gradient-to-br from-indigo-200 to-indigo-100 grid place-items-center text-indigo-600 font-bold">
+            M
+          </div>
+          <div className="mt-2 font-bold">Win from ₹2,00,000</div>
+          <div className="text-xs text-muted-foreground">Valid on verified merchant payments</div>
+          <button
+            onClick={() => nav({ to: "/" })}
+            className="mt-3 font-semibold underline underline-offset-4"
+          >
+            Pay Again
+          </button>
+        </div>
+
+        <div className="mt-auto text-center text-xs text-white/70 pb-4">
+          Powered by UPI • {txn.fromBankName ?? "HDFC Bank"}
+        </div>
+
+        {/* Bottom actions */}
+        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 py-4 flex gap-3" style={{ backgroundColor: "#1f6e57" }}>
+          <button
+            onClick={() => {
+              if (navigator.share) {
+                navigator.share({ title: "Payment Receipt", text: `Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}` });
+              } else {
+                navigator.clipboard.writeText(`Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`);
+                toast.success("Copied receipt");
+              }
+            }}
+            className="flex-1 rounded-2xl border border-white/40 text-white font-semibold py-3.5 inline-flex items-center justify-center gap-2"
+          >
+            Share <Share2 className="h-4 w-4" />
+          </button>
           <Link
             to="/"
-            className="flex-1 rounded-2xl bg-success text-success-foreground font-semibold py-3.5 text-center inline-flex items-center justify-center gap-2"
+            className="flex-1 rounded-2xl border border-white text-white font-semibold py-3.5 text-center"
           >
-            <Share2 className="h-4 w-4" /> Share
+            Done
           </Link>
         </div>
       </div>

@@ -1,23 +1,19 @@
 import { createFileRoute, notFound, useNavigate, useParams } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Info } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
-import { findBeneficiaryByAccount, setDraft, SELF_ACCOUNT } from "@/lib/upi-store";
+import { buildDraftFrom, findBeneficiaryByAccount, setDraft } from "@/lib/upi-store";
+import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 
 export const Route = createFileRoute("/to-bank/$bankId")({
-  head: () => ({ meta: [{ title: "Enter Account — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Enter Account — FreedomPay" }] }),
   component: Page,
   notFoundComponent: () => (
     <MobileShell>
       <TopBar title="Bank not found" />
       <div className="px-5 text-sm text-muted-foreground">This bank isn't available.</div>
-    </MobileShell>
-  ),
-  errorComponent: () => (
-    <MobileShell>
-      <TopBar title="Something went wrong" />
     </MobileShell>
   ),
   loader: ({ params }) => {
@@ -32,33 +28,45 @@ function Page() {
   const nav = useNavigate();
   const [acc, setAcc] = useState("");
   const [conf, setConf] = useState("");
+  const [name, setName] = useState("");
+  const [ifsc, setIfsc] = useState("");
 
   const matched = useMemo(() => (acc.length >= 8 ? findBeneficiaryByAccount(acc) : undefined), [acc]);
+
+  // Auto-fill on beneficiary match
+  useEffect(() => {
+    if (matched) {
+      setName(matched.name);
+      setIfsc(matched.ifsc ?? "");
+    }
+  }, [matched]);
+
   const mismatch = conf.length > 0 && acc !== conf;
-  const valid = acc.length >= 8 && acc === conf;
+  const baseValid = acc.length >= 8 && acc === conf;
+  const valid = baseValid && (matched ? true : name.trim().length >= 2);
 
   const proceed = () => {
     if (!valid) return;
-    setDraft({
-      recipientName: matched?.name ?? "Beneficiary",
-      accountNumber: acc,
-      bankId: bank.id,
-      bankName: bank.name,
-      fromBankId: SELF_ACCOUNT.bankId,
-      fromAccountMasked: SELF_ACCOUNT.masked,
-    });
-    if (matched) {
-      nav({ to: "/pay/amount" });
-    } else {
-      nav({ to: "/beneficiaries/add", search: { account: acc, bankId: bank.id, next: "pay" } });
-    }
+    setDraft(
+      buildDraftFrom({
+        recipientName: matched?.name ?? name.trim(),
+        accountNumber: acc,
+        ifsc: matched?.ifsc ?? (ifsc.trim() || undefined),
+        bankId: bank.id,
+        bankName: bank.name,
+        isSavedBeneficiary: !!matched,
+      }),
+    );
+    nav({ to: "/pay/amount" });
   };
 
   return (
     <MobileShell>
       <TopBar title="Enter account details" />
       <div className="px-5 pb-10">
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+        <PrimaryAccountBar label="Sending from" />
+
+        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
           <BankLogo bank={bank} size="md" />
           <div>
             <div className="text-xs text-muted-foreground">Transferring to</div>
@@ -88,25 +96,46 @@ function Page() {
               onPaste={(e) => e.preventDefault()}
             />
           </Field>
-        </div>
 
-        {matched ? (
-          <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-success-surface text-success px-4 py-3">
-            <CheckCircle2 className="h-5 w-5 mt-0.5" />
-            <div className="text-sm">
-              <div className="font-semibold">{matched.name}</div>
-              <div className="opacity-80">Saved beneficiary • {matched.bankName}</div>
+          {matched ? (
+            <div className="flex items-start gap-2.5 rounded-2xl bg-success-surface text-success px-4 py-3">
+              <CheckCircle2 className="h-5 w-5 mt-0.5" />
+              <div className="text-sm">
+                <div className="font-semibold">{matched.name}</div>
+                <div className="opacity-80">
+                  Saved beneficiary • {matched.bankName}
+                  {matched.ifsc ? ` • ${matched.ifsc}` : ""}
+                </div>
+              </div>
             </div>
-          </div>
-        ) : acc.length >= 8 ? (
-          <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-warning-surface text-foreground/80 px-4 py-3">
-            <Info className="h-5 w-5 mt-0.5" />
-            <div className="text-sm">
-              <div className="font-semibold">Beneficiary not found</div>
-              <div className="opacity-80">You'll add their details on the next screen.</div>
-            </div>
-          </div>
-        ) : null}
+          ) : acc.length >= 8 ? (
+            <>
+              <div className="flex items-start gap-2.5 rounded-2xl bg-warning-surface text-foreground/80 px-4 py-3">
+                <Info className="h-5 w-5 mt-0.5" />
+                <div className="text-sm">
+                  <div className="font-semibold">New account</div>
+                  <div className="opacity-80">Enter recipient details below. You can save it after payment.</div>
+                </div>
+              </div>
+              <Field label="Account Holder Name">
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Full name as on bank account"
+                  className="w-full bg-transparent text-base font-medium outline-none"
+                />
+              </Field>
+              <Field label="IFSC Code (optional)">
+                <input
+                  value={ifsc}
+                  onChange={(e) => setIfsc(e.target.value.toUpperCase().slice(0, 11))}
+                  placeholder="e.g. HDFC0001234"
+                  className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
+                />
+              </Field>
+            </>
+          ) : null}
+        </div>
 
         <button
           disabled={!valid}
@@ -120,15 +149,7 @@ function Page() {
   );
 }
 
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <div className={`rounded-2xl border bg-card px-4 py-3 ${error ? "border-destructive" : "border-border focus-within:border-bank"}`}>

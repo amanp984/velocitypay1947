@@ -66,6 +66,9 @@ function Home() {
             <ActionTile to="/scan" label="Scan any QR" icon={<QrCode className="h-6 w-6" />} />
             <ActionTile to="/pay-anyone" label="Pay Anyone" icon={<UserPlus className="h-6 w-6" />} />
             <ActionTile to="/to-bank" label="To Bank & Self A/c" icon={<Landmark className="h-6 w-6" />} />
+            <ActionTile to="/manage-accounts" label="Manage Accounts" icon={<Wallet className="h-6 w-6" />} />
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-3">
             <ActionTile to="/balance" label="Balance & History" icon={<Wallet className="h-6 w-6" />} />
           </div>
         </section>

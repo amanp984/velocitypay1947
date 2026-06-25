@@ -1,54 +1,91 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankPicker } from "@/components/upi/BankPicker";
 import { BANKS, getBank } from "@/lib/banks";
-import { saveBeneficiary, setDraft, SELF_ACCOUNT } from "@/lib/upi-store";
+import {
+  buildDraftFrom,
+  getBeneficiary,
+  saveBeneficiary,
+  setDraft,
+  updateBeneficiary,
+} from "@/lib/upi-store";
 
 const search = z.object({
   account: z.string().optional(),
   bankId: z.string().optional(),
   next: z.enum(["pay", "list"]).optional(),
+  editId: z.string().optional(),
 });
 
 export const Route = createFileRoute("/beneficiaries/add")({
-  head: () => ({ meta: [{ title: "Add Beneficiary — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Add Beneficiary — FreedomPay" }] }),
   validateSearch: search,
   component: AddBenf,
 });
 
 function AddBenf() {
   const nav = useNavigate();
-  const { account, bankId, next } = useSearch({ from: "/beneficiaries/add" });
-  const [name, setName] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [bId, setBId] = useState(bankId ?? BANKS[0].id);
-  const [acc, setAcc] = useState(account ?? "");
+  const { account, bankId, next, editId } = useSearch({ from: "/beneficiaries/add" });
+  const editing = editId ? getBeneficiary(editId) : undefined;
+
+  const [name, setName] = useState(editing?.name ?? "");
+  const [nickname, setNickname] = useState(editing?.nickname ?? "");
+  const [mobile, setMobile] = useState(editing?.mobile ?? "");
+  const [ifsc, setIfsc] = useState(editing?.ifsc ?? "");
+  const [bId, setBId] = useState(editing?.bankId ?? bankId ?? BANKS[0].id);
+  const [acc, setAcc] = useState(editing?.accountNumber ?? account ?? "");
+
+  useEffect(() => {
+    if (editing) {
+      setName(editing.name);
+      setNickname(editing.nickname ?? "");
+      setMobile(editing.mobile ?? "");
+      setIfsc(editing.ifsc ?? "");
+      setBId(editing.bankId);
+      setAcc(editing.accountNumber);
+    }
+  }, [editId]);
 
   const valid = name.trim().length >= 2 && acc.length >= 8 && bId;
 
   const submit = () => {
     if (!valid) return;
     const bank = getBank(bId)!;
+    if (editing) {
+      updateBeneficiary(editing.id, {
+        name: name.trim(),
+        bankId: bank.id,
+        bankName: bank.name,
+        accountNumber: acc,
+        ifsc: ifsc.trim() || undefined,
+        nickname: nickname.trim() || undefined,
+        mobile: mobile.trim() || undefined,
+      });
+      nav({ to: "/beneficiaries" });
+      return;
+    }
     const saved = saveBeneficiary({
       name: name.trim(),
       bankId: bank.id,
       bankName: bank.name,
       accountNumber: acc,
+      ifsc: ifsc.trim() || undefined,
       nickname: nickname.trim() || undefined,
       mobile: mobile.trim() || undefined,
     });
     if (next === "pay") {
-      setDraft({
-        recipientName: saved.name,
-        accountNumber: saved.accountNumber,
-        bankId: saved.bankId,
-        bankName: saved.bankName,
-        fromBankId: SELF_ACCOUNT.bankId,
-        fromAccountMasked: SELF_ACCOUNT.masked,
-      });
+      setDraft(
+        buildDraftFrom({
+          recipientName: saved.name,
+          accountNumber: saved.accountNumber,
+          ifsc: saved.ifsc,
+          bankId: saved.bankId,
+          bankName: saved.bankName,
+          isSavedBeneficiary: true,
+        }),
+      );
       nav({ to: "/pay/amount" });
     } else {
       nav({ to: "/beneficiaries" });
@@ -57,7 +94,7 @@ function AddBenf() {
 
   return (
     <MobileShell>
-      <TopBar title="Add Beneficiary" />
+      <TopBar title={editing ? "Edit Beneficiary" : "Add Beneficiary"} />
       <div className="px-5 pb-10 space-y-4">
         <Field label="Beneficiary Name">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="w-full bg-transparent outline-none text-base font-medium" />
@@ -69,6 +106,14 @@ function AddBenf() {
             value={acc}
             onChange={(e) => setAcc(e.target.value.replace(/\D/g, "").slice(0, 18))}
             placeholder="Account number"
+            className="w-full bg-transparent outline-none text-base font-medium tracking-wide"
+          />
+        </Field>
+        <Field label="IFSC Code">
+          <input
+            value={ifsc}
+            onChange={(e) => setIfsc(e.target.value.toUpperCase().slice(0, 11))}
+            placeholder="e.g. HDFC0001234"
             className="w-full bg-transparent outline-none text-base font-medium tracking-wide"
           />
         </Field>
@@ -90,7 +135,7 @@ function AddBenf() {
           onClick={submit}
           className="w-full rounded-2xl bg-success text-success-foreground font-semibold py-4 disabled:opacity-40 mt-2"
         >
-          {next === "pay" ? "Save & Continue" : "Save Beneficiary"}
+          {editing ? "Save Changes" : next === "pay" ? "Save & Continue" : "Save Beneficiary"}
         </button>
       </div>
     </MobileShell>

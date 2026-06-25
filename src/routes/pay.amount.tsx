@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronDown, Delete } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
-import { getDraft, setDraft, SELF_ACCOUNT, type PaymentDraft } from "@/lib/upi-store";
+import { getDraft, setDraft, usePrimaryAccount, maskAccount, type PaymentDraft } from "@/lib/upi-store";
 import { getBank } from "@/lib/banks";
 
 export const Route = createFileRoute("/pay/amount")({
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/pay/amount")({
 
 function AmountScreen() {
   const nav = useNavigate();
+  const primary = usePrimaryAccount();
   const [draft, setLocal] = useState<PaymentDraft | null>(null);
   const [amt, setAmt] = useState("");
 
@@ -90,7 +91,7 @@ function AmountScreen() {
             >
               {fromBank?.short.slice(0, 3)}
             </span>
-            {fromBank?.name.toUpperCase()} - {SELF_ACCOUNT.masked}
+            {fromBank?.name.toUpperCase()} - {maskAccount(primary.accountNumber)}
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </span>
         </div>
