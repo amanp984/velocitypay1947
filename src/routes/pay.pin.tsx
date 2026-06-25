@@ -49,6 +49,7 @@ function PinScreen() {
           upiId: draft.upiId,
           bankId: draft.bankId,
           bankName: draft.bankName,
+          beneficiaryId: draft.beneficiaryId,
           fromBankId: draft.fromBankId,
           fromBankName: draft.fromBankName,
           fromAccountMasked: draft.fromAccountMasked,

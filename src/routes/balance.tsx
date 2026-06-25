@@ -53,7 +53,8 @@ function Balance() {
         ) : (
           <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
             {txns.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={t.id}>
+                <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 px-4 py-3 active:bg-muted/40">
                 <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
                   {t.beneficiaryName.charAt(0).toUpperCase()}
                 </span>
@@ -62,6 +63,7 @@ function Balance() {
                   <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString("en-IN")}</div>
                 </div>
                 <div className="font-semibold">{t.type === "sent" ? "-" : "+"}{formatINR(t.amount)}</div>
+                </Link>
               </li>
             ))}
           </ul>

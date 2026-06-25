@@ -157,7 +157,7 @@ function BankAccountForm({
         );
         nav({ to: "/pay/amount" });
       } else {
-        nav({ to: "/beneficiaries" });
+        nav({ to: "/pay-anyone" });
       }
     } catch (e) {
       console.error(e);
@@ -238,7 +238,8 @@ function UpiForm({
   const [name, setName] = useState(editing?.name ?? "");
   const [saving, setSaving] = useState(false);
 
-  const valid = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi.trim()) && name.trim().length >= 2;
+  const inferredName = upi.split("@")[0].replace(/[._-]+/g, " ").trim();
+  const valid = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi.trim());
 
   const submit = async () => {
     if (!valid || saving) return;
@@ -246,7 +247,7 @@ function UpiForm({
     try {
       if (editing) {
         await updateBeneficiary(editing.id, {
-          name: name.trim(),
+          name: name.trim() || inferredName || "UPI User",
           bankId: "upi",
           bankName: "UPI",
           accountNumber: upi.trim(),
@@ -256,7 +257,7 @@ function UpiForm({
         return;
       }
       const saved = await saveBeneficiary({
-        name: name.trim(),
+        name: name.trim() || inferredName || "UPI User",
         bankId: "upi",
         bankName: "UPI",
         accountNumber: upi.trim(),
@@ -270,11 +271,12 @@ function UpiForm({
             bankId: "upi",
             bankName: "UPI",
             isSavedBeneficiary: true,
+            beneficiaryId: saved.id,
           }),
         );
         nav({ to: "/pay/amount" });
       } else {
-        nav({ to: "/beneficiaries" });
+        nav({ to: "/pay-anyone" });
       }
     } catch (e) {
       console.error(e);
