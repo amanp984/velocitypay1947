@@ -10,7 +10,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getBank as getBankFromCatalog } from "@/lib/banks";
+import { applyBankLogo, getBank as getBankFromCatalog } from "@/lib/banks";
 
 /* -------- Types -------- */
 export type Beneficiary = {
@@ -210,7 +210,7 @@ export async function hydrate(): Promise<void> {
   _hydrating = (async () => {
     const owner = getOwnerId();
     try {
-      const [benfs, accs, txns] = await Promise.all([
+      const [benfs, accs, txns, banks] = await Promise.all([
         supabase
           .from("beneficiaries")
           .select("*")
@@ -227,7 +227,15 @@ export async function hydrate(): Promise<void> {
           .eq("owner_id", owner)
           .order("created_at", { ascending: false })
           .limit(200),
+        supabase.from("banks").select("id, logo_url").eq("is_active", true),
       ]);
+
+      // Overlay logo URLs from the database onto the static catalog so any
+      // logo added in Supabase shows up everywhere without code changes.
+      for (const row of (banks.data ?? []) as { id: string; logo_url: string | null }[]) {
+        applyBankLogo(row.id, row.logo_url);
+      }
+
 
       let accounts = (accs.data ?? []).map((r) => mapAcc(r as DBAcc));
 

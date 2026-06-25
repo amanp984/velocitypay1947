@@ -127,6 +127,17 @@ export function getBank(id?: string | null): Bank | undefined {
   return BANKS.find((b) => b.id === id);
 }
 
+/**
+ * Patches a runtime-known logoUrl (e.g. from the Supabase banks table)
+ * onto the static catalog entry. Re-renders happen via the upi-store emit
+ * that calls this for each row.
+ */
+export function applyBankLogo(id: string, logoUrl?: string | null) {
+  const b = BANKS.find((x) => x.id === id);
+  if (b && logoUrl) b.logoUrl = logoUrl;
+}
+
+
 export function getBankByName(name?: string | null): Bank | undefined {
   if (!name) return undefined;
   const n = name.toLowerCase().trim();
