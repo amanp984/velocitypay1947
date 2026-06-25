@@ -1,0 +1,396 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  public: {
+    Tables: {
+      accounts: {
+        Row: {
+          account_number: string
+          available_balance: number
+          bank_id: string
+          created_at: string
+          holder_name: string
+          id: string
+          ifsc: string | null
+          is_primary: boolean
+          owner_id: string
+        }
+        Insert: {
+          account_number: string
+          available_balance?: number
+          bank_id: string
+          created_at?: string
+          holder_name: string
+          id?: string
+          ifsc?: string | null
+          is_primary?: boolean
+          owner_id: string
+        }
+        Update: {
+          account_number?: string
+          available_balance?: number
+          bank_id?: string
+          created_at?: string
+          holder_name?: string
+          id?: string
+          ifsc?: string | null
+          is_primary?: boolean
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounts_bank_id_fkey"
+            columns: ["bank_id"]
+            isOneToOne: false
+            referencedRelation: "banks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banks: {
+        Row: {
+          bank_name: string
+          category: string
+          color: string
+          created_at: string
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          short: string
+        }
+        Insert: {
+          bank_name: string
+          category?: string
+          color?: string
+          created_at?: string
+          id: string
+          is_active?: boolean
+          logo_url?: string | null
+          short?: string
+        }
+        Update: {
+          bank_name?: string
+          category?: string
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          short?: string
+        }
+        Relationships: []
+      }
+      beneficiaries: {
+        Row: {
+          account_holder: string
+          account_number: string
+          bank_id: string
+          created_at: string
+          id: string
+          ifsc: string | null
+          mobile: string | null
+          nickname: string | null
+          owner_id: string
+        }
+        Insert: {
+          account_holder: string
+          account_number: string
+          bank_id: string
+          created_at?: string
+          id?: string
+          ifsc?: string | null
+          mobile?: string | null
+          nickname?: string | null
+          owner_id: string
+        }
+        Update: {
+          account_holder?: string
+          account_number?: string
+          bank_id?: string
+          created_at?: string
+          id?: string
+          ifsc?: string | null
+          mobile?: string | null
+          nickname?: string | null
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaries_bank_id_fkey"
+            columns: ["bank_id"]
+            isOneToOne: false
+            referencedRelation: "banks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          amount: number
+          beneficiary_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          owner_id: string
+          receiver_account: string | null
+          receiver_bank: string | null
+          receiver_bank_id: string | null
+          receiver_name: string
+          receiver_upi_id: string | null
+          sender_account_id: string | null
+          sender_account_masked: string | null
+          sender_bank_id: string | null
+          sender_bank_name: string | null
+          status: string
+          transaction_id: string
+          type: string
+          utr: string
+        }
+        Insert: {
+          amount: number
+          beneficiary_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          owner_id: string
+          receiver_account?: string | null
+          receiver_bank?: string | null
+          receiver_bank_id?: string | null
+          receiver_name: string
+          receiver_upi_id?: string | null
+          sender_account_id?: string | null
+          sender_account_masked?: string | null
+          sender_bank_id?: string | null
+          sender_bank_name?: string | null
+          status?: string
+          transaction_id: string
+          type?: string
+          utr: string
+        }
+        Update: {
+          amount?: number
+          beneficiary_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          owner_id?: string
+          receiver_account?: string | null
+          receiver_bank?: string | null
+          receiver_bank_id?: string | null
+          receiver_name?: string
+          receiver_upi_id?: string | null
+          sender_account_id?: string | null
+          sender_account_masked?: string | null
+          sender_bank_id?: string | null
+          sender_bank_name?: string | null
+          status?: string
+          transaction_id?: string
+          type?: string
+          utr?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_sender_account_id_fkey"
+            columns: ["sender_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      process_payment: {
+        Args: {
+          p_amount: number
+          p_beneficiary_id: string
+          p_note: string
+          p_owner_id: string
+          p_receiver_account: string
+          p_receiver_bank: string
+          p_receiver_bank_id: string
+          p_receiver_name: string
+          p_receiver_upi_id: string
+          p_sender_account_id: string
+        }
+        Returns: {
+          amount: number
+          beneficiary_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          owner_id: string
+          receiver_account: string | null
+          receiver_bank: string | null
+          receiver_bank_id: string | null
+          receiver_name: string
+          receiver_upi_id: string | null
+          sender_account_id: string | null
+          sender_account_masked: string | null
+          sender_bank_id: string | null
+          sender_bank_name: string | null
+          status: string
+          transaction_id: string
+          type: string
+          utr: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

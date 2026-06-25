@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check, Plus, Trash2, Star } from "lucide-react";
+import { Check, Plus, Trash2, Star, Pencil } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankPicker } from "@/components/upi/BankPicker";
 import { BankLogo } from "@/components/upi/BankLogo";
@@ -11,8 +11,10 @@ import {
   formatINR,
   maskAccount,
   setPrimaryAccount,
+  updateAccountBalance,
   useAccounts,
 } from "@/lib/upi-store";
+
 
 export const Route = createFileRoute("/manage-accounts")({
   head: () => ({ meta: [{ title: "Manage Accounts — FreedomPay" }] }),
@@ -57,13 +59,14 @@ function ManageAccounts() {
                     <div className="text-xs text-muted-foreground">{maskAccount(a.accountNumber)} • {a.holderName}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-semibold">{formatINR(a.balance)}</div>
+                    <BalanceCell id={a.id} balance={a.balance} />
                     {a.isPrimary && (
                       <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-success-surface text-success text-[10px] font-semibold px-2 py-0.5">
                         <Check className="h-3 w-3" /> Primary
                       </span>
                     )}
                   </div>
+
                 </div>
                 <div className="mt-3 flex gap-2">
                   {!a.isPrimary && (
@@ -103,24 +106,35 @@ function AddAccountForm({ onClose }: { onClose: () => void }) {
   const [acc, setAcc] = useState("");
   const [holder, setHolder] = useState("");
   const [ifsc, setIfsc] = useState("");
+  const [balance, setBalance] = useState("5000");
   const [makePrimary, setMakePrimary] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const valid = acc.length >= 8 && holder.trim().length >= 2;
 
-  const save = () => {
-    if (!valid) return;
-    const bank = getBank(bId)!;
-    addAccount({
-      bankId: bank.id,
-      bankName: bank.name,
-      accountNumber: acc,
-      ifsc: ifsc.trim() || undefined,
-      holderName: holder.trim(),
-      balance: Math.round(Math.random() * 50000 * 100) / 100 + 5000,
-      isPrimary: makePrimary,
-    });
-    onClose();
+  const save = async () => {
+    if (!valid || busy) return;
+    setBusy(true);
+    try {
+      const bank = getBank(bId)!;
+      await addAccount({
+        bankId: bank.id,
+        bankName: bank.name,
+        accountNumber: acc,
+        ifsc: ifsc.trim() || undefined,
+        holderName: holder.trim(),
+        balance: Number(balance) || 0,
+        isPrimary: makePrimary,
+      });
+      onClose();
+    } catch (e) {
+      console.error(e);
+      alert("Failed to add account");
+    } finally {
+      setBusy(false);
+    }
   };
+
 
   return (
     <div className="mt-5 rounded-3xl border border-border bg-card p-4 space-y-3">
@@ -151,10 +165,21 @@ function AddAccountForm({ onClose }: { onClose: () => void }) {
           className="w-full bg-transparent outline-none text-base font-medium tracking-wide"
         />
       </Field>
+      <Field label="Available Balance (₹)">
+
+        <input
+          inputMode="decimal"
+          value={balance}
+          onChange={(e) => setBalance(e.target.value.replace(/[^\d.]/g, ""))}
+          placeholder="0.00"
+          className="w-full bg-transparent outline-none text-base font-medium tracking-wide"
+        />
+      </Field>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
         Set as primary account
       </label>
+
       <div className="flex gap-2 pt-1">
         <button onClick={onClose} className="flex-1 rounded-xl border border-border py-2.5 text-sm font-semibold">
           Cancel
@@ -181,3 +206,61 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+
+function BalanceCell({ id, balance }: { id: string; balance: number }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(String(balance));
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const n = Number(value);
+    if (Number.isNaN(n) || n < 0) return;
+    setBusy(true);
+    try {
+      await updateAccountBalance(id, n);
+      setEditing(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button
+        onClick={() => {
+          setValue(String(balance));
+          setEditing(true);
+        }}
+        className="inline-flex items-center gap-1 text-sm font-semibold hover:text-bank"
+        aria-label="Edit balance"
+      >
+        {formatINR(balance)}
+        <Pencil className="h-3 w-3 opacity-60" />
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1">
+      <input
+        autoFocus
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        className="w-24 rounded-md border border-border bg-background px-2 py-1 text-sm font-semibold text-right outline-none focus:border-bank"
+      />
+      <button
+        onClick={save}
+        disabled={busy}
+        className="h-7 w-7 grid place-items-center rounded-md bg-success text-success-foreground disabled:opacity-50"
+        aria-label="Save"
+      >
+        <Check className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+

@@ -1,5 +1,18 @@
+/**
+ * Hybrid Supabase-backed store with synchronous read API.
+ *
+ * Reads come from an in-memory cache (also mirrored to localStorage so the
+ * UI renders instantly on reload). On boot we hydrate from Supabase; on
+ * every mutation we optimistically update the cache, emit, and write through
+ * to Supabase.
+ *
+ * The synchronous API is preserved so existing screens don't need changes.
+ */
 import { useSyncExternalStore } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { getBank as getBankFromCatalog } from "@/lib/banks";
 
+/* -------- Types -------- */
 export type Beneficiary = {
   id: string;
   name: string;
@@ -35,7 +48,7 @@ export type MyAccount = {
   id: string;
   bankId: string;
   bankName: string;
-  accountNumber: string; // full
+  accountNumber: string;
   ifsc?: string;
   holderName: string;
   balance: number;
@@ -43,193 +56,462 @@ export type MyAccount = {
   createdAt: number;
 };
 
-const BENF_KEY = "upi.beneficiaries.v1";
-const TXN_KEY = "upi.transactions.v1";
-const ACC_KEY = "upi.accounts.v1";
-
+/* -------- Owner / device id -------- */
+const OWNER_KEY = "upi.owner.v1";
 const isBrowser = typeof window !== "undefined";
+
+function getOwnerId(): string {
+  if (!isBrowser) return "ssr";
+  let id = localStorage.getItem(OWNER_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(OWNER_KEY, id);
+  }
+  return id;
+}
+
+/* -------- Cache (localStorage mirror) -------- */
+const BENF_KEY = "upi.beneficiaries.v2";
+const TXN_KEY = "upi.transactions.v2";
+const ACC_KEY = "upi.accounts.v2";
+
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+  };
 };
 
-function write<T>(key: string, value: T) {
+let _benf: Beneficiary[] = [];
+let _txn: Transaction[] = [];
+let _acc: MyAccount[] = [];
+
+function loadCache<T>(key: string): T[] {
+  if (!isBrowser) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+function saveCache<T>(key: string, value: T[]) {
   if (!isBrowser) return;
   localStorage.setItem(key, JSON.stringify(value));
-  invalidateCaches();
-  emit();
 }
 
-let _benfCache: Beneficiary[] | null = null;
-let _benfRaw: string | null = null;
-let _txnCache: Transaction[] | null = null;
-let _txnRaw: string | null = null;
-let _accCache: MyAccount[] | null = null;
-let _accRaw: string | null = null;
+if (isBrowser) {
+  _benf = loadCache<Beneficiary>(BENF_KEY);
+  _txn = loadCache<Transaction>(TXN_KEY);
+  _acc = loadCache<MyAccount>(ACC_KEY);
+}
 
-function invalidateCaches() {
-  _benfCache = null;
-  _benfRaw = null;
-  _txnCache = null;
-  _txnRaw = null;
-  _accCache = null;
-  _accRaw = null;
+/* -------- DB row mappers -------- */
+type DBBenf = {
+  id: string;
+  bank_id: string;
+  account_holder: string;
+  account_number: string;
+  ifsc: string | null;
+  nickname: string | null;
+  mobile: string | null;
+  created_at: string;
+};
+type DBAcc = {
+  id: string;
+  bank_id: string;
+  holder_name: string;
+  account_number: string;
+  ifsc: string | null;
+  available_balance: number | string;
+  is_primary: boolean;
+  created_at: string;
+};
+type DBTxn = {
+  id: string;
+  sender_bank_id: string | null;
+  sender_bank_name: string | null;
+  sender_account_masked: string | null;
+  receiver_name: string;
+  receiver_bank_id: string | null;
+  receiver_bank: string | null;
+  receiver_account: string | null;
+  receiver_upi_id: string | null;
+  amount: number | string;
+  utr: string;
+  transaction_id: string;
+  status: string;
+  type: string;
+  note: string | null;
+  created_at: string;
+};
+
+function bankNameFor(bankId: string, fallback?: string): string {
+  return getBankFromCatalog(bankId)?.name ?? fallback ?? bankId;
+}
+
+function mapBenf(r: DBBenf): Beneficiary {
+  return {
+    id: r.id,
+    name: r.account_holder,
+    bankId: r.bank_id,
+    bankName: bankNameFor(r.bank_id),
+    accountNumber: r.account_number,
+    ifsc: r.ifsc ?? undefined,
+    nickname: r.nickname ?? undefined,
+    mobile: r.mobile ?? undefined,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
+function mapAcc(r: DBAcc): MyAccount {
+  return {
+    id: r.id,
+    bankId: r.bank_id,
+    bankName: bankNameFor(r.bank_id),
+    accountNumber: r.account_number,
+    ifsc: r.ifsc ?? undefined,
+    holderName: r.holder_name,
+    balance: Number(r.available_balance),
+    isPrimary: r.is_primary,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
+function mapTxn(r: DBTxn): Transaction {
+  return {
+    id: r.id,
+    amount: Number(r.amount),
+    type: (r.type as "sent" | "received") || "sent",
+    status: (r.status as Transaction["status"]) || "success",
+    beneficiaryName: r.receiver_name,
+    accountNumber: r.receiver_account ?? undefined,
+    upiId: r.receiver_upi_id ?? undefined,
+    bankId: r.receiver_bank_id ?? "",
+    bankName: r.receiver_bank ?? bankNameFor(r.receiver_bank_id ?? ""),
+    utr: r.utr,
+    txnId: r.transaction_id,
+    note: r.note ?? undefined,
+    fromBankId: r.sender_bank_id ?? undefined,
+    fromBankName: r.sender_bank_name ?? undefined,
+    fromAccountMasked: r.sender_account_masked ?? undefined,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
+
+/* -------- Hydration from Supabase -------- */
+let _hydrated = false;
+let _hydrating: Promise<void> | null = null;
+
+export async function hydrate(): Promise<void> {
+  if (!isBrowser) return;
+  if (_hydrated) return;
+  if (_hydrating) return _hydrating;
+  _hydrating = (async () => {
+    const owner = getOwnerId();
+    try {
+      const [benfs, accs, txns] = await Promise.all([
+        supabase
+          .from("beneficiaries")
+          .select("*")
+          .eq("owner_id", owner)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("accounts")
+          .select("*")
+          .eq("owner_id", owner)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("transactions")
+          .select("*")
+          .eq("owner_id", owner)
+          .order("created_at", { ascending: false })
+          .limit(200),
+      ]);
+
+      let accounts = (accs.data ?? []).map((r) => mapAcc(r as DBAcc));
+
+      // Seed default Federal Bank account on first launch
+      if (accounts.length === 0) {
+        const { data: seeded } = await supabase
+          .from("accounts")
+          .insert({
+            owner_id: owner,
+            bank_id: "federal-bank",
+            holder_name: "Rahul Sharma",
+            account_number: "100023459460",
+            ifsc: "FDRL0001234",
+            available_balance: 5000,
+            is_primary: true,
+          })
+          .select()
+          .single();
+        if (seeded) accounts = [mapAcc(seeded as DBAcc)];
+      }
+
+      _benf = (benfs.data ?? []).map((r) => mapBenf(r as DBBenf));
+      _acc = accounts.sort(
+        (a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0),
+      );
+      _txn = (txns.data ?? []).map((r) => mapTxn(r as DBTxn));
+
+      saveCache(BENF_KEY, _benf);
+      saveCache(ACC_KEY, _acc);
+      saveCache(TXN_KEY, _txn);
+      _hydrated = true;
+      emit();
+    } catch (err) {
+      console.error("[upi-store] hydrate failed", err);
+    }
+  })();
+  return _hydrating;
+}
+
+if (isBrowser) {
+  // Kick off in background; UI shows cached data immediately.
+  void hydrate();
 }
 
 /* -------- Beneficiaries -------- */
 export function listBeneficiaries(): Beneficiary[] {
-  if (!isBrowser) return _benfCache ?? (_benfCache = []);
-  const raw = localStorage.getItem(BENF_KEY);
-  if (_benfCache && raw === _benfRaw) return _benfCache;
-  _benfRaw = raw;
-  try {
-    const arr = raw ? (JSON.parse(raw) as Beneficiary[]) : [];
-    _benfCache = [...arr].sort((a, b) => b.createdAt - a.createdAt);
-  } catch {
-    _benfCache = [];
-  }
-  return _benfCache;
+  return _benf;
 }
 export function findBeneficiaryByAccount(account: string): Beneficiary | undefined {
   const a = account.replace(/\s+/g, "");
   if (!a) return undefined;
-  return listBeneficiaries().find((b) => b.accountNumber === a);
+  return _benf.find((b) => b.accountNumber === a);
 }
 export function getBeneficiary(id: string): Beneficiary | undefined {
-  return listBeneficiaries().find((b) => b.id === id);
+  return _benf.find((b) => b.id === id);
 }
-export function saveBeneficiary(input: Omit<Beneficiary, "id" | "createdAt">): Beneficiary {
-  const all = listBeneficiaries();
-  const existing = all.find((b) => b.accountNumber === input.accountNumber);
+
+export async function saveBeneficiary(
+  input: Omit<Beneficiary, "id" | "createdAt">,
+): Promise<Beneficiary> {
+  const owner = getOwnerId();
+  const existing = _benf.find((b) => b.accountNumber === input.accountNumber);
   if (existing) {
-    const updated = { ...existing, ...input };
-    write(BENF_KEY, all.map((b) => (b.id === existing.id ? updated : b)));
-    return updated;
+    // Update existing
+    const { data } = await supabase
+      .from("beneficiaries")
+      .update({
+        bank_id: input.bankId,
+        account_holder: input.name,
+        ifsc: input.ifsc ?? null,
+        nickname: input.nickname ?? null,
+        mobile: input.mobile ?? null,
+      })
+      .eq("id", existing.id)
+      .select()
+      .single();
+    const next = data ? mapBenf(data as DBBenf) : { ...existing, ...input };
+    _benf = _benf.map((b) => (b.id === existing.id ? next : b));
+    saveCache(BENF_KEY, _benf);
+    emit();
+    return next;
   }
-  const b: Beneficiary = { ...input, id: crypto.randomUUID(), createdAt: Date.now() };
-  write(BENF_KEY, [b, ...all]);
-  return b;
+  const { data, error } = await supabase
+    .from("beneficiaries")
+    .insert({
+      owner_id: owner,
+      bank_id: input.bankId,
+      account_holder: input.name,
+      account_number: input.accountNumber,
+      ifsc: input.ifsc ?? null,
+      nickname: input.nickname ?? null,
+      mobile: input.mobile ?? null,
+    })
+    .select()
+    .single();
+  if (error || !data) {
+    console.error("[saveBeneficiary]", error);
+    throw error ?? new Error("Failed to save beneficiary");
+  }
+  const created = mapBenf(data as DBBenf);
+  _benf = [created, ..._benf];
+  saveCache(BENF_KEY, _benf);
+  emit();
+  return created;
 }
-export function updateBeneficiary(id: string, patch: Partial<Omit<Beneficiary, "id" | "createdAt">>) {
-  const all = listBeneficiaries();
-  write(BENF_KEY, all.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+
+export async function updateBeneficiary(
+  id: string,
+  patch: Partial<Omit<Beneficiary, "id" | "createdAt">>,
+) {
+  const dbPatch: {
+    account_holder?: string;
+    bank_id?: string;
+    account_number?: string;
+    ifsc?: string | null;
+    nickname?: string | null;
+    mobile?: string | null;
+  } = {};
+  if (patch.name !== undefined) dbPatch.account_holder = patch.name;
+  if (patch.bankId !== undefined) dbPatch.bank_id = patch.bankId;
+  if (patch.accountNumber !== undefined) dbPatch.account_number = patch.accountNumber;
+  if (patch.ifsc !== undefined) dbPatch.ifsc = patch.ifsc ?? null;
+  if (patch.nickname !== undefined) dbPatch.nickname = patch.nickname ?? null;
+  if (patch.mobile !== undefined) dbPatch.mobile = patch.mobile ?? null;
+
+  const { data } = await supabase
+    .from("beneficiaries")
+    .update(dbPatch)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (data) {
+    const updated = mapBenf(data as DBBenf);
+    _benf = _benf.map((b) => (b.id === id ? updated : b));
+    saveCache(BENF_KEY, _benf);
+    emit();
+  }
 }
-export function deleteBeneficiary(id: string) {
-  write(BENF_KEY, listBeneficiaries().filter((b) => b.id !== id));
+
+export async function deleteBeneficiary(id: string) {
+  await supabase.from("beneficiaries").delete().eq("id", id);
+  _benf = _benf.filter((b) => b.id !== id);
+  saveCache(BENF_KEY, _benf);
+  emit();
 }
 
 /* -------- Transactions -------- */
 export function listTransactions(): Transaction[] {
-  if (!isBrowser) return _txnCache ?? (_txnCache = []);
-  const raw = localStorage.getItem(TXN_KEY);
-  if (_txnCache && raw === _txnRaw) return _txnCache;
-  _txnRaw = raw;
-  try {
-    const arr = raw ? (JSON.parse(raw) as Transaction[]) : [];
-    _txnCache = [...arr].sort((a, b) => b.createdAt - a.createdAt);
-  } catch {
-    _txnCache = [];
-  }
-  return _txnCache;
+  return _txn;
 }
 export function getTransaction(id: string): Transaction | undefined {
-  return listTransactions().find((t) => t.id === id);
+  return _txn.find((t) => t.id === id);
 }
-export function addTransaction(input: Omit<Transaction, "id" | "utr" | "txnId" | "createdAt">): Transaction {
-  const t: Transaction = {
-    ...input,
-    id: crypto.randomUUID(),
-    utr: Math.floor(1000000000 + Math.random() * 8999999999).toString(),
-    txnId: Math.floor(100000000000 + Math.random() * 800000000000).toString(),
-    createdAt: Date.now(),
-  };
-  write(TXN_KEY, [t, ...listTransactions()]);
-  // Deduct balance from primary account if sent
-  if (t.type === "sent" && t.fromBankId) {
-    const accs = listAccounts();
-    const next = accs.map((a) =>
-      a.bankId === t.fromBankId && a.isPrimary ? { ...a, balance: Math.max(0, a.balance - t.amount) } : a,
-    );
-    write(ACC_KEY, next);
+
+/**
+ * Process payment atomically via RPC: deducts balance + inserts transaction.
+ * Updates local cache for accounts and transactions on success.
+ */
+export async function processPayment(args: {
+  senderAccountId: string;
+  beneficiaryId?: string | null;
+  receiverName: string;
+  receiverBankId?: string;
+  receiverBank?: string;
+  receiverAccount?: string;
+  receiverUpiId?: string;
+  amount: number;
+  note?: string;
+}): Promise<Transaction> {
+  const owner = getOwnerId();
+  const { data, error } = await supabase.rpc("process_payment", {
+    p_owner_id: owner,
+    p_sender_account_id: args.senderAccountId,
+    p_beneficiary_id: args.beneficiaryId ?? (null as unknown as string),
+    p_receiver_name: args.receiverName,
+    p_receiver_bank_id: (args.receiverBankId ?? null) as unknown as string,
+    p_receiver_bank: (args.receiverBank ?? null) as unknown as string,
+    p_receiver_account: (args.receiverAccount ?? null) as unknown as string,
+    p_receiver_upi_id: (args.receiverUpiId ?? null) as unknown as string,
+    p_amount: args.amount,
+    p_note: (args.note ?? null) as unknown as string,
+  });
+  if (error || !data) {
+    console.error("[processPayment]", error);
+    throw error ?? new Error("Payment failed");
   }
-  return t;
+  const row = (Array.isArray(data) ? data[0] : data) as DBTxn;
+  const txn = mapTxn(row);
+
+  _txn = [txn, ..._txn];
+  saveCache(TXN_KEY, _txn);
+  // Refresh balance for sender account locally
+  _acc = _acc.map((a) =>
+    a.id === args.senderAccountId ? { ...a, balance: a.balance - args.amount } : a,
+  );
+  saveCache(ACC_KEY, _acc);
+  emit();
+  return txn;
 }
 
-/* -------- My Accounts -------- */
-const DEFAULT_ACCOUNTS: MyAccount[] = [
-  {
-    id: "acc-fed-default",
-    bankId: "federal-bank",
-    bankName: "Federal Bank",
-    accountNumber: "100023459460",
-    ifsc: "FDRL0001234",
-    holderName: "Rahul Sharma",
-    balance: 24580.5,
-    isPrimary: true,
-    createdAt: Date.now(),
-  },
-  {
-    id: "acc-hdfc-default",
-    bankId: "hdfc-bank",
-    bankName: "HDFC Bank",
-    accountNumber: "500011112210",
-    ifsc: "HDFC0000123",
-    holderName: "Rahul Sharma",
-    balance: 8120.0,
-    isPrimary: false,
-    createdAt: Date.now() - 1000,
-  },
-];
-
+/* -------- Accounts -------- */
 export function listAccounts(): MyAccount[] {
-  if (!isBrowser) return _accCache ?? (_accCache = DEFAULT_ACCOUNTS);
-  const raw = localStorage.getItem(ACC_KEY);
-  if (_accCache && raw === _accRaw) return _accCache;
-  _accRaw = raw;
-  try {
-    const arr = raw ? (JSON.parse(raw) as MyAccount[]) : null;
-    if (!arr || arr.length === 0) {
-      _accCache = DEFAULT_ACCOUNTS;
-      // seed once
-      if (!raw) localStorage.setItem(ACC_KEY, JSON.stringify(DEFAULT_ACCOUNTS));
-      _accRaw = localStorage.getItem(ACC_KEY);
-    } else {
-      _accCache = [...arr].sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
-    }
-  } catch {
-    _accCache = DEFAULT_ACCOUNTS;
-  }
-  return _accCache;
+  return _acc;
 }
 export function getPrimaryAccount(): MyAccount {
-  const all = listAccounts();
-  return all.find((a) => a.isPrimary) ?? all[0];
+  return _acc.find((a) => a.isPrimary) ?? _acc[0] ?? FALLBACK_ACCOUNT;
 }
-export function setPrimaryAccount(id: string) {
-  const all = listAccounts();
-  write(ACC_KEY, all.map((a) => ({ ...a, isPrimary: a.id === id })));
+
+const FALLBACK_ACCOUNT: MyAccount = {
+  id: "loading",
+  bankId: "federal-bank",
+  bankName: "Federal Bank",
+  accountNumber: "100023459460",
+  ifsc: "FDRL0001234",
+  holderName: "Rahul Sharma",
+  balance: 0,
+  isPrimary: true,
+  createdAt: Date.now(),
+};
+
+export async function setPrimaryAccount(id: string) {
+  const owner = getOwnerId();
+  // Clear all then set one — two-step to keep policies simple
+  await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
+  await supabase.from("accounts").update({ is_primary: true }).eq("id", id);
+  _acc = _acc
+    .map((a) => ({ ...a, isPrimary: a.id === id }))
+    .sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
+  saveCache(ACC_KEY, _acc);
+  emit();
 }
-export function addAccount(input: Omit<MyAccount, "id" | "createdAt" | "isPrimary"> & { isPrimary?: boolean }) {
-  const all = listAccounts();
-  const a: MyAccount = {
-    ...input,
-    id: crypto.randomUUID(),
-    createdAt: Date.now(),
-    isPrimary: input.isPrimary ?? all.length === 0,
-  };
-  let next = [a, ...all];
-  if (a.isPrimary) next = next.map((x) => ({ ...x, isPrimary: x.id === a.id }));
-  write(ACC_KEY, next);
-  return a;
+
+export async function addAccount(
+  input: Omit<MyAccount, "id" | "createdAt" | "isPrimary"> & { isPrimary?: boolean },
+): Promise<MyAccount> {
+  const owner = getOwnerId();
+  const makePrimary = input.isPrimary ?? _acc.length === 0;
+  if (makePrimary) {
+    await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
+  }
+  const { data, error } = await supabase
+    .from("accounts")
+    .insert({
+      owner_id: owner,
+      bank_id: input.bankId,
+      holder_name: input.holderName,
+      account_number: input.accountNumber,
+      ifsc: input.ifsc ?? null,
+      available_balance: input.balance,
+      is_primary: makePrimary,
+    })
+    .select()
+    .single();
+  if (error || !data) throw error ?? new Error("Failed to add account");
+  const created = mapAcc(data as DBAcc);
+  let next = [created, ..._acc];
+  if (makePrimary) next = next.map((a) => ({ ...a, isPrimary: a.id === created.id }));
+  next.sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
+  _acc = next;
+  saveCache(ACC_KEY, _acc);
+  emit();
+  return created;
 }
-export function deleteAccount(id: string) {
-  const all = listAccounts();
-  const wasPrimary = all.find((a) => a.id === id)?.isPrimary;
-  let next = all.filter((a) => a.id !== id);
-  if (wasPrimary && next.length > 0) next = next.map((a, i) => ({ ...a, isPrimary: i === 0 }));
-  write(ACC_KEY, next);
+
+export async function deleteAccount(id: string) {
+  const wasPrimary = _acc.find((a) => a.id === id)?.isPrimary;
+  await supabase.from("accounts").delete().eq("id", id);
+  let next = _acc.filter((a) => a.id !== id);
+  if (wasPrimary && next.length > 0) {
+    const newPrimary = next[0];
+    await supabase.from("accounts").update({ is_primary: true }).eq("id", newPrimary.id);
+    next = next.map((a, i) => ({ ...a, isPrimary: i === 0 }));
+  }
+  _acc = next;
+  saveCache(ACC_KEY, _acc);
+  emit();
+}
+
+export async function updateAccountBalance(id: string, balance: number) {
+  await supabase.from("accounts").update({ available_balance: balance }).eq("id", id);
+  _acc = _acc.map((a) => (a.id === id ? { ...a, balance } : a));
+  saveCache(ACC_KEY, _acc);
+  emit();
 }
 
 /* -------- React hooks -------- */
@@ -240,11 +522,11 @@ export function useTransactions() {
   return useSyncExternalStore(subscribe, listTransactions, () => []);
 }
 export function useAccounts() {
-  return useSyncExternalStore(subscribe, listAccounts, () => DEFAULT_ACCOUNTS);
+  return useSyncExternalStore(subscribe, listAccounts, () => []);
 }
 export function usePrimaryAccount(): MyAccount {
   const accs = useAccounts();
-  return accs.find((a) => a.isPrimary) ?? accs[0];
+  return accs.find((a) => a.isPrimary) ?? accs[0] ?? FALLBACK_ACCOUNT;
 }
 
 /* -------- Draft -------- */
@@ -258,11 +540,13 @@ export type PaymentDraft = {
   amount?: number;
   note?: string;
   fromBankId: string;
+  fromAccountId: string;
   fromAccountMasked: string;
   fromBankName?: string;
   isSavedBeneficiary?: boolean;
+  beneficiaryId?: string;
 };
-const DRAFT_KEY = "upi.draft.v1";
+const DRAFT_KEY = "upi.draft.v2";
 export function setDraft(d: PaymentDraft) {
   if (!isBrowser) return;
   sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
@@ -277,14 +561,19 @@ export function clearDraft() {
   sessionStorage.removeItem(DRAFT_KEY);
 }
 
-/* -------- Helpers -------- */
-export function buildDraftFrom(partial: Omit<PaymentDraft, "fromBankId" | "fromAccountMasked" | "fromBankName">): PaymentDraft {
+export function buildDraftFrom(
+  partial: Omit<
+    PaymentDraft,
+    "fromBankId" | "fromAccountMasked" | "fromBankName" | "fromAccountId"
+  >,
+): PaymentDraft {
   const p = getPrimaryAccount();
   return {
     ...partial,
     fromBankId: p.bankId,
     fromBankName: p.bankName,
     fromAccountMasked: maskAccount(p.accountNumber),
+    fromAccountId: p.id,
   };
 }
 
@@ -295,13 +584,14 @@ export function maskAccount(acc: string) {
 }
 
 export function formatINR(n: number) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(n);
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(n);
 }
 
-/* -------- Back-compat shim --------
- * Legacy callers used SELF_ACCOUNT. We expose a getter-based object that reads
- * from the current primary account so older imports keep working.
- */
+/* -------- Back-compat shim -------- */
 export const SELF_ACCOUNT = {
   get bankId() {
     return getPrimaryAccount().bankId;
@@ -316,3 +606,20 @@ export const SELF_ACCOUNT = {
     return getPrimaryAccount().balance;
   },
 };
+
+/* -------- Legacy addTransaction shim (kept for older callers) -------- */
+export async function addTransaction(
+  input: Omit<Transaction, "id" | "utr" | "txnId" | "createdAt">,
+): Promise<Transaction> {
+  const sender = getPrimaryAccount();
+  return processPayment({
+    senderAccountId: sender.id,
+    receiverName: input.beneficiaryName,
+    receiverBankId: input.bankId,
+    receiverBank: input.bankName,
+    receiverAccount: input.accountNumber,
+    receiverUpiId: input.upiId,
+    amount: input.amount,
+    note: input.note,
+  });
+}
