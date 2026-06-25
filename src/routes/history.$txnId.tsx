@@ -138,19 +138,13 @@ function Details() {
             Raise complaint
           </button>
           <button
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({ title: "Receipt", text: `Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}` });
-              } else {
-                navigator.clipboard.writeText(`Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`);
-                toast.success("Receipt copied");
-              }
-            }}
+            onClick={() => shareReceipt(txn)}
             className="flex-1 rounded-2xl text-white font-semibold py-3.5 inline-flex items-center justify-center gap-2"
             style={{ backgroundColor: "#1f6e57" }}
           >
             Share <Share2 className="h-4 w-4" />
           </button>
+
         </div>
       </div>
     </div>
