@@ -529,14 +529,17 @@ export async function updateAccountBalance(id: string, balance: number) {
 }
 
 /* -------- React hooks -------- */
+const EMPTY_BENF: Beneficiary[] = [];
+const EMPTY_TXN: Transaction[] = [];
+const EMPTY_ACC: MyAccount[] = [];
 export function useBeneficiaries() {
-  return useSyncExternalStore(subscribe, listBeneficiaries, () => []);
+  return useSyncExternalStore(subscribe, listBeneficiaries, () => EMPTY_BENF);
 }
 export function useTransactions() {
-  return useSyncExternalStore(subscribe, listTransactions, () => []);
+  return useSyncExternalStore(subscribe, listTransactions, () => EMPTY_TXN);
 }
 export function useAccounts() {
-  return useSyncExternalStore(subscribe, listAccounts, () => []);
+  return useSyncExternalStore(subscribe, listAccounts, () => EMPTY_ACC);
 }
 export function usePrimaryAccount(): MyAccount {
   const accs = useAccounts();
