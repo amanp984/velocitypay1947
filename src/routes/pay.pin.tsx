@@ -20,8 +20,8 @@ function PinScreen() {
   const [draft, setDraftLocal] = useState<PaymentDraft | null>(null);
   const [pin, setPin] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [showAnimation, setShowAnimation] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<"idle" | "loading" | "success">("idle");
+
 
   useEffect(() => {
     const d = getDraft();
