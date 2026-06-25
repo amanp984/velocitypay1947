@@ -35,8 +35,7 @@ function PinScreen() {
   const submit = () => {
     if (pin.length !== 4 || submitted || !draft) return;
     setSubmitted(true);
-    if (!draft) return;
-    setShowAnimation(true);
+    setPhase("loading");
     let cancelled = false;
     const startedAt = Date.now();
     (async () => {
@@ -54,16 +53,22 @@ function PinScreen() {
           fromBankName: draft.fromBankName,
           fromAccountMasked: draft.fromAccountMasked,
         });
+        // Smooth: ensure loader is visible at least 1.2s, then show success ~1s
         const elapsed = Date.now() - startedAt;
-        const wait = Math.max(0, 2400 - elapsed);
+        const wait = Math.max(0, 1200 - elapsed);
         setTimeout(() => {
           if (cancelled) return;
-          clearDraft();
-          nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
+          setPhase("success");
+          setTimeout(() => {
+            if (cancelled) return;
+            clearDraft();
+            nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
+          }, 1000);
         }, wait);
       } catch (e) {
         console.error(e);
-        setShowAnimation(false);
+        setPhase("idle");
+        setSubmitted(false);
         alert("Payment failed. Please try again.");
       }
     })();
@@ -71,6 +76,7 @@ function PinScreen() {
       cancelled = true;
     };
   };
+
 
 
   if (!draft) return null;
