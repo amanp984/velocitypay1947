@@ -51,7 +51,7 @@ function Page() {
       buildDraftFrom({
         recipientName: matched?.name ?? name.trim(),
         accountNumber: acc,
-        ifsc: matched?.ifsc ?? ifsc.trim() || undefined,
+        ifsc: matched?.ifsc ?? (ifsc.trim() || undefined),
         bankId: bank.id,
         bankName: bank.name,
         isSavedBeneficiary: !!matched,
