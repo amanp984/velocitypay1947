@@ -41,9 +41,10 @@ function Page() {
     }
   }, [matched]);
 
-  const mismatch = conf.length > 0 && acc !== conf;
-  const baseValid = acc.length >= 8 && acc === conf;
-  const valid = baseValid && (matched ? true : name.trim().length >= 2);
+  const mismatch = !matched && conf.length > 0 && acc !== conf;
+  const valid = matched
+    ? acc.length >= 8
+    : acc.length >= 8 && acc === conf && name.trim().length >= 2;
 
   const proceed = () => {
     if (!valid) return;
@@ -55,6 +56,7 @@ function Page() {
         bankId: bank.id,
         bankName: bank.name,
         isSavedBeneficiary: !!matched,
+        beneficiaryId: matched?.id,
       }),
     );
     nav({ to: "/pay/amount" });
@@ -85,17 +87,6 @@ function Page() {
               className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
             />
           </Field>
-          <Field label="Confirm Account Number" error={mismatch ? "Account numbers don't match" : undefined}>
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              value={conf}
-              onChange={(e) => setConf(e.target.value.replace(/\D/g, "").slice(0, 18))}
-              placeholder="Re-enter account number"
-              className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
-              onPaste={(e) => e.preventDefault()}
-            />
-          </Field>
 
           {matched ? (
             <div className="flex items-start gap-2.5 rounded-2xl bg-success-surface text-success px-4 py-3">
@@ -103,13 +94,23 @@ function Page() {
               <div className="text-sm">
                 <div className="font-semibold">{matched.name}</div>
                 <div className="opacity-80">
-                  Saved beneficiary • {matched.bankName}
-                  {matched.ifsc ? ` • ${matched.ifsc}` : ""}
+                  {matched.bankName} • xx{matched.accountNumber.slice(-4)}
                 </div>
               </div>
             </div>
           ) : acc.length >= 8 ? (
             <>
+              <Field label="Confirm Account Number" error={mismatch ? "Account numbers don't match" : undefined}>
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={conf}
+                  onChange={(e) => setConf(e.target.value.replace(/\D/g, "").slice(0, 18))}
+                  placeholder="Re-enter account number"
+                  className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
+                  onPaste={(e) => e.preventDefault()}
+                />
+              </Field>
               <div className="flex items-start gap-2.5 rounded-2xl bg-warning-surface text-foreground/80 px-4 py-3">
                 <Info className="h-5 w-5 mt-0.5" />
                 <div className="text-sm">

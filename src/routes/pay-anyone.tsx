@@ -99,14 +99,17 @@ function PayAnyone() {
               <li key={b.id} className="flex items-center gap-3 px-3 py-3">
                 <button
                   onClick={() => {
+                    const isUpi = b.bankId === "upi";
                     setDraft(
                       buildDraftFrom({
                         recipientName: b.name,
-                        accountNumber: b.accountNumber,
+                        accountNumber: isUpi ? undefined : b.accountNumber,
+                        upiId: isUpi ? b.accountNumber : undefined,
                         ifsc: b.ifsc,
                         bankId: b.bankId,
                         bankName: b.bankName,
                         isSavedBeneficiary: true,
+                        beneficiaryId: b.id,
                       }),
                     );
                     nav({ to: "/pay/amount" });
@@ -122,7 +125,7 @@ function PayAnyone() {
                       {b.nickname && <span className="ml-2 text-xs text-muted-foreground">({b.nickname})</span>}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
-                      {b.bankName} • xx{b.accountNumber.slice(-4)}
+                      {b.bankId === "upi" ? b.accountNumber : `${b.bankName} • xx${b.accountNumber.slice(-4)}`}
                     </div>
                   </span>
                 </button>
