@@ -166,9 +166,20 @@ function AddAccountForm({ onClose }: { onClose: () => void }) {
         />
       </Field>
       <label className="flex items-center gap-2 text-sm">
+      <Field label="Available Balance (₹)">
+        <input
+          inputMode="decimal"
+          value={balance}
+          onChange={(e) => setBalance(e.target.value.replace(/[^\d.]/g, ""))}
+          placeholder="0.00"
+          className="w-full bg-transparent outline-none text-base font-medium tracking-wide"
+        />
+      </Field>
+      <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
         Set as primary account
       </label>
+
       <div className="flex gap-2 pt-1">
         <button onClick={onClose} className="flex-1 rounded-xl border border-border py-2.5 text-sm font-semibold">
           Cancel
@@ -195,3 +206,61 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+
+function BalanceCell({ id, balance }: { id: string; balance: number }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(String(balance));
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const n = Number(value);
+    if (Number.isNaN(n) || n < 0) return;
+    setBusy(true);
+    try {
+      await updateAccountBalance(id, n);
+      setEditing(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button
+        onClick={() => {
+          setValue(String(balance));
+          setEditing(true);
+        }}
+        className="inline-flex items-center gap-1 text-sm font-semibold hover:text-bank"
+        aria-label="Edit balance"
+      >
+        {formatINR(balance)}
+        <Pencil className="h-3 w-3 opacity-60" />
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1">
+      <input
+        autoFocus
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        className="w-24 rounded-md border border-border bg-background px-2 py-1 text-sm font-semibold text-right outline-none focus:border-bank"
+      />
+      <button
+        onClick={save}
+        disabled={busy}
+        className="h-7 w-7 grid place-items-center rounded-md bg-success text-success-foreground disabled:opacity-50"
+        aria-label="Save"
+      >
+        <Check className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
