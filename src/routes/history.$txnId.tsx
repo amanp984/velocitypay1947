@@ -3,9 +3,9 @@ import { ArrowUpRight, Copy, HelpCircle, Share2 } from "lucide-react";
 import {
   buildDraftFrom,
   formatINR,
-  getTransaction,
   maskAccount,
   setDraft,
+  useTransactions,
 } from "@/lib/upi-store";
 import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/history/$txnId")({
 function Details() {
   const { txnId } = useParams({ from: "/history/$txnId" });
   const nav = useNavigate();
-  const txn = typeof window !== "undefined" ? getTransaction(txnId) : undefined;
+  const txn = useTransactions().find((t) => t.id === txnId);
 
   if (!txn) {
     return (
