@@ -1,16 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Delete, ChevronDown, AlertCircle, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Delete, ChevronDown, AlertCircle, Check, Loader2 } from "lucide-react";
 import {
   addTransaction,
   clearDraft,
   formatINR,
   getDraft,
-  maskAccount,
   type PaymentDraft,
 } from "@/lib/upi-store";
-import pinSuccessAsset from "@/assets/pin-success.mp4.asset.json";
-const pinSuccessVideo = pinSuccessAsset.url;
+
 
 export const Route = createFileRoute("/pay/pin")({
   head: () => ({ meta: [{ title: "Enter UPI PIN — FreedomPay" }] }),
@@ -22,8 +20,8 @@ function PinScreen() {
   const [draft, setDraftLocal] = useState<PaymentDraft | null>(null);
   const [pin, setPin] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [showAnimation, setShowAnimation] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<"idle" | "loading" | "success">("idle");
+
 
   useEffect(() => {
     const d = getDraft();
@@ -37,8 +35,7 @@ function PinScreen() {
   const submit = () => {
     if (pin.length !== 4 || submitted || !draft) return;
     setSubmitted(true);
-    if (!draft) return;
-    setShowAnimation(true);
+    setPhase("loading");
     let cancelled = false;
     const startedAt = Date.now();
     (async () => {
@@ -56,16 +53,22 @@ function PinScreen() {
           fromBankName: draft.fromBankName,
           fromAccountMasked: draft.fromAccountMasked,
         });
+        // Smooth: ensure loader is visible at least 1.2s, then show success ~1s
         const elapsed = Date.now() - startedAt;
-        const wait = Math.max(0, 2400 - elapsed);
+        const wait = Math.max(0, 1200 - elapsed);
         setTimeout(() => {
           if (cancelled) return;
-          clearDraft();
-          nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
+          setPhase("success");
+          setTimeout(() => {
+            if (cancelled) return;
+            clearDraft();
+            nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
+          }, 1000);
         }, wait);
       } catch (e) {
         console.error(e);
-        setShowAnimation(false);
+        setPhase("idle");
+        setSubmitted(false);
         alert("Payment failed. Please try again.");
       }
     })();
@@ -73,6 +76,7 @@ function PinScreen() {
       cancelled = true;
     };
   };
+
 
 
   if (!draft) return null;
@@ -179,20 +183,43 @@ function PinScreen() {
           </div>
         </div>
 
-        {/* Success animation overlay */}
-        {showAnimation && (
-          <div className="fixed inset-0 z-50 bg-white grid place-items-center">
-            <video
-              ref={videoRef}
-              src={pinSuccessVideo}
-              autoPlay
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-            />
+        {/* Branded loading + success overlay */}
+        {phase !== "idle" && (
+          <div className="fixed inset-0 z-50 bg-background grid place-items-center">
+            <div className="flex flex-col items-center gap-6">
+              {phase === "loading" ? (
+                <>
+                  <div className="relative h-24 w-24">
+                    <div className="absolute inset-0 rounded-full border-4 border-muted" />
+                    <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-success animate-spin" />
+                    <Loader2 className="absolute inset-0 m-auto h-8 w-8 text-success animate-pulse" />
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold tracking-tight">
+                      <span className="text-primary">Freedom</span>
+                      <span className="text-bank">Pay</span>
+                    </div>
+                    <div className="mt-1 text-sm text-muted-foreground">Processing your payment…</div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="h-24 w-24 rounded-full bg-success grid place-items-center animate-[scale-in_0.4s_ease-out]">
+                    <Check className="h-12 w-12 text-success-foreground" strokeWidth={3} />
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-success">Payment Successful</div>
+                    <div className="mt-1 text-sm text-muted-foreground">
+                      {formatINR(draft.amount!)} sent
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>
     </div>
   );
 }
+

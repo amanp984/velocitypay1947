@@ -2,12 +2,15 @@ import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-r
 import { Check, Share2 } from "lucide-react";
 import {
   findBeneficiaryByAccount,
+  findBeneficiaryByUpi,
   formatINR,
   getTransaction,
   saveBeneficiary,
 } from "@/lib/upi-store";
+import { shareReceipt } from "@/lib/receipt-image";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/pay/success/$txnId")({
   head: () => ({ meta: [{ title: "Payment Successful — FreedomPay" }] }),
@@ -22,10 +25,13 @@ function Success() {
 
   useEffect(() => {
     if (!txn) return;
-    if (txn.accountNumber && !findBeneficiaryByAccount(txn.accountNumber)) {
+    if (txn.upiId && !findBeneficiaryByUpi(txn.upiId)) {
+      setShowSave(true);
+    } else if (txn.accountNumber && !findBeneficiaryByAccount(txn.accountNumber)) {
       setShowSave(true);
     }
   }, [txn]);
+
 
   if (!txn) {
     return (
@@ -37,17 +43,32 @@ function Success() {
   const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
   const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
 
-  const saveAsBenf = () => {
-    if (!txn.accountNumber) return;
-    saveBeneficiary({
-      name: txn.beneficiaryName,
-      bankId: txn.bankId,
-      bankName: txn.bankName,
-      accountNumber: txn.accountNumber,
-    });
-    toast.success("Beneficiary saved");
-    setShowSave(false);
+  const saveAsBenf = async () => {
+    try {
+      if (txn.upiId) {
+        await saveBeneficiary({
+          name: txn.beneficiaryName,
+          bankId: "upi",
+          bankName: "UPI",
+          accountNumber: txn.upiId,
+        });
+      } else if (txn.accountNumber) {
+        await saveBeneficiary({
+          name: txn.beneficiaryName,
+          bankId: txn.bankId,
+          bankName: txn.bankName,
+          accountNumber: txn.accountNumber,
+        });
+      } else {
+        return;
+      }
+      toast.success("Beneficiary saved");
+      setShowSave(false);
+    } catch {
+      toast.error("Could not save");
+    }
   };
+
 
   return (
     <div className="min-h-screen w-full flex justify-center" style={{ backgroundColor: "#1f6e57" }}>
@@ -128,18 +149,12 @@ function Success() {
         {/* Bottom actions */}
         <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 py-4 flex gap-3" style={{ backgroundColor: "#1f6e57" }}>
           <button
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({ title: "Payment Receipt", text: `Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}` });
-              } else {
-                navigator.clipboard.writeText(`Paid ${formatINR(txn.amount)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`);
-                toast.success("Copied receipt");
-              }
-            }}
+            onClick={() => shareReceipt(txn)}
             className="flex-1 rounded-2xl border border-white/40 text-white font-semibold py-3.5 inline-flex items-center justify-center gap-2"
           >
             Share <Share2 className="h-4 w-4" />
           </button>
+
           <Link
             to="/"
             className="flex-1 rounded-2xl border border-white text-white font-semibold py-3.5 text-center"
