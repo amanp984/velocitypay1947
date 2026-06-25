@@ -10,6 +10,7 @@ import {
 import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { shareReceipt } from "@/lib/receipt-image";
+import { rupeesInWords } from "@/lib/amount-in-words";
 import { toast } from "sonner";
 
 
@@ -124,6 +125,20 @@ function Details() {
           <CopyField label="UTR" value={txn.utr} onCopy={() => copy("UTR", txn.utr)} />
         </div>
 
+        <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5 space-y-3">
+          <DetailRow label="Receiver Name" value={txn.beneficiaryName} />
+          <DetailRow label="Receiver Bank" value={txn.bankName || "UPI"} />
+          <DetailRow label="Receiver Account" value={txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")} />
+          <DetailRow label="Sender Bank" value={txn.fromBankName ?? "Bank"} />
+          <DetailRow label="Sender Account" value={txn.fromAccountMasked ?? ""} />
+          <DetailRow label="Amount" value={formatINR(txn.amount)} />
+          <DetailRow label="Amount in Words" value={rupeesInWords(txn.amount)} />
+          <DetailRow label="Date" value={dt.toLocaleDateString("en-IN")} />
+          <DetailRow label="Time" value={time} />
+          <DetailRow label="Status" value={txn.status.toUpperCase()} />
+          <DetailRow label="Payment Mode" value="UPI" />
+        </div>
+
         <div className="mt-6 px-5 text-center text-xs text-muted-foreground">
           {toBank?.name ? `${toBank.name} • ` : ""}Powered by UPI
         </div>
@@ -158,6 +173,15 @@ function CopyField({ label, value, onCopy }: { label: string; value: string; onC
       <button onClick={onCopy} className="mt-1 inline-flex items-center gap-2 text-base font-medium tracking-wide">
         {value} <Copy className="h-4 w-4 text-muted-foreground" />
       </button>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="max-w-[58%] text-right font-medium break-words">{value}</span>
     </div>
   );
 }
