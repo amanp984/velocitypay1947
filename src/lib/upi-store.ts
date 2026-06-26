@@ -56,18 +56,31 @@ export type MyAccount = {
   createdAt: number;
 };
 
-/* -------- Owner / device id -------- */
-const OWNER_KEY = "upi.owner.v1";
+/* -------- Owner identity (anonymous auth) --------
+ * Each device authenticates anonymously so every row is owned by a real
+ * auth.uid(). RLS policies scope all reads/writes to owner_id = auth.uid(),
+ * so no user can ever read or modify another user's data.
+ */
 const isBrowser = typeof window !== "undefined";
 
-function getOwnerId(): string {
-  if (!isBrowser) return "ssr";
-  let id = localStorage.getItem(OWNER_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(OWNER_KEY, id);
-  }
-  return id;
+let _ownerId: string | null = null;
+let _authPromise: Promise<string> | null = null;
+
+async function ensureAuth(): Promise<string> {
+  if (_ownerId) return _ownerId;
+  if (_authPromise) return _authPromise;
+  _authPromise = (async () => {
+    const { data: sessionData } = await supabase.auth.getSession();
+    let user = sessionData.session?.user ?? null;
+    if (!user) {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      user = data.user;
+    }
+    _ownerId = user?.id ?? "";
+    return _ownerId;
+  })();
+  return _authPromise;
 }
 
 /* -------- Cache (localStorage mirror) -------- */
@@ -208,7 +221,7 @@ export async function hydrate(): Promise<void> {
   if (_hydrated) return;
   if (_hydrating) return _hydrating;
   _hydrating = (async () => {
-    const owner = getOwnerId();
+    const owner = await ensureAuth();
     try {
       const [benfs, accs, txns, banks] = await Promise.all([
         supabase
@@ -302,7 +315,7 @@ export function getBeneficiary(id: string): Beneficiary | undefined {
 export async function saveBeneficiary(
   input: Omit<Beneficiary, "id" | "createdAt">,
 ): Promise<Beneficiary> {
-  const owner = getOwnerId();
+  const owner = await ensureAuth();
   const existing = _benf.find((b) => b.accountNumber === input.accountNumber);
   if (existing) {
     // Update existing
@@ -412,7 +425,7 @@ export async function processPayment(args: {
   amount: number;
   note?: string;
 }): Promise<Transaction> {
-  const owner = getOwnerId();
+  const owner = await ensureAuth();
   const { data, error } = await supabase.rpc("process_payment", {
     p_owner_id: owner,
     p_sender_account_id: args.senderAccountId,
@@ -464,7 +477,7 @@ const FALLBACK_ACCOUNT: MyAccount = {
 };
 
 export async function setPrimaryAccount(id: string) {
-  const owner = getOwnerId();
+  const owner = await ensureAuth();
   // Clear all then set one — two-step to keep policies simple
   await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
   await supabase.from("accounts").update({ is_primary: true }).eq("id", id);
@@ -478,7 +491,7 @@ export async function setPrimaryAccount(id: string) {
 export async function addAccount(
   input: Omit<MyAccount, "id" | "createdAt" | "isPrimary"> & { isPrimary?: boolean },
 ): Promise<MyAccount> {
-  const owner = getOwnerId();
+  const owner = await ensureAuth();
   const makePrimary = input.isPrimary ?? _acc.length === 0;
   if (makePrimary) {
     await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
