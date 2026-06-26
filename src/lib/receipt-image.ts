@@ -92,26 +92,43 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
     y += 50;
   }
 
-  // From
+  // From / To — value block left-aligns at a fixed column so both rows match.
+  const valueX = cardX + 300;
+  const norm = (s: string) => {
+    const last = (s || "").replace(/\D/g, "").slice(-4);
+    return last ? `XXXX${last}` : (s || "");
+  };
+
   y += 6;
   const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : undefined;
-  drawBankRow(ctx, "From", fromBank?.name ?? txn.fromBankName ?? "", txn.fromAccountMasked ?? "", fromBank?.color ?? "#1f6e57", leftX, rightX, y);
-  y += 64;
+  drawBankRow(
+    ctx,
+    "From",
+    fromBank?.name ?? txn.fromBankName ?? "",
+    norm(txn.fromAccountMasked ?? ""),
+    fromBank?.color ?? "#1f6e57",
+    leftX,
+    valueX,
+    y,
+  );
+  y += 72;
 
   // To
   const toBank = getBank(txn.bankId) ?? getBankByName(txn.bankName);
   const toMask = txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ?? "");
-  drawBankRow(ctx, "To", toBank?.name ?? txn.bankName, toMask, toBank?.color ?? "#1f6e57", leftX, rightX, y);
-  y += 64;
+  drawBankRow(ctx, "To", toBank?.name ?? txn.bankName, toMask, toBank?.color ?? "#1f6e57", leftX, valueX, y);
+  y += 72;
 
   // UTR
   ctx.fillStyle = "#475569";
   ctx.font = "500 18px system-ui, sans-serif";
+  ctx.textAlign = "left";
   ctx.fillText("UTR Number", leftX, y);
   ctx.fillStyle = "#0f172a";
   ctx.textAlign = "right";
   ctx.fillText(txn.utr, rightX, y);
   ctx.textAlign = "left";
+
 
   // Footer
   ctx.fillStyle = "#64748b";
@@ -124,30 +141,47 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   });
 }
 
-function drawBankRow(ctx: CanvasRenderingContext2D, label: string, bankName: string, masked: string, color: string, leftX: number, rightX: number, y: number) {
+function drawBankRow(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  bankName: string,
+  masked: string,
+  color: string,
+  leftX: number,
+  valueX: number,
+  y: number,
+) {
+  // Row label (left column)
   ctx.fillStyle = "#475569";
   ctx.font = "500 18px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(label, leftX, y);
 
-  // Circle bank dot
+  // Bank logo dot (start of value column)
+  const cx = valueX + 16;
+  const cy = y - 4;
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(rightX - 230, y - 6, 14, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.font = "700 13px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText((bankName || "?").slice(0, 1).toUpperCase(), rightX - 230, y - 2);
+  ctx.textBaseline = "middle";
+  ctx.fillText((bankName || "?").slice(0, 1).toUpperCase(), cx, cy + 1);
+  ctx.textBaseline = "alphabetic";
 
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "600 17px system-ui, sans-serif";
+  // Bank name + masked account — both start at the same left edge.
+  const textX = valueX + 44;
   ctx.textAlign = "left";
-  ctx.fillText(bankName, rightX - 210, y - 4);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.fillText(bankName, textX, y - 2);
   ctx.fillStyle = "#64748b";
   ctx.font = "500 14px system-ui, sans-serif";
-  ctx.fillText(masked, rightX - 210, y + 16);
+  ctx.fillText(masked, textX, y + 18);
 }
+
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();

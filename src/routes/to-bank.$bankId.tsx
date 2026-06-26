@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Info } from "lucide-react";
+import { CheckCircle2, Loader2, Pencil, ShieldCheck } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
@@ -23,62 +23,94 @@ export const Route = createFileRoute("/to-bank/$bankId")({
   },
 });
 
+function maskFull(account: string) {
+  const a = account.replace(/\D/g, "");
+  if (a.length <= 4) return a;
+  return "•".repeat(a.length - 4) + a.slice(-4);
+}
+
 function Page() {
   const { bankId } = useParams({ from: "/to-bank/$bankId" });
   const bank = getBank(bankId)!;
   const nav = useNavigate();
   const [acc, setAcc] = useState("");
-  const [conf, setConf] = useState("");
   const [name, setName] = useState("");
   const [ifsc, setIfsc] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [saving, setSaving] = useState(false);
   const beneficiaries = useBeneficiaries();
 
+  const account = acc.replace(/\D/g, "");
+
   const matched = useMemo(() => {
-    const account = acc.replace(/\D/g, "");
     if (account.length < 8) return undefined;
     return beneficiaries.find((b) => b.bankId === bank.id && b.accountNumber === account);
-  }, [acc, bank.id, beneficiaries]);
+  }, [account, bank.id, beneficiaries]);
 
-  // Auto-fill on beneficiary match
+  // Auto-detect & auto-verify on existing beneficiary; reset verification when
+  // the account number changes.
   useEffect(() => {
     if (matched) {
       setName(matched.name);
       setIfsc(matched.ifsc ?? "");
+      setVerified(true);
+    } else {
+      setVerified(false);
     }
   }, [matched]);
 
-  const mismatch = !matched && conf.length > 0 && acc !== conf;
-  const valid = matched
-    ? acc.length >= 8
-    : acc.length >= 8 && acc === conf && name.trim().length >= 2 && ifsc.trim().length >= 4;
+  const isNewAccount = !matched && account.length >= 8;
+
+  const canVerify =
+    !verified &&
+    !matched &&
+    account.length >= 8 &&
+    name.trim().length >= 2 &&
+    ifsc.trim().length >= 4;
+
+  const verify = () => {
+    if (!canVerify || verifying) return;
+    setVerifying(true);
+    // Simulate name-verification handshake for a manually entered account.
+    window.setTimeout(() => {
+      setVerifying(false);
+      setVerified(true);
+    }, 900);
+  };
+
+  const editAccount = () => {
+    setVerified(false);
+  };
 
   const proceed = async () => {
-    if (!valid || saving) return;
+    if (!verified || saving) return;
     setSaving(true);
     try {
-      const saved = matched ?? await saveBeneficiary({
-        name: name.trim(),
-        accountNumber: acc,
-        ifsc: ifsc.trim().toUpperCase(),
-        bankId: bank.id,
-        bankName: bank.name,
-      });
+      const saved =
+        matched ??
+        (await saveBeneficiary({
+          name: name.trim(),
+          accountNumber: account,
+          ifsc: ifsc.trim().toUpperCase(),
+          bankId: bank.id,
+          bankName: bank.name,
+        }));
 
       if (!matched) toast.success("Beneficiary saved");
 
-    setDraft(
-      buildDraftFrom({
-        recipientName: saved.name,
-        accountNumber: saved.accountNumber,
-        ifsc: saved.ifsc,
-        bankId: bank.id,
-        bankName: bank.name,
-        isSavedBeneficiary: true,
-        beneficiaryId: saved.id,
-      }),
-    );
-    nav({ to: "/pay/amount" });
+      setDraft(
+        buildDraftFrom({
+          recipientName: saved.name,
+          accountNumber: saved.accountNumber,
+          ifsc: saved.ifsc,
+          bankId: bank.id,
+          bankName: bank.name,
+          isSavedBeneficiary: true,
+          beneficiaryId: saved.id,
+        }),
+      );
+      nav({ to: "/pay/amount" });
     } catch (e) {
       console.error(e);
       toast.error("Could not save beneficiary");
@@ -89,60 +121,75 @@ function Page() {
 
   return (
     <MobileShell>
-      <TopBar title="Enter account details" />
-      <div className="px-5 pb-10">
+      <TopBar title="Enter account details" showHelp />
+      <div className="px-5 pb-32">
         <PrimaryAccountBar label="Sending from" />
 
+        {/* Selected / transferring-to bank */}
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
           <BankLogo bank={bank} size="md" />
-          <div>
+          <div className="min-w-0">
             <div className="text-xs text-muted-foreground">Transferring to</div>
-            <div className="font-semibold">{bank.name}</div>
+            <div className="font-semibold truncate">{bank.name}</div>
           </div>
         </div>
 
         <div className="mt-6 space-y-4">
-          <Field label="Account Number">
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              value={acc}
-              onChange={(e) => setAcc(e.target.value.replace(/\D/g, "").slice(0, 18))}
-              placeholder="Enter account number"
-              className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
-            />
-          </Field>
-
-          {matched ? (
-            <div className="flex items-start gap-2.5 rounded-2xl bg-success-surface text-success px-4 py-3">
-              <CheckCircle2 className="h-5 w-5 mt-0.5" />
-              <div className="text-sm">
-                <div className="font-semibold">{matched.name}</div>
-                <div className="opacity-80">
-                  {matched.bankName} • xx{matched.accountNumber.slice(-4)}
+          {/* Account number */}
+          <label className="block">
+            <div
+              className={`rounded-2xl border bg-card px-4 py-3 ${
+                verified ? "border-success/50" : "border-border focus-within:border-bank"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+                  Account Number
                 </div>
+                {verified && (
+                  <button
+                    type="button"
+                    onClick={editAccount}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-bank"
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                )}
               </div>
-            </div>
-          ) : acc.length >= 8 ? (
-            <>
-              <Field label="Confirm Account Number" error={mismatch ? "Account numbers don't match" : undefined}>
+              {verified ? (
+                <div className="mt-1 text-base font-medium tracking-[0.15em]">
+                  {maskFull(account)}
+                </div>
+              ) : (
                 <input
                   inputMode="numeric"
                   autoComplete="off"
-                  value={conf}
-                  onChange={(e) => setConf(e.target.value.replace(/\D/g, "").slice(0, 18))}
-                  placeholder="Re-enter account number"
-                  className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
-                  onPaste={(e) => e.preventDefault()}
+                  value={acc}
+                  onChange={(e) => setAcc(e.target.value.replace(/\D/g, "").slice(0, 18))}
+                  placeholder="Enter account number"
+                  className="mt-1 w-full bg-transparent text-base font-medium tracking-wide outline-none"
                 />
-              </Field>
-              <div className="flex items-start gap-2.5 rounded-2xl bg-warning-surface text-foreground/80 px-4 py-3">
-                <Info className="h-5 w-5 mt-0.5" />
-                <div className="text-sm">
-                  <div className="font-semibold">New account</div>
-                  <div className="opacity-80">Enter recipient details below. You can save it after payment.</div>
+              )}
+            </div>
+          </label>
+
+          {/* Verified holder card */}
+          {verified ? (
+            <div className="flex items-start gap-2.5 rounded-2xl bg-success-surface text-success px-4 py-3">
+              <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" />
+              <div className="min-w-0 text-sm">
+                <div className="text-[11px] uppercase tracking-wider font-semibold opacity-80">
+                  Verified Account Holder Name
+                </div>
+                <div className="font-semibold text-base text-foreground truncate">{name}</div>
+                <div className="opacity-80">
+                  {bank.name} • xx{account.slice(-4)}
                 </div>
               </div>
+            </div>
+          ) : isNewAccount ? (
+            <>
+              {/* New account — manual entry */}
               <Field label="Account Holder Name">
                 <input
                   value={name}
@@ -151,7 +198,7 @@ function Page() {
                   className="w-full bg-transparent text-base font-medium outline-none"
                 />
               </Field>
-              <Field label="IFSC Code (optional)">
+              <Field label="IFSC Code">
                 <input
                   value={ifsc}
                   onChange={(e) => setIfsc(e.target.value.toUpperCase().slice(0, 11))}
@@ -159,16 +206,34 @@ function Page() {
                   className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
                 />
               </Field>
+              <button
+                disabled={!canVerify || verifying}
+                onClick={verify}
+                className="w-full rounded-2xl border border-bank text-bank font-semibold py-3.5 inline-flex items-center justify-center gap-2 disabled:opacity-40"
+              >
+                {verifying ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Verifying account…
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="h-4 w-4" /> Verify Account
+                  </>
+                )}
+              </button>
             </>
           ) : null}
         </div>
+      </div>
 
+      {/* Fixed Proceed To Pay */}
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-background border-t border-border px-5 py-4">
         <button
-          disabled={!valid || saving}
+          disabled={!verified || saving}
           onClick={proceed}
-          className="mt-8 w-full rounded-2xl bg-success text-success-foreground font-semibold py-4 disabled:opacity-40"
+          className="w-full rounded-2xl bg-success text-success-foreground font-semibold py-4 disabled:opacity-40"
         >
-          {saving ? "Saving…" : "Continue"}
+          {saving ? "Processing…" : "Proceed To Pay"}
         </button>
       </div>
     </MobileShell>
@@ -178,7 +243,11 @@ function Page() {
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <div className={`rounded-2xl border bg-card px-4 py-3 ${error ? "border-destructive" : "border-border focus-within:border-bank"}`}>
+      <div
+        className={`rounded-2xl border bg-card px-4 py-3 ${
+          error ? "border-destructive" : "border-border focus-within:border-bank"
+        }`}
+      >
         <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">{label}</div>
         <div className="mt-1">{children}</div>
       </div>
