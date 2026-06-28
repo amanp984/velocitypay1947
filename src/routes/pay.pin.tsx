@@ -110,7 +110,7 @@ function PinScreen() {
             </div>
           </div>
           <div className="text-right">
-            <img src={upiLogo.url} alt="UPI — Unified Payments Interface" className="h-9 w-auto ml-auto" />
+            <img src={upiLogo.url} alt="UPI — Unified Payments Interface" className="h-11 w-auto ml-auto" />
           </div>
         </div>
 
