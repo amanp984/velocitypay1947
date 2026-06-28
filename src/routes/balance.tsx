@@ -27,7 +27,7 @@ function Balance() {
               {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
           </div>
-          <div className="mt-4 text-sm opacity-90">{primary.bankName} • {maskAccount(primary.accountNumber)}</div>
+          <div className="mt-4 text-sm opacity-90">{primary.bankName === "Federal Bank" ? "\n" : primary.bankName} • {maskAccount(primary.accountNumber)}</div>
         </div>
 
         <Link

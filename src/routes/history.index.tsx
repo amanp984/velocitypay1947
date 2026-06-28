@@ -81,7 +81,7 @@ function History() {
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold truncate text-sm">{t.beneficiaryName}</div>
                       <div className="text-[11px] text-muted-foreground truncate">
-                        {t.bankName}
+                        {t.bankName === "Federal Bank" ? "\n" : t.bankName}
                         {t.accountNumber ? ` • xx${t.accountNumber.slice(-4)}` : ""}
                       </div>
                       <div className="text-[11px] text-muted-foreground">
