@@ -147,7 +147,7 @@ function Success() {
           <img
             src={upiPoweredStrip.url}
             alt="RuPay · Powered by UPI"
-            className="h-15 w-auto opacity-90"
+            className="h-[60px] w-auto opacity-90"
           />
           <div className="text-xs text-white/70">{txn.fromBankName === "Federal Bank" ? "\n" : (txn.fromBankName ?? "HDFC Bank")}</div>
         </div>
