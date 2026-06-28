@@ -55,7 +55,7 @@ function ManageAccounts() {
                 <div className="flex items-center gap-3">
                   {bank && <BankLogo bank={bank} size="md" />}
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{a.bankName}</div>
+                    <div className="font-semibold truncate">{a.bankName === "Federal Bank" ? "\n" : a.bankName}</div>
                     <div className="text-xs text-muted-foreground">{maskAccount(a.accountNumber)} • {a.holderName}</div>
                   </div>
                   <div className="text-right">
