@@ -8,6 +8,8 @@ import {
   getDraft,
   type PaymentDraft,
 } from "@/lib/upi-store";
+import upiLogo from "@/assets/upi-logo.png.asset.json";
+
 
 
 export const Route = createFileRoute("/pay/pin")({
