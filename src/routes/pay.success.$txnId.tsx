@@ -143,11 +143,11 @@ function Success() {
           </button>
         </div>
 
-        <div className="mt-auto flex flex-col items-center gap-1.5 pb-4">
+        <div className="mt-20 flex flex-col items-center gap-2 pb-6">
           <img
             src={upiPoweredStrip.url}
             alt="RuPay · Powered by UPI"
-            className="h-6 w-auto opacity-90"
+            className="h-[60px] w-auto opacity-90"
           />
           <div className="text-xs text-white/70">{txn.fromBankName === "Federal Bank" ? "\n" : (txn.fromBankName ?? "HDFC Bank")}</div>
         </div>
