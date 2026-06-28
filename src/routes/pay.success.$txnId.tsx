@@ -143,8 +143,13 @@ function Success() {
           </button>
         </div>
 
-        <div className="mt-auto text-center text-xs text-white/70 pb-4">
-          Powered by UPI • {txn.fromBankName ?? "HDFC Bank"}
+        <div className="mt-auto flex flex-col items-center gap-1.5 pb-4">
+          <img
+            src={upiPoweredStrip.url}
+            alt="RuPay · Powered by UPI"
+            className="h-6 w-auto opacity-90"
+          />
+          <div className="text-xs text-white/70">{txn.fromBankName ?? "HDFC Bank"}</div>
         </div>
 
         {/* Bottom actions */}
