@@ -149,7 +149,7 @@ function Success() {
             alt="RuPay · Powered by UPI"
             className="h-6 w-auto opacity-90"
           />
-          <div className="text-xs text-white/70">{txn.fromBankName ?? "HDFC Bank"}</div>
+          <div className="text-xs text-white/70">{txn.fromBankName === "Federal Bank" ? "\n" : (txn.fromBankName ?? "HDFC Bank")}</div>
         </div>
 
         {/* Bottom actions */}

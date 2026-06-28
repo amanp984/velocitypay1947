@@ -103,7 +103,7 @@ function PinScreen() {
         <div className="flex items-start justify-between px-5 pt-6 pb-3">
           <div>
             <div className="text-xs font-semibold tracking-wider text-foreground uppercase">
-              {draft.fromBankName ?? "BANK"}
+              {draft.fromBankName === "Federal Bank" ? "\n" : (draft.fromBankName ?? "BANK")}
             </div>
             <div className="text-xl font-bold tracking-wide">
               XXXX{draft.fromAccountMasked.replace(/\D/g, "").slice(-4) || "0000"}
