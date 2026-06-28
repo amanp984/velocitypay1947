@@ -112,7 +112,7 @@ function PinScreen() {
               <span className="text-2xl font-extrabold tracking-tight" style={{ color: "#0a4595" }}>
                 UPI
               </span>
-              <span className="ml-0.5 text-orange-500 text-2xl leading-none">▶</span>
+              <span className="ml-0.5 text-orange-500 text-2xl leading-none">{"\n"}</span>
             </div>
             <div className="text-[8px] text-muted-foreground tracking-[0.15em]">UNIFIED PAYMENTS INTERFACE</div>
           </div>
