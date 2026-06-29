@@ -153,36 +153,39 @@ function drawBankRow(
   valueX: number,
   y: number,
 ) {
-  // Row label (left column)
+  // Row label (left column) — vertically centered on the row
+  ctx.textBaseline = "middle";
   ctx.fillStyle = "#475569";
   ctx.font = "500 18px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(label, leftX, y);
 
-  // Bank logo dot (start of value column)
-  const cx = valueX + 16;
-  const cy = y - 4;
+  // Bank logo dot (start of value column), centered on the row
+  const r = 18;
+  const cx = valueX + r;
+  const cy = y;
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 13px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText((bankName || "?").slice(0, 1).toUpperCase(), cx, cy + 1);
-  ctx.textBaseline = "alphabetic";
+  ctx.fillText(getInitials(bankName), cx, cy);
 
-  // Bank name + masked account — both start at the same left edge.
-  const textX = valueX + 44;
+  // Bank name (above center) + masked account (below center) — same left edge.
+  const textX = cx + r + 14;
   ctx.textAlign = "left";
   ctx.fillStyle = "#0f172a";
   ctx.font = "600 18px system-ui, sans-serif";
-  ctx.fillText(bankName, textX, y - 2);
+  ctx.fillText(bankName, textX, y - 11);
   ctx.fillStyle = "#64748b";
   ctx.font = "500 14px system-ui, sans-serif";
-  ctx.fillText(masked, textX, y + 18);
+  ctx.fillText(masked, textX, y + 11);
+
+  ctx.textBaseline = "alphabetic";
 }
+
 
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
