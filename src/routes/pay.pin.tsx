@@ -1,14 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Delete, ChevronDown, AlertCircle, Check, Loader2 } from "lucide-react";
+import { Delete, ChevronDown, AlertCircle, Check } from "lucide-react";
 import {
   addTransaction,
   clearDraft,
   formatINR,
   getDraft,
+  getPrimaryAccount,
   type PaymentDraft,
 } from "@/lib/upi-store";
+import { TransferAnimation } from "@/components/upi/TransferAnimation";
 import upiLogo from "@/assets/upi-logo.png.asset.json";
+
 
 
 
