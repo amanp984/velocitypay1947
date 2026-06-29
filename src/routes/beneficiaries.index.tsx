@@ -77,7 +77,7 @@ function BenfList() {
               return (
                 <li key={b.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
-                    {isUpi ? <AtSign className="h-5 w-5" /> : b.name.charAt(0).toUpperCase()}
+                    {isUpi ? <AtSign className="h-5 w-5" /> : getInitials(b.name)}
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate">
