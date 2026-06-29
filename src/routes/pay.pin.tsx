@@ -184,41 +184,15 @@ function PinScreen() {
           </div>
         </div>
 
-        {/* Branded loading + success overlay */}
+        {/* Payment transfer + success animation overlay */}
         {phase !== "idle" && (
-          <div className="fixed inset-0 z-50 bg-background grid place-items-center">
-            <div className="flex flex-col items-center gap-6">
-              {phase === "loading" ? (
-                <>
-                  <div className="relative h-24 w-24">
-                    <div className="absolute inset-0 rounded-full border-4 border-muted" />
-                    <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-success animate-spin" />
-                    <Loader2 className="absolute inset-0 m-auto h-8 w-8 text-success animate-pulse" />
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold tracking-tight">
-                      <span className="text-primary">Freedom</span>
-                      <span className="text-bank">Pay</span>
-                    </div>
-                    <div className="mt-1 text-sm text-muted-foreground">Processing your payment…</div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="h-24 w-24 rounded-full bg-success grid place-items-center animate-[scale-in_0.4s_ease-out]">
-                    <Check className="h-12 w-12 text-success-foreground" strokeWidth={3} />
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-success">Payment Successful</div>
-                    <div className="mt-1 text-sm text-muted-foreground">
-                      {formatINR(draft.amount!)} sent
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+          <TransferAnimation
+            senderName={getPrimaryAccount().holderName}
+            receiverName={draft.recipientName}
+            phase={phase === "success" ? "success" : "transfer"}
+          />
         )}
+
       </div>
     </div>
   );
