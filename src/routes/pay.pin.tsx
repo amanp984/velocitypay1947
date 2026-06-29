@@ -1,14 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Delete, ChevronDown, AlertCircle, Check, Loader2 } from "lucide-react";
+import { Delete, ChevronDown, AlertCircle, Check } from "lucide-react";
 import {
   addTransaction,
   clearDraft,
   formatINR,
   getDraft,
+  getPrimaryAccount,
   type PaymentDraft,
 } from "@/lib/upi-store";
+import { TransferAnimation } from "@/components/upi/TransferAnimation";
 import upiLogo from "@/assets/upi-logo.png.asset.json";
+
 
 
 
@@ -56,9 +59,9 @@ function PinScreen() {
           fromBankName: draft.fromBankName,
           fromAccountMasked: draft.fromAccountMasked,
         });
-        // Smooth: ensure loader is visible at least 1.2s, then show success ~1s
+        // Keep the transfer animation visible ~3.4s, then success ~1.1s
         const elapsed = Date.now() - startedAt;
-        const wait = Math.max(0, 1200 - elapsed);
+        const wait = Math.max(0, 3400 - elapsed);
         setTimeout(() => {
           if (cancelled) return;
           setPhase("success");
@@ -66,8 +69,9 @@ function PinScreen() {
             if (cancelled) return;
             clearDraft();
             nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
-          }, 1000);
+          }, 1100);
         }, wait);
+
       } catch (e) {
         console.error(e);
         setPhase("idle");
@@ -180,41 +184,15 @@ function PinScreen() {
           </div>
         </div>
 
-        {/* Branded loading + success overlay */}
+        {/* Payment transfer + success animation overlay */}
         {phase !== "idle" && (
-          <div className="fixed inset-0 z-50 bg-background grid place-items-center">
-            <div className="flex flex-col items-center gap-6">
-              {phase === "loading" ? (
-                <>
-                  <div className="relative h-24 w-24">
-                    <div className="absolute inset-0 rounded-full border-4 border-muted" />
-                    <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-success animate-spin" />
-                    <Loader2 className="absolute inset-0 m-auto h-8 w-8 text-success animate-pulse" />
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold tracking-tight">
-                      <span className="text-primary">Freedom</span>
-                      <span className="text-bank">Pay</span>
-                    </div>
-                    <div className="mt-1 text-sm text-muted-foreground">Processing your payment…</div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="h-24 w-24 rounded-full bg-success grid place-items-center animate-[scale-in_0.4s_ease-out]">
-                    <Check className="h-12 w-12 text-success-foreground" strokeWidth={3} />
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-success">Payment Successful</div>
-                    <div className="mt-1 text-sm text-muted-foreground">
-                      {formatINR(draft.amount!)} sent
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+          <TransferAnimation
+            senderName={getPrimaryAccount().holderName}
+            receiverName={draft.recipientName}
+            phase={phase === "success" ? "success" : "transfer"}
+          />
         )}
+
       </div>
     </div>
   );

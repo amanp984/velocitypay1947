@@ -73,7 +73,7 @@ function Success() {
 
   return (
     <div className="min-h-screen w-full flex justify-center" style={{ backgroundColor: "#1f6e57" }}>
-      <div className="relative w-full max-w-md min-h-screen text-white flex flex-col pb-32" style={{ backgroundColor: "#1f6e57" }}>
+      <div className="relative w-full max-w-md min-h-screen text-white flex flex-col pb-32 animate-screen-in" style={{ backgroundColor: "#1f6e57" }}>
         {/* Top bar */}
         <div className="px-5 pt-5 flex items-center justify-end">
           <button className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-sm">
