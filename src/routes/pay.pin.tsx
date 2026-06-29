@@ -59,9 +59,9 @@ function PinScreen() {
           fromBankName: draft.fromBankName,
           fromAccountMasked: draft.fromAccountMasked,
         });
-        // Smooth: ensure loader is visible at least 1.2s, then show success ~1s
+        // Keep the transfer animation visible ~3.4s, then success ~1.1s
         const elapsed = Date.now() - startedAt;
-        const wait = Math.max(0, 1200 - elapsed);
+        const wait = Math.max(0, 3400 - elapsed);
         setTimeout(() => {
           if (cancelled) return;
           setPhase("success");
@@ -69,8 +69,9 @@ function PinScreen() {
             if (cancelled) return;
             clearDraft();
             nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
-          }, 1000);
+          }, 1100);
         }, wait);
+
       } catch (e) {
         console.error(e);
         setPhase("idle");
