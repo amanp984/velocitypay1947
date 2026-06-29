@@ -1,6 +1,8 @@
 import type { Transaction } from "@/lib/upi-store";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { getBankByName, getBank } from "@/lib/banks";
+import { getInitials } from "@/lib/initials";
+
 
 /**
  * Render a payment receipt as a PNG image (matching reference style).
