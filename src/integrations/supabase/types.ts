@@ -17,34 +17,40 @@ export type Database = {
       accounts: {
         Row: {
           account_number: string
+          account_type: string
           available_balance: number
           bank_id: string
           created_at: string
           holder_name: string
           id: string
           ifsc: string | null
+          is_active: boolean
           is_primary: boolean
           owner_id: string
         }
         Insert: {
           account_number: string
+          account_type?: string
           available_balance?: number
           bank_id: string
           created_at?: string
           holder_name: string
           id?: string
           ifsc?: string | null
+          is_active?: boolean
           is_primary?: boolean
           owner_id: string
         }
         Update: {
           account_number?: string
+          account_type?: string
           available_balance?: number
           bank_id?: string
           created_at?: string
           holder_name?: string
           id?: string
           ifsc?: string | null
+          is_active?: boolean
           is_primary?: boolean
           owner_id?: string
         }
@@ -57,6 +63,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      app_settings: {
+        Row: {
+          accent: string
+          created_at: string
+          id: string
+          receipt_bank_name: string
+          receipt_footer: string
+          receipt_powered_by: string
+          receipt_theme: string
+          success_message: string
+          theme_mode: string
+          updated_at: string
+        }
+        Insert: {
+          accent?: string
+          created_at?: string
+          id?: string
+          receipt_bank_name?: string
+          receipt_footer?: string
+          receipt_powered_by?: string
+          receipt_theme?: string
+          success_message?: string
+          theme_mode?: string
+          updated_at?: string
+        }
+        Update: {
+          accent?: string
+          created_at?: string
+          id?: string
+          receipt_bank_name?: string
+          receipt_footer?: string
+          receipt_powered_by?: string
+          receipt_theme?: string
+          success_message?: string
+          theme_mode?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       banks: {
         Row: {
