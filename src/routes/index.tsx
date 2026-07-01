@@ -132,6 +132,14 @@ function Home() {
           <QrCode className="h-5 w-5" />
           Scan QR
         </Link>
+
+        {/* Unobtrusive admin access */}
+        <Link
+          to="/admin"
+          className="absolute bottom-1 right-2 z-10 text-[10px] text-muted-foreground/40 hover:text-muted-foreground"
+        >
+          Admin
+        </Link>
       </div>
     </div>
   );
