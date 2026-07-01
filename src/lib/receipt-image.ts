@@ -1,194 +1,263 @@
 import type { Transaction } from "@/lib/upi-store";
 import { rupeesInWords } from "@/lib/amount-in-words";
-import { getBankByName, getBank } from "@/lib/banks";
+import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { getSettings } from "@/lib/app-settings";
 
+import bannerCashback from "@/assets/receipt-banners/cashback.png";
+import bannerCreditCard from "@/assets/receipt-banners/credit-card.png";
+import bannerInsurance from "@/assets/receipt-banners/insurance.png";
+import bannerLoan from "@/assets/receipt-banners/loan.png";
+import bannerTravel from "@/assets/receipt-banners/travel.png";
+
+const BANNERS = [bannerCashback, bannerCreditCard, bannerInsurance, bannerLoan, bannerTravel];
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 /**
  * Render a payment receipt as a PNG image (matching reference style).
- * Returns a Blob ready for sharing or download.
+ * High-resolution 1080px wide, with actual bank logos and a random promo banner.
  */
 export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
-  const W = 720;
-  const H = 1100;
+  const W = 1080;
+  const H = 1650;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
   // Green outer background
   ctx.fillStyle = "#1f6e57";
   ctx.fillRect(0, 0, W, H);
 
   // White inner card
-  const cardX = 36, cardY = 56, cardW = W - 72, cardH = H - 112, r = 28;
+  const cardX = 54, cardY = 84, cardW = W - 108, cardH = H - 168, r = 42;
   roundRect(ctx, cardX, cardY, cardW, cardH, r);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
 
-  // Success circle + check
+  // ── Success circle + check ────────────────────────────────────────────
+  const checkCx = W / 2;
+  const checkCy = cardY + 120;
   ctx.fillStyle = "#1f6e57";
   ctx.beginPath();
-  ctx.arc(W / 2, cardY + 76, 34, 0, Math.PI * 2);
+  ctx.arc(checkCx, checkCy, 52, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 9;
   ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 14, cardY + 78);
-  ctx.lineTo(W / 2 - 2, cardY + 90);
-  ctx.lineTo(W / 2 + 18, cardY + 66);
+  ctx.moveTo(checkCx - 22, checkCy + 2);
+  ctx.lineTo(checkCx - 4, checkCy + 20);
+  ctx.lineTo(checkCx + 26, checkCy - 14);
   ctx.stroke();
 
   // Payment Successful
   const s = getSettings();
   ctx.fillStyle = "#1f6e57";
-  ctx.font = "700 28px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+  ctx.font = "700 44px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(s.successMessage || "Payment Successful", W / 2, cardY + 150);
+  ctx.fillText(s.successMessage || "Payment Successful", W / 2, cardY + 230);
 
   // Receiver name
   ctx.fillStyle = "#0f172a";
-  ctx.font = "700 24px system-ui, sans-serif";
-  ctx.fillText(txn.beneficiaryName.toUpperCase(), W / 2, cardY + 192);
+  ctx.font = "700 36px system-ui, sans-serif";
+  ctx.fillText(txn.beneficiaryName.toUpperCase(), W / 2, cardY + 288);
 
   // Amount big
   ctx.fillStyle = "#1f6e57";
-  ctx.font = "700 56px system-ui, sans-serif";
-  ctx.fillText(`₹${txn.amount.toFixed(2)}`, W / 2, cardY + 280);
+  ctx.font = "700 84px system-ui, sans-serif";
+  ctx.fillText(`₹${txn.amount.toFixed(2)}`, W / 2, cardY + 410);
 
   // Paid in a flash pill
   const dt = new Date(txn.createdAt);
   const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
   const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
   const pillText = `⚡  Paid in a flash  |  ${time}, ${date}`;
-  ctx.font = "500 16px system-ui, sans-serif";
-  const pw = ctx.measureText(pillText).width + 36;
+  ctx.font = "500 24px system-ui, sans-serif";
+  const pw = ctx.measureText(pillText).width + 56;
   const px = (W - pw) / 2;
-  const py = cardY + 308;
-  roundRect(ctx, px, py, pw, 36, 18);
+  const py = cardY + 450;
+  const ph = 54;
+  roundRect(ctx, px, py, pw, ph, 27);
   ctx.fillStyle = "#e6f3ec";
   ctx.fill();
   ctx.fillStyle = "#1f6e57";
-  ctx.fillText(pillText, W / 2, py + 24);
+  ctx.textBaseline = "middle";
+  ctx.fillText(pillText, W / 2, py + ph / 2);
+  ctx.textBaseline = "alphabetic";
 
-  // Divider start
-  let y = cardY + 380;
-  const leftX = cardX + 40;
-  const rightX = cardX + cardW - 40;
+  // ── Details ───────────────────────────────────────────────────────────
+  const leftX = cardX + 60;
+  const rightX = cardX + cardW - 60;
+  let y = cardY + 580;
+  const rowGap = 82;
 
-  const rows: Array<[string, string]> = [
+  ctx.textAlign = "left";
+  ctx.font = "500 28px system-ui, sans-serif";
+  const simpleRows: Array<[string, string]> = [
     ["Date & Time", `${time}, ${date}`],
     ["Amount", `₹${txn.amount.toFixed(2)}`],
     ["Amount in Words", rupeesInWords(txn.amount)],
   ];
-
-  ctx.textAlign = "left";
-  ctx.font = "500 18px system-ui, sans-serif";
-  for (const [label, val] of rows) {
-    ctx.fillStyle = "#475569";
+  for (const [label, val] of simpleRows) {
+    ctx.fillStyle = "#64748b";
+    ctx.textAlign = "left";
     ctx.fillText(label, leftX, y);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "right";
-    wrapText(ctx, val, rightX, y, cardW - 200, 22);
-    ctx.textAlign = "left";
-    y += 50;
+    ctx.fillText(val, rightX, y);
+    y += rowGap;
   }
 
-  // From / To — value block left-aligns at a fixed column so both rows match.
-  const valueX = cardX + 300;
+  // Value column for From/To rows (bank icon starts here, right-aligned block)
+  // Compute widest bank name to right-align both rows uniformly.
   const norm = (s: string) => {
     const last = (s || "").replace(/\D/g, "").slice(-4);
     return last ? `XXXX${last}` : (s || "");
   };
-
-  y += 6;
-  const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : undefined;
-  drawBankRow(
-    ctx,
-    "From",
-    fromBank?.name ?? txn.fromBankName ?? "",
-    norm(txn.fromAccountMasked ?? ""),
-    fromBank?.color ?? "#1f6e57",
-    leftX,
-    valueX,
-    y,
-  );
-  y += 72;
-
-  // To
+  const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : getBankByName(txn.fromBankName);
   const toBank = getBank(txn.bankId) ?? getBankByName(txn.bankName);
-  const toMask = txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ?? "");
-  drawBankRow(ctx, "To", toBank?.name ?? txn.bankName, toMask, toBank?.color ?? "#1f6e57", leftX, valueX, y);
-  y += 72;
+  const fromBankName = fromBank?.name ?? txn.fromBankName ?? "";
+  const toBankName = toBank?.name ?? txn.bankName ?? "";
+  const fromMasked = norm(txn.fromAccountMasked ?? "");
+  const toMasked = txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ?? "");
+
+  // Preload bank logos in parallel
+  const [fromLogo, toLogo] = await Promise.all([
+    fromBank?.logoUrl ? loadImage(fromBank.logoUrl) : Promise.resolve(null),
+    toBank?.logoUrl ? loadImage(toBank.logoUrl) : Promise.resolve(null),
+  ]);
+
+  // Row spacing wider for bank rows to breathe
+  y += 12;
+  await drawBankRow(ctx, "From", fromBankName, fromMasked, fromBank, fromLogo, leftX, rightX, y);
+  y += 110;
+  await drawBankRow(ctx, "To", toBankName, toMasked, toBank, toLogo, leftX, rightX, y);
+  y += 110;
 
   // UTR
-  ctx.fillStyle = "#475569";
-  ctx.font = "500 18px system-ui, sans-serif";
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 28px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.fillText("UTR Number", leftX, y);
   ctx.fillStyle = "#0f172a";
   ctx.textAlign = "right";
   ctx.fillText(txn.utr, rightX, y);
-  ctx.textAlign = "left";
 
+  // ── Promotional banner (random) ───────────────────────────────────────
+  const banner = BANNERS[Math.floor(Math.random() * BANNERS.length)];
+  const bannerImg = await loadImage(banner);
+  if (bannerImg) {
+    const bx = cardX + 40;
+    const bw = cardW - 80;
+    const bh = Math.round((bannerImg.height / bannerImg.width) * bw);
+    const by = cardY + cardH - bh - 110;
+    // Rounded clip
+    ctx.save();
+    roundRect(ctx, bx, by, bw, bh, 28);
+    ctx.clip();
+    ctx.drawImage(bannerImg, bx, by, bw, bh);
+    ctx.restore();
+  }
 
   // Footer
-  ctx.fillStyle = "#64748b";
-  ctx.font = "500 14px system-ui, sans-serif";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 22px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`${s.receiptPoweredBy}  •  ${s.receiptBankName || fromBank?.name || txn.fromBankName || "Bank"}`, W / 2, cardY + cardH - 28);
+  const footer = `${s.receiptPoweredBy || "Powered by UPI"}  •  ${s.receiptBankName || "FreedomPay"}`;
+  ctx.fillText(footer, W / 2, cardY + cardH - 42);
 
   return await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 0.95);
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 0.98);
   });
 }
 
-function drawBankRow(
+async function drawBankRow(
   ctx: CanvasRenderingContext2D,
   label: string,
   bankName: string,
   masked: string,
-  color: string,
+  bank: Bank | undefined,
+  logo: HTMLImageElement | null,
   leftX: number,
-  valueX: number,
+  rightX: number,
   y: number,
 ) {
-  // Row label (left column) — vertically centered on the row
+  // Label on the left column, vertically centered on the row
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#475569";
-  ctx.font = "500 18px system-ui, sans-serif";
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 28px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(label, leftX, y);
 
-  // Bank logo dot (start of value column), centered on the row
-  const r = 18;
-  const cx = valueX + r;
-  const cy = y;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "700 13px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(getInitials(bankName), cx, cy);
+  // Right-side content block: [logo]  bank name / masked account
+  // Right-align to rightX. Measure widest text line to compute block width.
+  ctx.font = "600 30px system-ui, sans-serif";
+  const nameWidth = ctx.measureText(bankName).width;
+  ctx.font = "500 22px system-ui, sans-serif";
+  const maskWidth = ctx.measureText(masked).width;
+  const textWidth = Math.max(nameWidth, maskWidth);
 
-  // Bank name (above center) + masked account (below center) — same left edge.
-  const textX = cx + r + 14;
+  const logoSize = 56;
+  const logoGap = 20;
+  const blockWidth = logoSize + logoGap + textWidth;
+  const blockLeft = rightX - blockWidth;
+
+  // Logo (actual image if present, else colored circle with initials)
+  const lx = blockLeft;
+  const ly = y - logoSize / 2;
+  if (logo) {
+    // Draw within a white rounded square to preserve transparency & aspect
+    ctx.save();
+    roundRect(ctx, lx, ly, logoSize, logoSize, 12);
+    ctx.clip();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(lx, ly, logoSize, logoSize);
+    // Contain
+    const scale = Math.min(logoSize / logo.width, logoSize / logo.height);
+    const dw = logo.width * scale;
+    const dh = logo.height * scale;
+    ctx.drawImage(logo, lx + (logoSize - dw) / 2, ly + (logoSize - dh) / 2, dw, dh);
+    ctx.restore();
+  } else {
+    // Fallback: circle with initials
+    const r = logoSize / 2;
+    const cx = lx + r;
+    const cy = y;
+    ctx.fillStyle = bank?.color ?? "#1f6e57";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 20px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(getInitials(bankName), cx, cy);
+  }
+
+  // Text block (bank name above center, masked below)
+  const textX = lx + logoSize + logoGap;
   ctx.textAlign = "left";
   ctx.fillStyle = "#0f172a";
-  ctx.font = "600 18px system-ui, sans-serif";
-  ctx.fillText(bankName, textX, y - 11);
-  ctx.fillStyle = "#64748b";
-  ctx.font = "500 14px system-ui, sans-serif";
-  ctx.fillText(masked, textX, y + 11);
+  ctx.font = "600 30px system-ui, sans-serif";
+  ctx.fillText(bankName, textX, y - 15);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 22px system-ui, sans-serif";
+  ctx.fillText(masked, textX, y + 18);
 
   ctx.textBaseline = "alphabetic";
 }
-
-
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -198,23 +267,6 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
-}
-
-function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
-  const words = text.split(" ");
-  let line = "";
-  const lines: string[] = [];
-  for (const w of words) {
-    const test = line ? line + " " + w : w;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = w;
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
 }
 
 export async function shareReceipt(txn: Transaction) {
@@ -230,7 +282,6 @@ export async function shareReceipt(txn: Transaction) {
       });
       return;
     }
-    // Fallback: download
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
