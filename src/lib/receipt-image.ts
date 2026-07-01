@@ -4,11 +4,11 @@ import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { getSettings } from "@/lib/app-settings";
 
-import bannerCashback from "@/assets/receipt-banners/cashback.png.asset.json";
-import bannerCreditCard from "@/assets/receipt-banners/credit-card.png.asset.json";
-import bannerInsurance from "@/assets/receipt-banners/insurance.png.asset.json";
-import bannerLoan from "@/assets/receipt-banners/loan.png.asset.json";
-import bannerTravel from "@/assets/receipt-banners/travel.png.asset.json";
+import bannerCashback from "@/assets/receipt-banners/cashback.png";
+import bannerCreditCard from "@/assets/receipt-banners/credit-card.png";
+import bannerInsurance from "@/assets/receipt-banners/insurance.png";
+import bannerLoan from "@/assets/receipt-banners/loan.png";
+import bannerTravel from "@/assets/receipt-banners/travel.png";
 
 const BANNERS = [bannerCashback, bannerCreditCard, bannerInsurance, bannerLoan, bannerTravel];
 
