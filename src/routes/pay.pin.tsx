@@ -72,11 +72,12 @@ function PinScreen() {
           }, 1100);
         }, wait);
 
-      } catch (e) {
-        console.error(e);
+      } catch (e: any) {
+        console.error("Payment failed:", e);
         setPhase("idle");
         setSubmitted(false);
-        alert("Payment failed. Please try again.");
+        const msg = e?.message || e?.error_description || e?.details || String(e);
+        alert(`Payment failed: ${msg}`);
       }
     })();
     return () => {
