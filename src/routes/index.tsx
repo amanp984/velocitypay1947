@@ -15,18 +15,23 @@ import {
   Bus,
   Hotel,
 } from "lucide-react";
+import { useAppSettings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "PayFlow — UPI Payments" },
-      { name: "description", content: "Send money, pay bills and manage beneficiaries with PayFlow UPI." },
+      { name: "description", content: "Send money, pay bills and manage beneficiaries." },
     ],
   }),
   component: Home,
 });
 
 function Home() {
+  const s = useAppSettings();
+  const home = s.home;
+  const brandFirst = s.appName.slice(0, Math.ceil(s.appName.length / 2));
+  const brandRest = s.appName.slice(Math.ceil(s.appName.length / 2));
   return (
     <div className="min-h-screen w-full bg-muted/40 flex justify-center">
       <div className="relative w-full max-w-md min-h-screen bg-background pb-32">
