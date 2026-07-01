@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Check, Loader2, Sun, Moon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Loader2, Sun, Moon, Save, Undo2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   useAppSettings,
@@ -10,60 +11,131 @@ import {
   FONTS,
   type AppSettings,
 } from "@/lib/app-settings";
-import { adminUpdateSettings, adminPatchExtras } from "@/lib/admin.functions";
+import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 
-export function AppearanceManager() {
-  const settings = useAppSettings();
-  const updateCore = useServerFn(adminUpdateSettings);
-  const patchExtras = useServerFn(adminPatchExtras);
-  const [saving, setSaving] = useState<string | null>(null);
-
-  const optimistic = (delta: Partial<AppSettings>) => applyTheme({ ...settings, ...delta });
-
-  const setCore = async (patch: Record<string, unknown>, key: string, label: string) => {
-    setSaving(key);
-    try {
-      await updateCore({ data: patch });
-      toast.success(`${label} updated`);
-    } catch (e) {
-      toast.error(`Failed: ${(e as Error).message}`);
-    } finally {
-      setSaving(null);
-    }
+// Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
+function splitForSave(s: AppSettings) {
+  const core = {
+    theme_mode: s.themeMode,
+    accent: s.accent,
+    receipt_powered_by: s.receiptPoweredBy,
+    receipt_footer: s.receiptFooter,
+    receipt_bank_name: s.receiptBankName,
+    receipt_theme: s.receiptTheme,
+    success_message: s.successMessage,
   };
+  const extras: Record<string, unknown> = {
+    appName: s.appName,
+    shortName: s.shortName,
+    footerName: s.footerName,
+    appLogoUrl: s.appLogoUrl,
+    uiPreset: s.uiPreset,
+    fontKey: s.fontKey,
+    buttonStyle: s.buttonStyle,
+    animationsEnabled: s.animationsEnabled,
+    animationSpeed: s.animationSpeed,
+    primaryOverride: s.primaryOverride,
+    backgroundOverride: s.backgroundOverride,
+    cardOverride: s.cardOverride,
+    successColor: s.successColor,
+    errorColor: s.errorColor,
+    warningColor: s.warningColor,
+    successBg: s.successBg,
+    successCardBg: s.successCardBg,
+    successIconColor: s.successIconColor,
+    successTextColor: s.successTextColor,
+    successButtonRadius: s.successButtonRadius,
+    receiptBg: s.receiptBg,
+    receiptAccent: s.receiptAccent,
+    receiptFontScale: s.receiptFontScale,
+    bannerVisible: s.bannerVisible,
+    cardRadiusOverride: s.cardRadiusOverride,
+    buttonRadiusOverride: s.buttonRadiusOverride,
+    shadowStrength: s.shadowStrength,
+    glassEffect: s.glassEffect,
+    cardElevation: s.cardElevation,
+    iconStyle: s.iconStyle,
+    listDensity: s.listDensity,
+    compactMode: s.compactMode,
+    textScale: s.textScale,
+    headerStyle: s.headerStyle,
+    bottomNavStyle: s.bottomNavStyle,
+    successAnimationStyle: s.successAnimationStyle,
+    home: s.home,
+  };
+  return { core, extras };
+}
 
-  const setExtras = async (delta: Partial<AppSettings>, key: string, label: string) => {
-    optimistic(delta);
-    setSaving(key);
+export function AppearanceManager() {
+  const saved = useAppSettings();
+  const save = useServerFn(adminSaveAllSettings);
+  const nav = useNavigate();
+
+  const [draft, setDraft] = useState<AppSettings>(saved);
+  const [savingAll, setSavingAll] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+
+  // If the saved settings change externally (realtime) AND we have no unsaved edits,
+  // pull the new values into the draft. Otherwise keep the user's edits.
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
+  useEffect(() => {
+    if (!dirty) setDraft(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
+
+  // Warn on unload with unsaved changes.
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }));
+
+  const setHome = (patch: Partial<AppSettings["home"]>) =>
+    setDraft((d) => ({ ...d, home: { ...d.home, ...patch } }));
+
+  const discard = () => setDraft(saved);
+
+  const doSave = async () => {
+    setSavingAll(true);
     try {
-      await patchExtras({ data: delta as Record<string, unknown> });
-      toast.success(`${label} updated`);
+      const { core, extras } = splitForSave(draft);
+      await save({ data: { core, extras } });
+      // Apply immediately for the current tab; other tabs pick it up via realtime.
+      applyTheme(draft);
+      setJustSaved(true);
+      toast.success("✓ Settings Saved Successfully");
+      setTimeout(() => {
+        nav({ to: "/" });
+      }, 1500);
     } catch (e) {
-      toast.error(`Failed: ${(e as Error).message}`);
+      toast.error(`Save failed: ${(e as Error).message}`);
     } finally {
-      setSaving(null);
+      setSavingAll(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <SectionTitle title="Appearance & Theme" subtitle="Every change syncs live via Realtime — no publish needed." />
+    <div className="space-y-6 pb-32">
+      <SectionTitle title="Appearance & Theme" subtitle="Edit freely. Nothing is saved until you press Save Changes." />
 
       {/* ── Mode ─────────────────────────────────────────────── */}
       <Card className="max-w-xl">
         <p className="mb-2 text-sm font-medium">Mode</p>
         <div className="flex gap-2">
           {(["light", "dark"] as const).map((m) => {
-            const on = settings.themeMode === m;
+            const on = draft.themeMode === m;
             return (
               <button
                 key={m}
-                onClick={() => {
-                  optimistic({ themeMode: m });
-                  setCore({ theme_mode: m }, "mode", `${m === "dark" ? "Dark" : "Light"} mode`);
-                }}
-                disabled={saving === "mode"}
+                onClick={() => set("themeMode", m)}
                 className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
                   on ? "border-primary bg-primary/10 text-primary" : "border-border"
                 }`}
@@ -79,28 +151,16 @@ export function AppearanceManager() {
       {/* ── Accent (15) ───────────────────────────────────────── */}
       <Card>
         <p className="mb-2 text-sm font-medium">Accent Color (15 presets)</p>
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
           {Object.entries(ACCENTS).map(([key, a]) => {
-            const on = settings.accent === key && !settings.primaryOverride;
+            const on = draft.accent === key && !draft.primaryOverride;
             return (
               <button
                 key={key}
-                onClick={() => {
-                  optimistic({ accent: key, primaryOverride: "" });
-                  Promise.all([
-                    updateCore({ data: { accent: key } }),
-                    patchExtras({ data: { primaryOverride: "" } }),
-                  ]).then(() => toast.success(`${a.label} applied`));
-                }}
-                disabled={saving === key}
-                className={`flex flex-col items-center gap-1 rounded-xl border p-2 ${
-                  on ? "border-primary" : "border-border"
-                }`}
+                onClick={() => setDraft((d) => ({ ...d, accent: key, primaryOverride: "" }))}
+                className={`flex flex-col items-center gap-1 rounded-xl border p-2 ${on ? "border-primary" : "border-border"}`}
               >
-                <span
-                  className="grid h-9 w-9 place-items-center rounded-full text-white"
-                  style={{ backgroundColor: a.primary }}
-                >
+                <span className="grid h-9 w-9 place-items-center rounded-full text-white" style={{ backgroundColor: a.primary }}>
                   {on ? <Check className="h-4 w-4" /> : null}
                 </span>
                 <span className="text-[10px] text-center leading-tight">{a.label}</span>
@@ -113,17 +173,14 @@ export function AppearanceManager() {
       {/* ── UI Style Presets ──────────────────────────────────── */}
       <Card>
         <p className="mb-2 text-sm font-medium">UI Style Preset</p>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
           {Object.entries(UI_PRESETS).map(([key, p]) => {
-            const on = settings.uiPreset === key;
+            const on = draft.uiPreset === key;
             return (
               <button
                 key={key}
-                onClick={() => setExtras({ uiPreset: key }, `preset:${key}`, p.label)}
-                disabled={saving === `preset:${key}`}
-                className={`rounded-xl border p-3 text-sm font-medium ${
-                  on ? "border-primary bg-primary/5 text-primary" : "border-border"
-                }`}
+                onClick={() => set("uiPreset", key)}
+                className={`rounded-xl border p-3 text-sm font-medium ${on ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
                 style={{ borderRadius: p.cardRadius }}
               >
                 {p.label}
@@ -138,15 +195,12 @@ export function AppearanceManager() {
         <p className="mb-2 text-sm font-medium">Font</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {Object.entries(FONTS).map(([key, f]) => {
-            const on = settings.fontKey === key;
+            const on = draft.fontKey === key;
             return (
               <button
                 key={key}
-                onClick={() => setExtras({ fontKey: key }, `font:${key}`, f.label)}
-                disabled={saving === `font:${key}`}
-                className={`rounded-xl border px-3 py-3 text-sm ${
-                  on ? "border-primary bg-primary/5 text-primary" : "border-border"
-                }`}
+                onClick={() => set("fontKey", key)}
+                className={`rounded-xl border px-3 py-3 text-sm ${on ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
                 style={{ fontFamily: f.family }}
               >
                 {f.label}
@@ -161,11 +215,11 @@ export function AppearanceManager() {
         <p className="mb-2 text-sm font-medium">Button Style</p>
         <div className="grid grid-cols-3 gap-2">
           {(["rounded", "square", "pill", "sharp", "large", "small"] as const).map((b) => {
-            const on = settings.buttonStyle === b;
+            const on = draft.buttonStyle === b;
             return (
               <button
                 key={b}
-                onClick={() => setExtras({ buttonStyle: b }, `btn:${b}`, `${b} buttons`)}
+                onClick={() => set("buttonStyle", b)}
                 className={`rounded-xl border py-2 text-sm capitalize ${on ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
               >
                 {b}
@@ -181,75 +235,70 @@ export function AppearanceManager() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Card Radius (empty = preset)">
             <TextInput
-              defaultValue={settings.cardRadiusOverride}
+              value={draft.cardRadiusOverride}
               placeholder="e.g. 1.5rem"
-              onBlur={(e) => setExtras({ cardRadiusOverride: e.currentTarget.value }, "cr", "Card radius")}
+              onChange={(e) => set("cardRadiusOverride", e.target.value)}
             />
           </Field>
           <Field label="Button Radius (empty = preset)">
             <TextInput
-              defaultValue={settings.buttonRadiusOverride}
+              value={draft.buttonRadiusOverride}
               placeholder="e.g. 0.75rem or 999px"
-              onBlur={(e) => setExtras({ buttonRadiusOverride: e.currentTarget.value }, "br", "Button radius")}
+              onChange={(e) => set("buttonRadiusOverride", e.target.value)}
             />
           </Field>
 
-          <ChoiceRow label="Shadow Strength" value={settings.shadowStrength}
-            options={["none","sm","md","lg","xl"]}
-            onPick={(v) => setExtras({ shadowStrength: v as AppSettings["shadowStrength"] }, "ss", "Shadow")} />
-          <ChoiceRow label="Card Elevation" value={settings.cardElevation}
-            options={["flat","raised","floating"]}
-            onPick={(v) => setExtras({ cardElevation: v as AppSettings["cardElevation"] }, "ce", "Elevation")} />
-          <ChoiceRow label="Icon Style" value={settings.iconStyle}
-            options={["outline","filled","duotone"]}
-            onPick={(v) => setExtras({ iconStyle: v as AppSettings["iconStyle"] }, "is", "Icon style")} />
-          <ChoiceRow label="List Density" value={settings.listDensity}
-            options={["compact","cozy","comfortable"]}
-            onPick={(v) => setExtras({ listDensity: v as AppSettings["listDensity"] }, "ld", "Density")} />
-          <ChoiceRow label="Text Size" value={settings.textScale}
-            options={["small","normal","large"]}
-            onPick={(v) => setExtras({ textScale: v as AppSettings["textScale"] }, "ts", "Text size")} />
-          <ChoiceRow label="Header Style" value={settings.headerStyle}
-            options={["solid","gradient","minimal"]}
-            onPick={(v) => setExtras({ headerStyle: v as AppSettings["headerStyle"] }, "hs", "Header")} />
-          <ChoiceRow label="Bottom Nav" value={settings.bottomNavStyle}
-            options={["labels","icons","hidden"]}
-            onPick={(v) => setExtras({ bottomNavStyle: v as AppSettings["bottomNavStyle"] }, "bn", "Nav")} />
-          <ChoiceRow label="Success Animation" value={settings.successAnimationStyle}
-            options={["check","confetti","pulse","none"]}
-            onPick={(v) => setExtras({ successAnimationStyle: v as AppSettings["successAnimationStyle"] }, "sa", "Animation")} />
+          <ChoiceRow label="Shadow Strength" value={draft.shadowStrength} options={["none", "sm", "md", "lg", "xl"]} onPick={(v) => set("shadowStrength", v as AppSettings["shadowStrength"])} />
+          <ChoiceRow label="Card Elevation" value={draft.cardElevation} options={["flat", "raised", "floating"]} onPick={(v) => set("cardElevation", v as AppSettings["cardElevation"])} />
+          <ChoiceRow label="Icon Style" value={draft.iconStyle} options={["outline", "filled", "duotone"]} onPick={(v) => set("iconStyle", v as AppSettings["iconStyle"])} />
+          <ChoiceRow label="List Density" value={draft.listDensity} options={["compact", "cozy", "comfortable"]} onPick={(v) => set("listDensity", v as AppSettings["listDensity"])} />
+          <ChoiceRow label="Text Size" value={draft.textScale} options={["small", "normal", "large"]} onPick={(v) => set("textScale", v as AppSettings["textScale"])} />
+          <ChoiceRow label="Header Style" value={draft.headerStyle} options={["solid", "gradient", "minimal"]} onPick={(v) => set("headerStyle", v as AppSettings["headerStyle"])} />
+          <ChoiceRow label="Bottom Nav" value={draft.bottomNavStyle} options={["labels", "icons", "hidden"]} onPick={(v) => set("bottomNavStyle", v as AppSettings["bottomNavStyle"])} />
+          <ChoiceRow label="Success Animation" value={draft.successAnimationStyle} options={["check", "confetti", "pulse", "none"]} onPick={(v) => set("successAnimationStyle", v as AppSettings["successAnimationStyle"])} />
 
-          <ToggleRow label="Compact Mode" value={settings.compactMode}
-            onToggle={(v) => setExtras({ compactMode: v }, "cm", "Compact mode")} />
-          <ToggleRow label="Glass Effect" value={settings.glassEffect}
-            onToggle={(v) => setExtras({ glassEffect: v }, "ge", "Glass effect")} />
+          <ToggleRow label="Compact Mode" value={draft.compactMode} onToggle={(v) => set("compactMode", v)} />
+          <ToggleRow label="Glass Effect" value={draft.glassEffect} onToggle={(v) => set("glassEffect", v)} />
         </div>
       </Card>
-
 
       {/* ── Branding ──────────────────────────────────────────── */}
       <Card className="max-w-xl">
         <p className="mb-3 text-sm font-medium">App Branding</p>
         <div className="grid gap-3">
-          <BrandingField label="App Name" value={settings.appName} onSave={(v) => setExtras({ appName: v }, "appName", "App name")} />
-          <BrandingField label="Short Name" value={settings.shortName} onSave={(v) => setExtras({ shortName: v }, "shortName", "Short name")} />
-          <BrandingField label="Footer Name" value={settings.footerName} onSave={(v) => setExtras({ footerName: v }, "footerName", "Footer")} />
-          <BrandingField label="Powered By text" value={settings.receiptPoweredBy} onSave={(v) => setCore({ receipt_powered_by: v }, "pby", "Powered by")} />
-          <BrandingField label="Success Message" value={settings.successMessage} onSave={(v) => setCore({ success_message: v }, "sm", "Success message")} />
-          <BrandingField label="App Logo URL" value={settings.appLogoUrl} onSave={(v) => setExtras({ appLogoUrl: v }, "logo", "Logo")} placeholder="https://…" />
+          <Field label="App Name">
+            <TextInput value={draft.appName} onChange={(e) => set("appName", e.target.value)} />
+          </Field>
+          <Field label="Short Name">
+            <TextInput value={draft.shortName} onChange={(e) => set("shortName", e.target.value)} />
+          </Field>
+          <Field label="Footer Name">
+            <TextInput value={draft.footerName} onChange={(e) => set("footerName", e.target.value)} />
+          </Field>
+          <Field label="Powered By text">
+            <TextInput value={draft.receiptPoweredBy} onChange={(e) => set("receiptPoweredBy", e.target.value)} />
+          </Field>
+          <Field label="Success Message">
+            <TextInput value={draft.successMessage} onChange={(e) => set("successMessage", e.target.value)} />
+          </Field>
+          <Field label="App Logo URL">
+            <TextInput value={draft.appLogoUrl} placeholder="https://…" onChange={(e) => set("appLogoUrl", e.target.value)} />
+          </Field>
         </div>
       </Card>
 
       {/* ── Custom colors ─────────────────────────────────────── */}
       <Card>
-        <p className="mb-3 text-sm font-medium">Custom Color Overrides <span className="text-xs text-muted-foreground">(leave blank to use accent)</span></p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <ColorField label="Primary" value={settings.primaryOverride} onSave={(v) => setExtras({ primaryOverride: v }, "pc", "Primary color")} />
-          <ColorField label="Background" value={settings.backgroundOverride} onSave={(v) => setExtras({ backgroundOverride: v }, "bg", "Background")} />
-          <ColorField label="Card" value={settings.cardOverride} onSave={(v) => setExtras({ cardOverride: v }, "card", "Card color")} />
-          <ColorField label="Success Green" value={settings.successColor} onSave={(v) => setExtras({ successColor: v }, "sc", "Success color")} />
-          <ColorField label="Error Red" value={settings.errorColor} onSave={(v) => setExtras({ errorColor: v }, "ec", "Error color")} />
-          <ColorField label="Warning Orange" value={settings.warningColor} onSave={(v) => setExtras({ warningColor: v }, "wc", "Warning color")} />
+        <p className="mb-3 text-sm font-medium">
+          Custom Color Overrides <span className="text-xs text-muted-foreground">(leave blank to use accent)</span>
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ColorField label="Primary" value={draft.primaryOverride} onChange={(v) => set("primaryOverride", v)} />
+          <ColorField label="Background" value={draft.backgroundOverride} onChange={(v) => set("backgroundOverride", v)} />
+          <ColorField label="Card" value={draft.cardOverride} onChange={(v) => set("cardOverride", v)} />
+          <ColorField label="Success Green" value={draft.successColor} onChange={(v) => set("successColor", v)} />
+          <ColorField label="Error Red" value={draft.errorColor} onChange={(v) => set("errorColor", v)} />
+          <ColorField label="Warning Orange" value={draft.warningColor} onChange={(v) => set("warningColor", v)} />
         </div>
       </Card>
 
@@ -270,11 +319,11 @@ export function AppearanceManager() {
               ["showRecentTxn", "Recent Transactions"],
             ] as const
           ).map(([k, label]) => {
-            const on = settings.home[k];
+            const on = draft.home[k];
             return (
               <button
                 key={k}
-                onClick={() => setExtras({ home: { ...settings.home, [k]: !on } }, `home:${k}`, label)}
+                onClick={() => setHome({ [k]: !on } as Partial<AppSettings["home"]>)}
                 className={`flex items-center justify-between rounded-xl border px-3 py-2 text-sm ${
                   on ? "border-primary bg-primary/5" : "border-border text-muted-foreground"
                 }`}
@@ -292,21 +341,21 @@ export function AppearanceManager() {
       {/* ── Animations ────────────────────────────────────────── */}
       <Card className="max-w-xl">
         <p className="mb-2 text-sm font-medium">Animations</p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
-            onClick={() => setExtras({ animationsEnabled: !settings.animationsEnabled }, "anim", "Animations")}
-            className={`rounded-xl border px-4 py-2 text-sm font-medium ${settings.animationsEnabled ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
+            onClick={() => set("animationsEnabled", !draft.animationsEnabled)}
+            className={`rounded-xl border px-4 py-2 text-sm font-medium ${draft.animationsEnabled ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
           >
-            {settings.animationsEnabled ? "Enabled" : "Disabled"}
+            {draft.animationsEnabled ? "Enabled" : "Disabled"}
           </button>
           <div className="flex gap-2">
             {(["fast", "medium", "slow"] as const).map((sp) => {
-              const on = settings.animationSpeed === sp;
+              const on = draft.animationSpeed === sp;
               return (
                 <button
                   key={sp}
-                  disabled={!settings.animationsEnabled}
-                  onClick={() => setExtras({ animationSpeed: sp }, `sp:${sp}`, `${sp} speed`)}
+                  disabled={!draft.animationsEnabled}
+                  onClick={() => set("animationSpeed", sp)}
                   className={`rounded-xl border px-3 py-2 text-sm capitalize disabled:opacity-40 ${on ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
                 >
                   {sp}
@@ -320,105 +369,85 @@ export function AppearanceManager() {
       {/* ── Success screen ────────────────────────────────────── */}
       <Card className="max-w-xl">
         <p className="mb-2 text-sm font-medium">Success Screen</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <ColorField label="Background" value={settings.successBg} onSave={(v) => setExtras({ successBg: v }, "sbg", "Success bg")} />
-          <ColorField label="Card" value={settings.successCardBg} onSave={(v) => setExtras({ successCardBg: v }, "scb", "Success card")} />
-          <ColorField label="Icon" value={settings.successIconColor} onSave={(v) => setExtras({ successIconColor: v }, "sic", "Icon")} />
-          <ColorField label="Text" value={settings.successTextColor} onSave={(v) => setExtras({ successTextColor: v }, "stc", "Text")} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ColorField label="Background" value={draft.successBg} onChange={(v) => set("successBg", v)} />
+          <ColorField label="Card" value={draft.successCardBg} onChange={(v) => set("successCardBg", v)} />
+          <ColorField label="Icon" value={draft.successIconColor} onChange={(v) => set("successIconColor", v)} />
+          <ColorField label="Text" value={draft.successTextColor} onChange={(v) => set("successTextColor", v)} />
         </div>
       </Card>
 
       {/* ── Receipt ───────────────────────────────────────────── */}
       <Card className="max-w-xl">
         <p className="mb-2 text-sm font-medium">Receipt</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <ColorField label="Background" value={settings.receiptBg} onSave={(v) => setExtras({ receiptBg: v }, "rbg", "Receipt bg")} />
-          <ColorField label="Accent" value={settings.receiptAccent} onSave={(v) => setExtras({ receiptAccent: v }, "rac", "Receipt accent")} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ColorField label="Background" value={draft.receiptBg} onChange={(v) => set("receiptBg", v)} />
+          <ColorField label="Accent" value={draft.receiptAccent} onChange={(v) => set("receiptAccent", v)} />
           <Field label="Font Scale (0.9–1.2)">
             <TextInput
               type="number" min={0.9} max={1.2} step={0.05}
-              defaultValue={settings.receiptFontScale}
-              onBlur={(e) => setExtras({ receiptFontScale: Number(e.currentTarget.value) || 1 }, "rfs", "Font scale")}
+              value={draft.receiptFontScale}
+              onChange={(e) => set("receiptFontScale", Number(e.target.value) || 1)}
             />
           </Field>
         </div>
         <div className="mt-3">
           <button
-            onClick={() => setExtras({ bannerVisible: !settings.bannerVisible }, "bv", "Banner")}
-            className={`rounded-xl border px-4 py-2 text-sm font-medium ${settings.bannerVisible ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
+            onClick={() => set("bannerVisible", !draft.bannerVisible)}
+            className={`rounded-xl border px-4 py-2 text-sm font-medium ${draft.bannerVisible ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
           >
-            Promotional Banner: {settings.bannerVisible ? "Visible" : "Hidden"}
+            Promotional Banner: {draft.bannerVisible ? "Visible" : "Hidden"}
           </button>
         </div>
       </Card>
+
+      {/* ── Sticky Save Bar ───────────────────────────────────── */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur pb-safe">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="text-xs sm:text-sm">
+            {justSaved ? (
+              <span className="font-semibold text-success">✓ Settings Saved Successfully</span>
+            ) : dirty ? (
+              <span className="font-semibold text-warning">You have unsaved changes</span>
+            ) : (
+              <span className="text-muted-foreground">All changes saved</span>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={discard}
+              disabled={!dirty || savingAll}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-medium disabled:opacity-40 hover:bg-muted"
+            >
+              <Undo2 className="h-4 w-4" /> Discard
+            </button>
+            <PrimaryButton onClick={doSave} disabled={!dirty || savingAll} className="px-4 py-2">
+              {savingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Changes
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-function BrandingField({
-  label,
-  value,
-  onSave,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onSave: (v: string) => void;
-  placeholder?: string;
-}) {
-  const [v, setV] = useState(value);
-  return (
-    <Field label={label}>
-      <div className="flex gap-2">
-        <TextInput value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
-        <PrimaryButton onClick={() => onSave(v)}>Save</PrimaryButton>
-      </div>
-    </Field>
-  );
-}
-
-function ColorField({
-  label,
-  value,
-  onSave,
-}: {
-  label: string;
-  value: string;
-  onSave: (v: string) => void;
-}) {
-  const [v, setV] = useState(value);
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <Field label={label}>
       <div className="flex gap-2">
         <input
           type="color"
-          value={/^#[0-9a-fA-F]{6}$/.test(v) ? v : "#1f6e57"}
-          onChange={(e) => setV(e.target.value)}
-          className="h-9 w-12 rounded border border-border bg-transparent"
+          value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : "#1f6e57"}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 w-12 shrink-0 rounded border border-border bg-transparent"
         />
-        <TextInput value={v} placeholder="empty = default" onChange={(e) => setV(e.target.value)} />
-        <button
-          onClick={() => onSave(v)}
-          className="rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
-        >
-          Save
-        </button>
+        <TextInput value={value} placeholder="empty = default" onChange={(e) => onChange(e.target.value)} />
       </div>
     </Field>
   );
 }
 
-function ChoiceRow({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string;
-  value: string;
-  options: string[];
-  onPick: (v: string) => void;
-}) {
+function ChoiceRow({ label, value, options, onPick }: { label: string; value: string; options: string[]; onPick: (v: string) => void }) {
   return (
     <Field label={label}>
       <div className="flex flex-wrap gap-1.5">
@@ -454,4 +483,3 @@ function ToggleRow({ label, value, onToggle }: { label: string; value: boolean; 
     </Field>
   );
 }
-

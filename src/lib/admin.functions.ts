@@ -27,6 +27,52 @@ export const adminUpdateBank = createServerFn({ method: "POST" })
     return row;
   });
 
+/** Admin-only insert of a new bank row. */
+export const adminCreateBank = createServerFn({ method: "POST" })
+  .inputValidator((data: {
+    id: string;
+    bank_name: string;
+    short: string;
+    category: string;
+    color?: string;
+    logo_url?: string;
+    is_active?: boolean;
+  }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const row = {
+      id: data.id,
+      bank_name: data.bank_name,
+      short: data.short,
+      category: data.category,
+      color: data.color || "#1f6e57",
+      logo_url: data.logo_url || null,
+      is_active: data.is_active ?? true,
+    };
+    const { data: inserted, error } = await supabaseAdmin
+      .from("banks")
+      .upsert(row as never, { onConflict: "id" })
+      .select()
+      .single();
+    if (error) {
+      console.error("[adminCreateBank]", error, row);
+      throw error;
+    }
+    return inserted;
+  });
+
+/** Admin-only deletion of a bank row. */
+export const adminDeleteBank = createServerFn({ method: "POST" })
+  .inputValidator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("banks").delete().eq("id", data.id);
+    if (error) throw error;
+    return { ok: true };
+  });
+
 const SETTINGS_FIELDS = [
   "theme_mode",
   "accent",
@@ -87,6 +133,30 @@ export const adminPatchExtras = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) {
       console.error("[adminPatchExtras]", error, data);
+      throw error;
+    }
+    return updated;
+  });
+
+/** Batch save: replace first-class settings columns AND extras in a single upsert. */
+export const adminSaveAllSettings = createServerFn({ method: "POST" })
+  .inputValidator((data: { core: Record<string, unknown>; extras: Record<string, unknown> }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = { id: "global", updated_at: new Date().toISOString() };
+    for (const k of SETTINGS_FIELDS) {
+      if (k === "extras") continue;
+      if (Object.prototype.hasOwnProperty.call(data.core, k)) patch[k] = data.core[k];
+    }
+    patch.extras = data.extras;
+    const { data: updated, error } = await supabaseAdmin
+      .from("app_settings")
+      .upsert(patch as never, { onConflict: "id" })
+      .select()
+      .maybeSingle();
+    if (error) {
+      console.error("[adminSaveAllSettings]", error, patch);
       throw error;
     }
     return updated;
