@@ -142,6 +142,8 @@ type DBAcc = {
   ifsc: string | null;
   available_balance: number | string;
   is_primary: boolean;
+  account_type?: string | null;
+  is_active?: boolean | null;
   created_at: string;
 };
 type DBTxn = {
