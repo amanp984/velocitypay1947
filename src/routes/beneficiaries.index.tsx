@@ -4,6 +4,8 @@ import { Plus, Trash2, Pencil, Search, AtSign } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { deleteBeneficiary, useBeneficiaries } from "@/lib/upi-store";
 import { getInitials } from "@/lib/initials";
+import { BankLogo } from "@/components/upi/BankLogo";
+import { getBank } from "@/lib/banks";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/beneficiaries/")({
