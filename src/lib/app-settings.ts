@@ -184,6 +184,19 @@ const DEFAULTS: AppSettings = {
   receiptFontScale: 1,
   bannerVisible: true,
 
+  cardRadiusOverride: "",
+  buttonRadiusOverride: "",
+  shadowStrength: "md",
+  glassEffect: false,
+  cardElevation: "raised",
+  iconStyle: "outline",
+  listDensity: "cozy",
+  compactMode: false,
+  textScale: "normal",
+  headerStyle: "solid",
+  bottomNavStyle: "labels",
+  successAnimationStyle: "check",
+
   home: {
     showPromo: true,
     showCashback: true,
