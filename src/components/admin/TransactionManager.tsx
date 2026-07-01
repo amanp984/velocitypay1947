@@ -1,0 +1,187 @@
+import { useState } from "react";
+import { Loader2, Trash2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import {
+  useTransactions,
+  updateTransaction,
+  deleteTransaction,
+  generateUniqueUtr,
+  formatINR,
+  type Transaction,
+} from "@/lib/upi-store";
+import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
+
+function toDateInput(ts: number) {
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function toTimeInput(ts: number) {
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function TxnRow({ txn }: { txn: Transaction }) {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [f, setF] = useState({
+    amount: String(txn.amount),
+    type: txn.type,
+    status: txn.status,
+    utr: txn.utr,
+    date: toDateInput(txn.createdAt),
+    time: toTimeInput(txn.createdAt),
+    fromBankName: txn.fromBankName ?? "",
+    bankName: txn.bankName ?? "",
+    fromAccountMasked: txn.fromAccountMasked ?? "",
+    accountNumber: txn.accountNumber ?? "",
+    beneficiaryName: txn.beneficiaryName,
+    note: txn.note ?? "",
+  });
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const createdAt = new Date(`${f.date}T${f.time || "00:00"}`).getTime();
+      await updateTransaction(txn.id, {
+        amount: Number(f.amount) || 0,
+        type: f.type,
+        status: f.status,
+        utr: f.utr,
+        createdAt,
+        fromBankName: f.fromBankName,
+        bankName: f.bankName,
+        fromAccountMasked: f.fromAccountMasked,
+        accountNumber: f.accountNumber,
+        beneficiaryName: f.beneficiaryName,
+        note: f.note,
+      });
+      toast.success("Transaction updated");
+      setOpen(false);
+    } catch {
+      toast.error("Update failed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const newUtr = async () => setF({ ...f, utr: await generateUniqueUtr() });
+
+  return (
+    <Card>
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 text-left">
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${
+          f.type === "received" ? "bg-success/15 text-success" : "bg-primary/10 text-primary"
+        }`}>
+          {f.type === "received" ? "CR" : "DR"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium">{f.beneficiaryName}</div>
+          <div className="text-xs text-muted-foreground">UTR {f.utr} · {f.status}</div>
+        </div>
+        <div className="text-sm font-semibold">{formatINR(Number(f.amount) || 0)}</div>
+      </button>
+
+      {open && (
+        <div className="mt-3 border-t border-border pt-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Amount (₹)">
+              <TextInput type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+            </Field>
+            <Field label="Type">
+              <select
+                value={f.type}
+                onChange={(e) => setF({ ...f, type: e.target.value as Transaction["type"] })}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              >
+                <option value="sent">Debit (sent)</option>
+                <option value="received">Credit (received)</option>
+              </select>
+            </Field>
+            <Field label="Date">
+              <TextInput type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+            </Field>
+            <Field label="Time">
+              <TextInput type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} />
+            </Field>
+            <div className="col-span-2">
+              <Field label="UTR">
+                <div className="flex gap-2">
+                  <TextInput value={f.utr} onChange={(e) => setF({ ...f, utr: e.target.value })} />
+                  <button onClick={newUtr} className="shrink-0 rounded-xl border border-border px-3 text-xs hover:bg-muted">
+                    <RefreshCw className="h-4 w-4" />
+                  </button>
+                </div>
+              </Field>
+            </div>
+            <Field label="Sender Bank">
+              <TextInput value={f.fromBankName} onChange={(e) => setF({ ...f, fromBankName: e.target.value })} />
+            </Field>
+            <Field label="Receiver Bank">
+              <TextInput value={f.bankName} onChange={(e) => setF({ ...f, bankName: e.target.value })} />
+            </Field>
+            <Field label="Sender Account">
+              <TextInput value={f.fromAccountMasked} onChange={(e) => setF({ ...f, fromAccountMasked: e.target.value })} />
+            </Field>
+            <Field label="Receiver Account">
+              <TextInput value={f.accountNumber} onChange={(e) => setF({ ...f, accountNumber: e.target.value })} />
+            </Field>
+            <div className="col-span-2">
+              <Field label="Receiver Name">
+                <TextInput value={f.beneficiaryName} onChange={(e) => setF({ ...f, beneficiaryName: e.target.value })} />
+              </Field>
+            </div>
+            <Field label="Status">
+              <select
+                value={f.status}
+                onChange={(e) => setF({ ...f, status: e.target.value as Transaction["status"] })}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              >
+                <option value="success">Success</option>
+                <option value="processing">Processing</option>
+                <option value="failed">Failed</option>
+              </select>
+            </Field>
+            <div className="col-span-2">
+              <Field label="Remarks / Note">
+                <TextInput value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+              </Field>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <PrimaryButton onClick={save} disabled={saving} className="flex-1">
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save
+            </PrimaryButton>
+            <button
+              onClick={() => {
+                if (confirm("Delete this transaction?")) deleteTransaction(txn.id).then(() => toast.success("Deleted"));
+              }}
+              className="rounded-xl border border-border px-4 py-2 text-sm text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function TransactionManager() {
+  const txns = useTransactions();
+  return (
+    <div>
+      <SectionTitle title="Transaction Manager" subtitle="Edit records — reflects in History & Receipt" />
+      {txns.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No transactions yet.</p>
+      ) : (
+        <div className="grid gap-2">
+          {txns.map((t) => (
+            <TxnRow key={t.id} txn={t} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
