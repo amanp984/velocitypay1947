@@ -133,7 +133,7 @@ function Details() {
           <DetailRow label="Sender Account" value={txn.fromAccountMasked ?? ""} />
           <DetailRow label="Amount" value={formatINR(txn.amount)} />
           <DetailRow label="Amount in Words" value={rupeesInWords(txn.amount)} />
-          <DetailRow label="Date" value={dt.toLocaleDateString("en-IN")} />
+          <DetailRow label="Date" value={date} />
           <DetailRow label="Time" value={time} />
           <DetailRow label="Status" value={txn.status.toUpperCase()} />
           <DetailRow label="Payment Mode" value="UPI" />
