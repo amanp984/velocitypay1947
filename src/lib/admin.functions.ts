@@ -35,9 +35,10 @@ const SETTINGS_FIELDS = [
   "receipt_bank_name",
   "receipt_theme",
   "success_message",
+  "extras",
 ];
 
-/** Admin-only update of the global app settings (theme + receipt). */
+/** Admin-only update of the global app settings (theme + receipt + extras). */
 export const adminUpdateSettings = createServerFn({ method: "POST" })
   .inputValidator((data: Record<string, unknown>) => data)
   .handler(async ({ data }) => {
@@ -56,3 +57,44 @@ export const adminUpdateSettings = createServerFn({ method: "POST" })
     if (error) throw error;
     return row;
   });
+
+/**
+ * Merge a partial patch into the JSONB `extras` column server-side so admins
+ * can update a single sub-key without clobbering the whole object.
+ */
+export const adminPatchExtras = createServerFn({ method: "POST" })
+  .inputValidator((data: Record<string, unknown>) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error: readErr } = await supabaseAdmin
+      .from("app_settings")
+      .select("extras")
+      .eq("id", "global")
+      .single();
+    if (readErr) throw readErr;
+    const current = ((row as { extras: Record<string, unknown> } | null)?.extras ?? {}) as Record<string, unknown>;
+    const merged = deepMerge(current, data);
+    const { data: updated, error } = await supabaseAdmin
+      .from("app_settings")
+      .update({ extras: merged, updated_at: new Date().toISOString() } as never)
+      .eq("id", "global")
+      .select()
+      .single();
+    if (error) throw error;
+    return updated;
+  });
+
+function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(patch)) {
+    const bv = out[k];
+    if (v && typeof v === "object" && !Array.isArray(v) && bv && typeof bv === "object" && !Array.isArray(bv)) {
+      out[k] = deepMerge(bv as Record<string, unknown>, v as Record<string, unknown>);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+

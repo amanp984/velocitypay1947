@@ -1,12 +1,90 @@
 /**
- * Global app settings store (theme + receipt settings).
- * Reads the single `app_settings` row (public), applies the theme to the
- * document, and subscribes to Realtime so admin changes apply instantly.
+ * Global app settings store. One row in `app_settings` (id = 'global').
+ * First-class columns cover theme + receipt; the JSONB `extras` column holds
+ * every advanced customization (branding, fonts, UI preset, home toggles,
+ * animation, custom colors). Realtime keeps every subscriber in sync.
  */
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+// ─── Accent catalog (15 presets) ──────────────────────────────────────────
+export type AccentPreset = { label: string; primary: string; surface: string };
+export const ACCENTS: Record<string, AccentPreset> = {
+  green:   { label: "Federal Green", primary: "oklch(0.5 0.13 162)",  surface: "oklch(0.95 0.04 162)" },
+  blue:    { label: "Royal Blue",    primary: "oklch(0.42 0.17 264)", surface: "oklch(0.95 0.03 264)" },
+  purple:  { label: "Deep Purple",   primary: "oklch(0.48 0.2 300)",  surface: "oklch(0.95 0.04 300)" },
+  indigo:  { label: "Indigo",        primary: "oklch(0.45 0.2 275)",  surface: "oklch(0.95 0.03 275)" },
+  cyan:    { label: "Cyan",          primary: "oklch(0.6 0.13 210)",  surface: "oklch(0.95 0.04 210)" },
+  teal:    { label: "Teal",          primary: "oklch(0.55 0.12 190)", surface: "oklch(0.95 0.04 190)" },
+  emerald: { label: "Emerald",       primary: "oklch(0.55 0.15 155)", surface: "oklch(0.95 0.04 155)" },
+  orange:  { label: "Orange",        primary: "oklch(0.62 0.17 55)",  surface: "oklch(0.95 0.05 55)" },
+  amber:   { label: "Amber",         primary: "oklch(0.72 0.16 80)",  surface: "oklch(0.95 0.05 80)" },
+  red:     { label: "Red",           primary: "oklch(0.55 0.22 25)",  surface: "oklch(0.95 0.05 25)" },
+  rose:    { label: "Rose",          primary: "oklch(0.58 0.2 10)",   surface: "oklch(0.95 0.05 10)" },
+  pink:    { label: "Pink",          primary: "oklch(0.62 0.2 340)",  surface: "oklch(0.95 0.05 340)" },
+  brown:   { label: "Brown",         primary: "oklch(0.45 0.09 60)",  surface: "oklch(0.94 0.03 60)" },
+  slate:   { label: "Slate",         primary: "oklch(0.42 0.03 250)", surface: "oklch(0.95 0.01 250)" },
+  black:   { label: "Black",         primary: "oklch(0.22 0 0)",      surface: "oklch(0.94 0 0)" },
+};
+
+// ─── UI Style presets ─────────────────────────────────────────────────────
+export type UiPreset = {
+  label: string;
+  radius: string;        // --radius
+  cardRadius: string;    // --radius-card
+  buttonRadius: string;  // --radius-button
+  density: string;       // --ui-density (px unit for gaps)
+  shadow: string;        // --shadow-card
+};
+export const UI_PRESETS: Record<string, UiPreset> = {
+  classic:      { label: "Classic",      radius: "0.65rem", cardRadius: "1.25rem", buttonRadius: "0.75rem", density: "1rem",    shadow: "0 2px 8px rgba(0,0,0,.06)" },
+  modern:       { label: "Modern",       radius: "0.85rem", cardRadius: "1.5rem",  buttonRadius: "0.85rem", density: "1.1rem",  shadow: "0 4px 14px rgba(0,0,0,.08)" },
+  signature:    { label: "Signature",    radius: "1rem",    cardRadius: "1.75rem", buttonRadius: "1rem",    density: "1.15rem", shadow: "0 8px 22px rgba(0,0,0,.09)" },
+  premium:      { label: "Premium",      radius: "1.1rem",  cardRadius: "2rem",    buttonRadius: "1.25rem", density: "1.2rem",  shadow: "0 10px 28px rgba(0,0,0,.12)" },
+  elegant:      { label: "Elegant",      radius: "0.9rem",  cardRadius: "1.6rem",  buttonRadius: "1.5rem",  density: "1.15rem", shadow: "0 6px 18px rgba(0,0,0,.08)" },
+  professional: { label: "Professional", radius: "0.55rem", cardRadius: "1rem",    buttonRadius: "0.55rem", density: "1rem",    shadow: "0 2px 6px rgba(0,0,0,.05)" },
+  minimal:      { label: "Minimal",      radius: "0.35rem", cardRadius: "0.75rem", buttonRadius: "0.35rem", density: "0.9rem",  shadow: "0 1px 3px rgba(0,0,0,.04)" },
+  neo:          { label: "Neo",          radius: "0.5rem",  cardRadius: "1rem",    buttonRadius: "0.5rem",  density: "1rem",    shadow: "6px 6px 0 rgba(0,0,0,.9)" },
+  glass:        { label: "Glass",        radius: "1rem",    cardRadius: "1.6rem",  buttonRadius: "1rem",    density: "1.1rem",  shadow: "0 8px 32px rgba(31,110,87,.18)" },
+  rounded:      { label: "Rounded",      radius: "1.25rem", cardRadius: "2rem",    buttonRadius: "2rem",    density: "1.1rem",  shadow: "0 4px 14px rgba(0,0,0,.07)" },
+  compact:      { label: "Compact",      radius: "0.5rem",  cardRadius: "0.9rem",  buttonRadius: "0.5rem",  density: "0.75rem", shadow: "0 2px 6px rgba(0,0,0,.05)" },
+  rock:         { label: "Rock",         radius: "0.15rem", cardRadius: "0.35rem", buttonRadius: "0.15rem", density: "1rem",    shadow: "0 3px 10px rgba(0,0,0,.15)" },
+};
+
+// ─── Fonts ────────────────────────────────────────────────────────────────
+export const FONTS: Record<string, { label: string; family: string; googleCss?: string }> = {
+  inter:      { label: "Inter",      family: "'Inter', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" },
+  poppins:    { label: "Poppins",    family: "'Poppins', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" },
+  roboto:     { label: "Roboto",     family: "'Roboto', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" },
+  manrope:    { label: "Manrope",    family: "'Manrope', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" },
+  nunito:     { label: "Nunito",     family: "'Nunito', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" },
+  montserrat: { label: "Montserrat", family: "'Montserrat', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" },
+  jakarta:    { label: "Plus Jakarta Sans", family: "'Plus Jakarta Sans', system-ui, sans-serif",
+                googleCss: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" },
+  system:     { label: "System",     family: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif" },
+};
+
+// ─── Home page toggles ────────────────────────────────────────────────────
+export type HomeToggles = {
+  showPromo: boolean;
+  showCashback: boolean;
+  showRewards: boolean;
+  showQuickActions: boolean;
+  showRecentTxn: boolean;
+  showBalance: boolean;
+  showSearch: boolean;
+  showRechargeBills: boolean;
+  showTravel: boolean;
+};
+
 export type AppSettings = {
+  // First-class columns
   themeMode: "light" | "dark";
   accent: string;
   receiptPoweredBy: string;
@@ -14,28 +92,99 @@ export type AppSettings = {
   receiptBankName: string;
   receiptTheme: string;
   successMessage: string;
-};
 
-export const ACCENTS: Record<string, { label: string; primary: string; surface: string }> = {
-  blue: { label: "Blue", primary: "oklch(0.42 0.17 264)", surface: "oklch(0.95 0.03 264)" },
-  green: { label: "Green", primary: "oklch(0.5 0.13 162)", surface: "oklch(0.95 0.04 162)" },
-  purple: { label: "Purple", primary: "oklch(0.48 0.2 300)", surface: "oklch(0.95 0.04 300)" },
-  orange: { label: "Orange", primary: "oklch(0.62 0.17 55)", surface: "oklch(0.95 0.05 55)" },
-  red: { label: "Red", primary: "oklch(0.55 0.22 25)", surface: "oklch(0.95 0.05 25)" },
+  // Extras (jsonb)
+  appName: string;
+  shortName: string;
+  footerName: string;
+  appLogoUrl: string;
+
+  uiPreset: string;
+  fontKey: string;
+  buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
+
+  animationsEnabled: boolean;
+  animationSpeed: "fast" | "medium" | "slow";
+
+  // Custom color overrides (empty string = use accent preset)
+  primaryOverride: string;
+  backgroundOverride: string;
+  cardOverride: string;
+  successColor: string;
+  errorColor: string;
+  warningColor: string;
+
+  // Success screen
+  successBg: string;
+  successCardBg: string;
+  successIconColor: string;
+  successTextColor: string;
+  successButtonRadius: string;
+
+  // Receipt
+  receiptBg: string;
+  receiptAccent: string;
+  receiptFontScale: number; // 0.9–1.2
+  bannerVisible: boolean;
+
+  // Home
+  home: HomeToggles;
 };
 
 const DEFAULTS: AppSettings = {
   themeMode: "light",
-  accent: "blue",
+  accent: "green",
   receiptPoweredBy: "Powered by UPI",
   receiptFooter: "This is a system generated receipt.",
   receiptBankName: "FreedomPay",
   receiptTheme: "classic",
   successMessage: "Payment Successful",
+
+  appName: "FreedomPay",
+  shortName: "FP",
+  footerName: "FreedomPay",
+  appLogoUrl: "",
+
+  uiPreset: "classic",
+  fontKey: "jakarta",
+  buttonStyle: "rounded",
+
+  animationsEnabled: true,
+  animationSpeed: "medium",
+
+  primaryOverride: "",
+  backgroundOverride: "",
+  cardOverride: "",
+  successColor: "",
+  errorColor: "",
+  warningColor: "",
+
+  successBg: "#1f6e57",
+  successCardBg: "#175044",
+  successIconColor: "#1f6e57",
+  successTextColor: "#ffffff",
+  successButtonRadius: "1rem",
+
+  receiptBg: "#1f6e57",
+  receiptAccent: "",
+  receiptFontScale: 1,
+  bannerVisible: true,
+
+  home: {
+    showPromo: true,
+    showCashback: true,
+    showRewards: true,
+    showQuickActions: true,
+    showRecentTxn: true,
+    showBalance: true,
+    showSearch: true,
+    showRechargeBills: true,
+    showTravel: true,
+  },
 };
 
 const isBrowser = typeof window !== "undefined";
-const CACHE_KEY = "upi.appsettings.v1";
+const CACHE_KEY = "upi.appsettings.v2";
 
 let _settings: AppSettings = DEFAULTS;
 const listeners = new Set<() => void>();
@@ -50,10 +199,24 @@ const subscribe = (l: () => void) => {
 if (isBrowser) {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    if (raw) _settings = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<AppSettings>) };
+    if (raw) _settings = mergeDeep(DEFAULTS, JSON.parse(raw) as Partial<AppSettings>);
   } catch {
     /* ignore */
   }
+}
+
+function mergeDeep<T>(base: T, patch: Partial<T>): T {
+  const out: Record<string, unknown> = { ...(base as unknown as Record<string, unknown>) };
+  for (const k of Object.keys(patch as Record<string, unknown>)) {
+    const bv = (base as Record<string, unknown>)[k];
+    const pv = (patch as Record<string, unknown>)[k];
+    if (pv && typeof pv === "object" && !Array.isArray(pv) && bv && typeof bv === "object") {
+      out[k] = mergeDeep(bv as Record<string, unknown>, pv as Record<string, unknown>);
+    } else if (pv !== undefined) {
+      out[k] = pv;
+    }
+  }
+  return out as T;
 }
 
 type DBSettings = {
@@ -64,30 +227,87 @@ type DBSettings = {
   receipt_bank_name: string;
   receipt_theme: string;
   success_message: string;
+  extras: Record<string, unknown> | null;
 };
 
 function mapSettings(r: DBSettings): AppSettings {
-  return {
+  const base: AppSettings = {
+    ...DEFAULTS,
     themeMode: r.theme_mode === "dark" ? "dark" : "light",
-    accent: r.accent || "blue",
+    accent: r.accent || DEFAULTS.accent,
     receiptPoweredBy: r.receipt_powered_by,
     receiptFooter: r.receipt_footer,
     receiptBankName: r.receipt_bank_name,
     receiptTheme: r.receipt_theme,
     successMessage: r.success_message,
   };
+  const extras = (r.extras ?? {}) as Partial<AppSettings>;
+  return mergeDeep(base, extras);
 }
+
+// ─── Theme application (CSS variables) ────────────────────────────────────
+const loadedFontHrefs = new Set<string>();
+function ensureFontLoaded(key: string) {
+  if (!isBrowser) return;
+  const f = FONTS[key] ?? FONTS.jakarta;
+  if (!f.googleCss || loadedFontHrefs.has(f.googleCss)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = f.googleCss;
+  document.head.appendChild(link);
+  loadedFontHrefs.add(f.googleCss);
+}
+
+const SPEED_MULT: Record<AppSettings["animationSpeed"], string> = {
+  fast: "0.6",
+  medium: "1",
+  slow: "1.6",
+};
 
 export function applyTheme(s: AppSettings) {
   if (!isBrowser) return;
   const root = document.documentElement;
   root.classList.toggle("dark", s.themeMode === "dark");
-  const accent = ACCENTS[s.accent] ?? ACCENTS.blue;
-  root.style.setProperty("--primary", accent.primary);
-  root.style.setProperty("--bank", accent.primary);
-  root.style.setProperty("--ring", accent.primary);
+
+  const accent = ACCENTS[s.accent] ?? ACCENTS.green;
+  const primary = s.primaryOverride || accent.primary;
+  root.style.setProperty("--primary", primary);
+  root.style.setProperty("--bank", primary);
+  root.style.setProperty("--ring", primary);
   root.style.setProperty("--bank-surface", accent.surface);
-  root.style.setProperty("--sidebar-primary", accent.primary);
+  root.style.setProperty("--sidebar-primary", primary);
+  root.style.setProperty("--accent", primary);
+
+  if (s.backgroundOverride) root.style.setProperty("--background", s.backgroundOverride);
+  if (s.cardOverride) root.style.setProperty("--card", s.cardOverride);
+  if (s.errorColor) root.style.setProperty("--destructive", s.errorColor);
+
+  const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
+  root.style.setProperty("--radius", preset.radius);
+  root.style.setProperty("--radius-card", preset.cardRadius);
+  root.style.setProperty("--radius-button", preset.buttonRadius);
+  root.style.setProperty("--ui-density", preset.density);
+  root.style.setProperty("--shadow-card", preset.shadow);
+
+  // Font
+  const font = FONTS[s.fontKey] ?? FONTS.jakarta;
+  ensureFontLoaded(s.fontKey);
+  root.style.setProperty("--font-sans", font.family);
+  root.style.setProperty("--font-display", font.family);
+  document.body.style.fontFamily = font.family;
+
+  // Animations
+  root.style.setProperty("--motion-speed", s.animationsEnabled ? SPEED_MULT[s.animationSpeed] : "0");
+  root.dataset.animations = s.animationsEnabled ? "on" : "off";
+
+  // Document title reflects app name
+  if (s.appName) {
+    const t = document.title;
+    // Only overwrite if it still contains the placeholder or the default app name.
+    if (/Lovable App|FreedomPay|PayFlow|UPI Payments/i.test(t)) {
+      document.title = `${s.appName} — UPI Payments`;
+    }
+  }
 }
 
 function setLocal(s: AppSettings) {
@@ -103,7 +323,7 @@ export async function hydrateSettings() {
   if (_hydrated) return;
   _hydrated = true;
   const { data } = await supabase.from("app_settings").select("*").eq("id", "global").single();
-  if (data) setLocal(mapSettings(data as DBSettings));
+  if (data) setLocal(mapSettings(data as unknown as DBSettings));
 
   supabase
     .channel("app_settings_rt")
@@ -111,7 +331,7 @@ export async function hydrateSettings() {
       "postgres_changes",
       { event: "*", schema: "public", table: "app_settings" },
       (payload) => {
-        if (payload.new) setLocal(mapSettings(payload.new as DBSettings));
+        if (payload.new) setLocal(mapSettings(payload.new as unknown as DBSettings));
       },
     )
     .subscribe();
