@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronDown, Delete } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
-import { getDraft, setDraft, usePrimaryAccount, maskAccount, type PaymentDraft } from "@/lib/upi-store";
+import { getDraft, setDraft, usePrimaryAccount, maskAccount, isValidUuid, type PaymentDraft } from "@/lib/upi-store";
 import { getBank } from "@/lib/banks";
 
 export const Route = createFileRoute("/pay/amount")({
