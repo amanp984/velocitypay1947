@@ -111,9 +111,10 @@ function Page() {
         }),
       );
       nav({ to: "/pay/amount" });
-    } catch (e) {
-      console.error(e);
-      toast.error("Could not save beneficiary");
+    } catch (e: any) {
+      console.error("[to-bank saveBeneficiary]", e);
+      const msg = e?.message || e?.details || e?.hint || String(e);
+      toast.error(`Could not save beneficiary: ${msg}`);
     } finally {
       setSaving(false);
     }
