@@ -149,6 +149,13 @@ function PayAnyone() {
           </ul>
         )}
       </div>
+      <Link
+        to="/admin"
+        aria-label="Admin panel"
+        className="absolute bottom-1 right-2 z-10 text-[10px] text-muted-foreground/30 hover:text-muted-foreground"
+      >
+        Admin
+      </Link>
     </MobileShell>
   );
 }
