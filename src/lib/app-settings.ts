@@ -127,6 +127,20 @@ export type AppSettings = {
   receiptFontScale: number; // 0.9–1.2
   bannerVisible: boolean;
 
+  // Advanced UI overrides
+  cardRadiusOverride: string;    // e.g. "1.5rem" — empty = use uiPreset
+  buttonRadiusOverride: string;
+  shadowStrength: "none" | "sm" | "md" | "lg" | "xl";
+  glassEffect: boolean;
+  cardElevation: "flat" | "raised" | "floating";
+  iconStyle: "outline" | "filled" | "duotone";
+  listDensity: "compact" | "cozy" | "comfortable";
+  compactMode: boolean;
+  textScale: "small" | "normal" | "large";
+  headerStyle: "solid" | "gradient" | "minimal";
+  bottomNavStyle: "labels" | "icons" | "hidden";
+  successAnimationStyle: "check" | "confetti" | "pulse" | "none";
+
   // Home
   home: HomeToggles;
 };
