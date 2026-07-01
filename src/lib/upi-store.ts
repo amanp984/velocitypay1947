@@ -53,6 +53,8 @@ export type MyAccount = {
   holderName: string;
   balance: number;
   isPrimary?: boolean;
+  accountType?: string;
+  isActive?: boolean;
   createdAt: number;
 };
 
