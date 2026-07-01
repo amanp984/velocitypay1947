@@ -407,3 +407,51 @@ function ColorField({
     </Field>
   );
 }
+
+function ChoiceRow({
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onPick: (v: string) => void;
+}) {
+  return (
+    <Field label={label}>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const on = value === o;
+          return (
+            <button
+              key={o}
+              onClick={() => onPick(o)}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs capitalize ${on ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+            >
+              {o}
+            </button>
+          );
+        })}
+      </div>
+    </Field>
+  );
+}
+
+function ToggleRow({ label, value, onToggle }: { label: string; value: boolean; onToggle: (v: boolean) => void }) {
+  return (
+    <Field label={label}>
+      <button
+        onClick={() => onToggle(!value)}
+        className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${value ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}
+      >
+        <span className={`inline-block h-4 w-8 rounded-full ${value ? "bg-primary" : "bg-muted"} relative`}>
+          <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${value ? "left-4" : "left-0.5"}`} />
+        </span>
+        {value ? "On" : "Off"}
+      </button>
+    </Field>
+  );
+}
+
