@@ -156,20 +156,21 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.textAlign = "right";
   ctx.fillText(txn.utr, rightX, y);
 
-  // ── Promotional banner (random) ───────────────────────────────────────
-  const banner = BANNERS[Math.floor(Math.random() * BANNERS.length)];
-  const bannerImg = await loadImage(banner);
-  if (bannerImg) {
-    const bx = cardX + 40;
-    const bw = cardW - 80;
-    const bh = Math.round((bannerImg.height / bannerImg.width) * bw);
-    const by = cardY + cardH - bh - 110;
-    // Rounded clip
-    ctx.save();
-    roundRect(ctx, bx, by, bw, bh, 28);
-    ctx.clip();
-    ctx.drawImage(bannerImg, bx, by, bw, bh);
-    ctx.restore();
+  // ── Promotional banner (random, respects visibility toggle) ───────────
+  if (s.bannerVisible !== false) {
+    const banner = BANNERS[Math.floor(Math.random() * BANNERS.length)];
+    const bannerImg = await loadImage(banner);
+    if (bannerImg) {
+      const bx = cardX + 40;
+      const bw = cardW - 80;
+      const bh = Math.round((bannerImg.height / bannerImg.width) * bw);
+      const by = cardY + cardH - bh - 110;
+      ctx.save();
+      roundRect(ctx, bx, by, bw, bh, 28);
+      ctx.clip();
+      ctx.drawImage(bannerImg, bx, by, bw, bh);
+      ctx.restore();
+    }
   }
 
   // Footer
