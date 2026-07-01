@@ -20,7 +20,7 @@ import { AccountManager } from "@/components/admin/AccountManager";
 import { BeneficiaryManager } from "@/components/admin/BeneficiaryManager";
 import { TransactionManager } from "@/components/admin/TransactionManager";
 import { UtrGenerator } from "@/components/admin/UtrGenerator";
-import { ThemeManager } from "@/components/admin/ThemeManager";
+import { AppearanceManager } from "@/components/admin/AppearanceManager";
 import { BalanceManager } from "@/components/admin/BalanceManager";
 import { ReceiptSettings } from "@/components/admin/ReceiptSettings";
 
@@ -30,14 +30,14 @@ export const Route = createFileRoute("/admin/dashboard")({
 });
 
 const SECTIONS = [
+  { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
   { id: "banks", label: "Bank Database", icon: Landmark, Comp: BankManager },
   { id: "accounts", label: "Accounts", icon: Wallet, Comp: AccountManager },
   { id: "beneficiaries", label: "Beneficiaries", icon: Users, Comp: BeneficiaryManager },
   { id: "transactions", label: "Transactions", icon: Receipt, Comp: TransactionManager },
   { id: "utr", label: "UTR Generator", icon: Hash, Comp: UtrGenerator },
-  { id: "theme", label: "Theme", icon: Palette, Comp: ThemeManager },
   { id: "balance", label: "Balance", icon: Coins, Comp: BalanceManager },
-  { id: "receipt", label: "Receipt", icon: FileText, Comp: ReceiptSettings },
+  { id: "receipt", label: "Receipt Text", icon: FileText, Comp: ReceiptSettings },
 ] as const;
 
 function AdminDashboard() {
