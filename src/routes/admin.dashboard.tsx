@@ -45,7 +45,7 @@ function AdminDashboard() {
   const check = useServerFn(adminCheck);
   const logout = useServerFn(adminLogout);
   const [ready, setReady] = useState(false);
-  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("banks");
+  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("appearance");
 
   useEffect(() => {
     check().then((r) => {
