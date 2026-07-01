@@ -22,6 +22,7 @@ function Success() {
   const { txnId } = useParams({ from: "/pay/success/$txnId" });
   const nav = useNavigate();
   const txn = typeof window !== "undefined" ? getTransaction(txnId) : undefined;
+  const settings = useAppSettings();
   const [showSave, setShowSave] = useState(false);
 
   useEffect(() => {
