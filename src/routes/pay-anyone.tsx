@@ -4,6 +4,9 @@ import { Search, AtSign, Plus, Pencil, Trash2, Users } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { buildDraftFrom, deleteBeneficiary, setDraft, useBeneficiaries } from "@/lib/upi-store";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
+import { BankLogo } from "@/components/upi/BankLogo";
+import { getBank } from "@/lib/banks";
+import { getInitials } from "@/lib/initials";
 
 export const Route = createFileRoute("/pay-anyone")({
   head: () => ({ meta: [{ title: "Pay Anyone — FreedomPay" }] }),
