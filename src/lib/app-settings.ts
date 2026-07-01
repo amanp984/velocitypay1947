@@ -100,7 +100,6 @@ function setLocal(s: AppSettings) {
 let _hydrated = false;
 export async function hydrateSettings() {
   if (!isBrowser) return;
-  applyTheme(_settings);
   if (_hydrated) return;
   _hydrated = true;
   const { data } = await supabase.from("app_settings").select("*").eq("id", "global").single();
