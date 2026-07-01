@@ -23,6 +23,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToBankIndexRouteImport } from './routes/to-bank.index'
 import { Route as HistoryIndexRouteImport } from './routes/history.index'
 import { Route as BeneficiariesIndexRouteImport } from './routes/beneficiaries.index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ToBankBankIdRouteImport } from './routes/to-bank.$bankId'
 import { Route as PayPinRouteImport } from './routes/pay.pin'
 import { Route as PayAmountRouteImport } from './routes/pay.amount'
@@ -100,6 +101,11 @@ const BeneficiariesIndexRoute = BeneficiariesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BeneficiariesRoute,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToBankBankIdRoute = ToBankBankIdRouteImport.update({
   id: '/$bankId',
   path: '/$bankId',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/beneficiaries/': typeof BeneficiariesIndexRoute
   '/history/': typeof HistoryIndexRoute
   '/to-bank/': typeof ToBankIndexRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByTo {
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
+  '/admin': typeof AdminIndexRoute
   '/beneficiaries': typeof BeneficiariesIndexRoute
   '/history': typeof HistoryIndexRoute
   '/to-bank': typeof ToBankIndexRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/beneficiaries/': typeof BeneficiariesIndexRoute
   '/history/': typeof HistoryIndexRoute
   '/to-bank/': typeof ToBankIndexRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
+    | '/admin/'
     | '/beneficiaries/'
     | '/history/'
     | '/to-bank/'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
+    | '/admin'
     | '/beneficiaries'
     | '/history'
     | '/to-bank'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
+    | '/admin/'
     | '/beneficiaries/'
     | '/history/'
     | '/to-bank/'
@@ -275,6 +287,7 @@ export interface RootRouteChildren {
   TravelRoute: typeof TravelRoute
   PayAmountRoute: typeof PayAmountRoute
   PayPinRoute: typeof PayPinRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   PaySuccessTxnIdRoute: typeof PaySuccessTxnIdRoute
 }
 
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BeneficiariesIndexRouteImport
       parentRoute: typeof BeneficiariesRoute
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/to-bank/$bankId': {
       id: '/to-bank/$bankId'
       path: '/$bankId'
@@ -477,6 +497,7 @@ const rootRouteChildren: RootRouteChildren = {
   TravelRoute: TravelRoute,
   PayAmountRoute: PayAmountRoute,
   PayPinRoute: PayPinRoute,
+  AdminIndexRoute: AdminIndexRoute,
   PaySuccessTxnIdRoute: PaySuccessTxnIdRoute,
 }
 export const routeTree = rootRouteImport
