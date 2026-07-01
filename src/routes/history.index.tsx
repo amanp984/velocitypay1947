@@ -70,8 +70,8 @@ function History() {
             {filtered.map((t) => {
               const bank = getBankByName(t.bankName);
               const dt = new Date(t.createdAt);
-              const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-              const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+              const time = dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+              const date = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
               const statusColor =
                 t.status === "success" ? "text-success" : t.status === "failed" ? "text-destructive" : "text-muted-foreground";
               return (
