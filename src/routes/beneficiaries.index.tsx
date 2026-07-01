@@ -4,6 +4,8 @@ import { Plus, Trash2, Pencil, Search, AtSign } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { deleteBeneficiary, useBeneficiaries } from "@/lib/upi-store";
 import { getInitials } from "@/lib/initials";
+import { BankLogo } from "@/components/upi/BankLogo";
+import { getBank } from "@/lib/banks";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/beneficiaries/")({
@@ -74,11 +76,16 @@ function BenfList() {
           <ul className="mt-4 rounded-2xl border border-border bg-card divide-y divide-border">
             {filtered.map((b) => {
               const isUpi = b.bankId === "upi";
+              const bank = getBank(b.bankId);
               return (
                 <li key={b.id} className="flex items-center gap-3 px-4 py-3">
-                  <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
-                    {isUpi ? <AtSign className="h-5 w-5" /> : getInitials(b.name)}
-                  </span>
+                  {!isUpi && bank?.logoUrl ? (
+                    <BankLogo bank={bank} size="md" />
+                  ) : (
+                    <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold text-sm">
+                      {isUpi ? <AtSign className="h-5 w-5" /> : getInitials(b.name)}
+                    </span>
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate">
                       {b.name}

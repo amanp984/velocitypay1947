@@ -127,6 +127,20 @@ export type AppSettings = {
   receiptFontScale: number; // 0.9–1.2
   bannerVisible: boolean;
 
+  // Advanced UI overrides
+  cardRadiusOverride: string;    // e.g. "1.5rem" — empty = use uiPreset
+  buttonRadiusOverride: string;
+  shadowStrength: "none" | "sm" | "md" | "lg" | "xl";
+  glassEffect: boolean;
+  cardElevation: "flat" | "raised" | "floating";
+  iconStyle: "outline" | "filled" | "duotone";
+  listDensity: "compact" | "cozy" | "comfortable";
+  compactMode: boolean;
+  textScale: "small" | "normal" | "large";
+  headerStyle: "solid" | "gradient" | "minimal";
+  bottomNavStyle: "labels" | "icons" | "hidden";
+  successAnimationStyle: "check" | "confetti" | "pulse" | "none";
+
   // Home
   home: HomeToggles;
 };
@@ -169,6 +183,19 @@ const DEFAULTS: AppSettings = {
   receiptAccent: "",
   receiptFontScale: 1,
   bannerVisible: true,
+
+  cardRadiusOverride: "",
+  buttonRadiusOverride: "",
+  shadowStrength: "md",
+  glassEffect: false,
+  cardElevation: "raised",
+  iconStyle: "outline",
+  listDensity: "cozy",
+  compactMode: false,
+  textScale: "normal",
+  headerStyle: "solid",
+  bottomNavStyle: "labels",
+  successAnimationStyle: "check",
 
   home: {
     showPromo: true,
@@ -284,10 +311,34 @@ export function applyTheme(s: AppSettings) {
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
   root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", preset.cardRadius);
-  root.style.setProperty("--radius-button", preset.buttonRadius);
-  root.style.setProperty("--ui-density", preset.density);
-  root.style.setProperty("--shadow-card", preset.shadow);
+  root.style.setProperty("--radius-card", s.cardRadiusOverride || preset.cardRadius);
+  root.style.setProperty("--radius-button", s.buttonRadiusOverride || preset.buttonRadius);
+  const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
+  root.style.setProperty(
+    "--ui-density",
+    s.compactMode ? "0.7rem" : densityMap[s.listDensity] || preset.density,
+  );
+  const shadowMap: Record<string, string> = {
+    none: "none",
+    sm: "0 1px 3px rgba(0,0,0,.05)",
+    md: "0 4px 14px rgba(0,0,0,.08)",
+    lg: "0 10px 28px rgba(0,0,0,.12)",
+    xl: "0 20px 40px rgba(0,0,0,.16)",
+  };
+  root.style.setProperty("--shadow-card", shadowMap[s.shadowStrength] || preset.shadow);
+
+  // Data attributes for CSS hooks (used by header/nav/anim components if desired)
+  root.dataset.iconStyle = s.iconStyle;
+  root.dataset.headerStyle = s.headerStyle;
+  root.dataset.bottomNavStyle = s.bottomNavStyle;
+  root.dataset.successAnim = s.successAnimationStyle;
+  root.dataset.glass = s.glassEffect ? "on" : "off";
+  root.dataset.elevation = s.cardElevation;
+  root.dataset.compact = s.compactMode ? "on" : "off";
+
+  // Text scale (base font size on root)
+  const scaleMap: Record<string, string> = { small: "14px", normal: "16px", large: "18px" };
+  root.style.fontSize = scaleMap[s.textScale] || "16px";
 
   // Font
   const font = FONTS[s.fontKey] ?? FONTS.jakarta;
@@ -300,13 +351,9 @@ export function applyTheme(s: AppSettings) {
   root.style.setProperty("--motion-speed", s.animationsEnabled ? SPEED_MULT[s.animationSpeed] : "0");
   root.dataset.animations = s.animationsEnabled ? "on" : "off";
 
-  // Document title reflects app name
+  // Document title always reflects current app name — user asked for live update.
   if (s.appName) {
-    const t = document.title;
-    // Only overwrite if it still contains the placeholder or the default app name.
-    if (/Lovable App|FreedomPay|PayFlow|UPI Payments/i.test(t)) {
-      document.title = `${s.appName} — UPI Payments`;
-    }
+    document.title = `${s.appName} — UPI Payments`;
   }
 }
 
