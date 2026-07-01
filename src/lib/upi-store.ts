@@ -432,6 +432,15 @@ export async function processPayment(args: {
   note?: string;
 }): Promise<Transaction> {
   const owner = await ensureAuth();
+  if (!isValidUuid(args.senderAccountId)) {
+    throw new Error(
+      "Your account is still loading. Please wait a moment and try again.",
+    );
+  }
+  if (args.beneficiaryId && !isValidUuid(args.beneficiaryId)) {
+    // Beneficiary id is optional; drop invalid values instead of failing.
+    args.beneficiaryId = null;
+  }
   const { data, error } = await supabase.rpc("process_payment", {
     p_owner_id: owner,
     p_sender_account_id: args.senderAccountId,
@@ -445,7 +454,7 @@ export async function processPayment(args: {
     p_note: (args.note ?? null) as unknown as string,
   });
   if (error || !data) {
-    console.error("[processPayment]", error);
+    console.error("[processPayment]", error, args);
     throw error ?? new Error("Payment failed");
   }
   const row = (Array.isArray(data) ? data[0] : data) as DBTxn;
@@ -471,7 +480,7 @@ export function getPrimaryAccount(): MyAccount {
 }
 
 const FALLBACK_ACCOUNT: MyAccount = {
-  id: "loading",
+  id: "",
   bankId: "federal-bank",
   bankName: "Federal Bank",
   accountNumber: "100023459460",
@@ -481,6 +490,25 @@ const FALLBACK_ACCOUNT: MyAccount = {
   isPrimary: true,
   createdAt: Date.now(),
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isValidUuid(v: unknown): v is string {
+  return typeof v === "string" && UUID_RE.test(v);
+}
+export function isAccountReady(): boolean {
+  const p = _acc.find((a) => a.isPrimary) ?? _acc[0];
+  return !!p && isValidUuid(p.id);
+}
+export function formatDateDMY(d: Date | number): string {
+  const dt = typeof d === "number" ? new Date(d) : d;
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${dt.getFullYear()}`;
+}
+export function formatTimeHM(d: Date | number): string {
+  const dt = typeof d === "number" ? new Date(d) : d;
+  return dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
 
 export async function setPrimaryAccount(id: string) {
   const owner = await ensureAuth();
@@ -647,7 +675,13 @@ export const SELF_ACCOUNT = {
 export async function addTransaction(
   input: Omit<Transaction, "id" | "utr" | "txnId" | "createdAt"> & { beneficiaryId?: string },
 ): Promise<Transaction> {
-  const sender = getPrimaryAccount();
+  await hydrate();
+  const sender = _acc.find((a) => a.isPrimary) ?? _acc[0];
+  if (!sender || !isValidUuid(sender.id)) {
+    throw new Error(
+      "Your account is still loading. Please wait a moment and try again.",
+    );
+  }
   return processPayment({
     senderAccountId: sender.id,
     beneficiaryId: input.beneficiaryId,

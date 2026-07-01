@@ -35,8 +35,8 @@ function Details() {
   const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : undefined;
   const toBank = getBankByName(txn.bankName);
   const dt = new Date(txn.createdAt);
-  const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-  const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
+  const time = dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+  const date = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
 
   const copy = (label: string, val: string) => {
     navigator.clipboard.writeText(val);
@@ -133,7 +133,7 @@ function Details() {
           <DetailRow label="Sender Account" value={txn.fromAccountMasked ?? ""} />
           <DetailRow label="Amount" value={formatINR(txn.amount)} />
           <DetailRow label="Amount in Words" value={rupeesInWords(txn.amount)} />
-          <DetailRow label="Date" value={dt.toLocaleDateString("en-IN")} />
+          <DetailRow label="Date" value={date} />
           <DetailRow label="Time" value={time} />
           <DetailRow label="Status" value={txn.status.toUpperCase()} />
           <DetailRow label="Payment Mode" value="UPI" />

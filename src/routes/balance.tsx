@@ -51,21 +51,28 @@ function Balance() {
             No transactions yet.
           </div>
         ) : (
-          <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
-            {txns.map((t) => (
-              <li key={t.id}>
-                <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 px-4 py-3 active:bg-muted/40">
-                <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
-                  {t.beneficiaryName.charAt(0).toUpperCase()}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{t.beneficiaryName}</div>
-                  <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString("en-IN")}</div>
-                </div>
-                <div className="font-semibold">{t.type === "sent" ? "-" : "+"}{formatINR(t.amount)}</div>
-                </Link>
-              </li>
-            ))}
+          <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden">
+            {txns.map((t) => {
+              const dt = new Date(t.createdAt);
+              const date = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
+              const time = dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+              return (
+                <li key={t.id}>
+                  <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 px-4 py-3 active:bg-muted/40">
+                    <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold shrink-0">
+                      {t.beneficiaryName.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="flex-1 min-w-0 pr-2">
+                      <div className="font-medium truncate text-sm leading-tight">{t.beneficiaryName}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5">{date} · {time}</div>
+                    </div>
+                    <div className="text-sm font-semibold shrink-0 tabular-nums text-right">
+                      {t.type === "sent" ? "-" : "+"}{formatINR(t.amount)}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

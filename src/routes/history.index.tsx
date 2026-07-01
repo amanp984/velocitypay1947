@@ -66,29 +66,28 @@ function History() {
         {filtered.length === 0 ? (
           <div className="mt-8 text-center text-sm text-muted-foreground">No transactions yet.</div>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden">
             {filtered.map((t) => {
               const bank = getBankByName(t.bankName);
               const dt = new Date(t.createdAt);
-              const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-              const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+              const time = dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+              const date = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
               const statusColor =
                 t.status === "success" ? "text-success" : t.status === "failed" ? "text-destructive" : "text-muted-foreground";
               return (
                 <li key={t.id}>
-                  <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 py-3">
+                  <Link to="/history/$txnId" params={{ txnId: t.id }} className="flex items-center gap-3 px-4 py-3 active:bg-muted/40">
                     <BankLogo bank={bank} size="md" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate text-sm">{t.beneficiaryName}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">
-                        {t.bankName === "Federal Bank" ? "\n" : t.bankName}
-                        {t.accountNumber ? ` • xx${t.accountNumber.slice(-4)}` : ""}
+                    <div className="flex-1 min-w-0 pr-2">
+                      <div className="font-semibold truncate text-sm leading-tight">{t.beneficiaryName}</div>
+                      <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {date} · {time}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {date}, {time} · <span className={`capitalize ${statusColor}`}>{t.status}</span>
+                      <div className={`text-[11px] mt-0.5 capitalize ${statusColor}`}>
+                        {t.status}
                       </div>
                     </div>
-                    <div className={`text-sm font-semibold shrink-0 ${t.type === "sent" ? "text-foreground" : "text-success"}`}>
+                    <div className={`text-sm font-semibold shrink-0 tabular-nums text-right ${t.type === "sent" ? "text-foreground" : "text-success"}`}>
                       {t.type === "sent" ? "−" : "+"}
                       {formatINR(t.amount)}
                     </div>

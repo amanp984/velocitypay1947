@@ -159,9 +159,9 @@ function BankAccountForm({
       } else {
         nav({ to: "/pay-anyone" });
       }
-    } catch (e) {
-      console.error(e);
-      toast.error("Could not save beneficiary");
+    } catch (e: any) {
+      console.error("[beneficiaries.add]", e);
+      toast.error(`Could not save beneficiary: ${e?.message || e?.details || e?.hint || String(e)}`);
     } finally {
       setSaving(false);
     }
@@ -278,9 +278,9 @@ function UpiForm({
       } else {
         nav({ to: "/pay-anyone" });
       }
-    } catch (e) {
-      console.error(e);
-      toast.error("Could not save beneficiary");
+    } catch (e: any) {
+      console.error("[beneficiaries.add]", e);
+      toast.error(`Could not save beneficiary: ${e?.message || e?.details || e?.hint || String(e)}`);
     } finally {
       setSaving(false);
     }

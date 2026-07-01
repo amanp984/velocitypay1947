@@ -2,11 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Delete, ChevronDown, AlertCircle, Check } from "lucide-react";
 import {
-  addTransaction,
   clearDraft,
   formatINR,
   getDraft,
   getPrimaryAccount,
+  isValidUuid,
+  processPayment,
   type PaymentDraft,
 } from "@/lib/upi-store";
 import { TransferAnimation } from "@/components/upi/TransferAnimation";
@@ -39,25 +40,33 @@ function PinScreen() {
 
   const submit = () => {
     if (pin.length !== 4 || submitted || !draft) return;
+    // Validate sender account UUID before hitting the RPC. Never send "loading"
+    // or an empty/missing UUID to the database.
+    let senderId = draft.fromAccountId;
+    if (!isValidUuid(senderId)) {
+      const primary = getPrimaryAccount();
+      senderId = primary.id;
+    }
+    if (!isValidUuid(senderId)) {
+      alert("Your account is still loading. Please wait a moment and try again.");
+      return;
+    }
     setSubmitted(true);
     setPhase("loading");
     let cancelled = false;
     const startedAt = Date.now();
     (async () => {
       try {
-        const txn = await addTransaction({
-          amount: draft.amount!,
-          type: "sent",
-          status: "success",
-          beneficiaryName: draft.recipientName,
-          accountNumber: draft.accountNumber,
-          upiId: draft.upiId,
-          bankId: draft.bankId,
-          bankName: draft.bankName,
+        const txn = await processPayment({
+          senderAccountId: senderId,
           beneficiaryId: draft.beneficiaryId,
-          fromBankId: draft.fromBankId,
-          fromBankName: draft.fromBankName,
-          fromAccountMasked: draft.fromAccountMasked,
+          receiverName: draft.recipientName,
+          receiverBankId: draft.bankId,
+          receiverBank: draft.bankName,
+          receiverAccount: draft.accountNumber,
+          receiverUpiId: draft.upiId,
+          amount: draft.amount!,
+          note: draft.note,
         });
         // Keep the transfer animation visible ~3.4s, then success ~1.1s
         const elapsed = Date.now() - startedAt;
