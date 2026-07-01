@@ -119,9 +119,16 @@ function PayAnyone() {
                   }}
                   className="flex-1 flex items-center gap-3 min-w-0 text-left"
                 >
-                  <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold">
-                    {b.name.charAt(0).toUpperCase()}
-                  </span>
+                  {(() => {
+                    const isUpi = b.bankId === "upi";
+                    const bank = getBank(b.bankId);
+                    if (!isUpi && bank?.logoUrl) return <BankLogo bank={bank} size="md" />;
+                    return (
+                      <span className="h-10 w-10 rounded-full bg-success/15 text-success grid place-items-center font-semibold text-sm">
+                        {isUpi ? <AtSign className="h-5 w-5" /> : getInitials(b.name)}
+                      </span>
+                    );
+                  })()}
                   <span className="flex-1 min-w-0">
                     <div className="font-medium truncate">
                       {b.name}
