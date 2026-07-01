@@ -8,6 +8,7 @@ import {
   saveBeneficiary,
 } from "@/lib/upi-store";
 import { shareReceipt } from "@/lib/receipt-image";
+import { useAppSettings } from "@/lib/app-settings";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
