@@ -68,6 +68,7 @@ export type Database = {
         Row: {
           accent: string
           created_at: string
+          extras: Json
           id: string
           receipt_bank_name: string
           receipt_footer: string
@@ -80,6 +81,7 @@ export type Database = {
         Insert: {
           accent?: string
           created_at?: string
+          extras?: Json
           id?: string
           receipt_bank_name?: string
           receipt_footer?: string
@@ -92,6 +94,7 @@ export type Database = {
         Update: {
           accent?: string
           created_at?: string
+          extras?: Json
           id?: string
           receipt_bank_name?: string
           receipt_footer?: string
