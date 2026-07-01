@@ -471,7 +471,7 @@ export function getPrimaryAccount(): MyAccount {
 }
 
 const FALLBACK_ACCOUNT: MyAccount = {
-  id: "loading",
+  id: "",
   bankId: "federal-bank",
   bankName: "Federal Bank",
   accountNumber: "100023459460",
@@ -481,6 +481,25 @@ const FALLBACK_ACCOUNT: MyAccount = {
   isPrimary: true,
   createdAt: Date.now(),
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isValidUuid(v: unknown): v is string {
+  return typeof v === "string" && UUID_RE.test(v);
+}
+export function isAccountReady(): boolean {
+  const p = _acc.find((a) => a.isPrimary) ?? _acc[0];
+  return !!p && isValidUuid(p.id);
+}
+export function formatDateDMY(d: Date | number): string {
+  const dt = typeof d === "number" ? new Date(d) : d;
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${dt.getFullYear()}`;
+}
+export function formatTimeHM(d: Date | number): string {
+  const dt = typeof d === "number" ? new Date(d) : d;
+  return dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
 
 export async function setPrimaryAccount(id: string) {
   const owner = await ensureAuth();
