@@ -675,7 +675,13 @@ export const SELF_ACCOUNT = {
 export async function addTransaction(
   input: Omit<Transaction, "id" | "utr" | "txnId" | "createdAt"> & { beneficiaryId?: string },
 ): Promise<Transaction> {
-  const sender = getPrimaryAccount();
+  await hydrate();
+  const sender = _acc.find((a) => a.isPrimary) ?? _acc[0];
+  if (!sender || !isValidUuid(sender.id)) {
+    throw new Error(
+      "Your account is still loading. Please wait a moment and try again.",
+    );
+  }
   return processPayment({
     senderAccountId: sender.id,
     beneficiaryId: input.beneficiaryId,
