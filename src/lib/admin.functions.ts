@@ -44,17 +44,19 @@ export const adminUpdateSettings = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await assertAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const patch: Record<string, unknown> = { id: "global", updated_at: new Date().toISOString() };
     for (const k of SETTINGS_FIELDS) {
       if (Object.prototype.hasOwnProperty.call(data, k)) patch[k] = data[k];
     }
     const { data: row, error } = await supabaseAdmin
       .from("app_settings")
-      .update(patch as never)
-      .eq("id", "global")
+      .upsert(patch as never, { onConflict: "id" })
       .select()
-      .single();
-    if (error) throw error;
+      .maybeSingle();
+    if (error) {
+      console.error("[adminUpdateSettings]", error, patch);
+      throw error;
+    }
     return row;
   });
 
@@ -67,21 +69,26 @@ export const adminPatchExtras = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await assertAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error: readErr } = await supabaseAdmin
+    // Ensure exactly one settings row exists.
+    const { data: row } = await supabaseAdmin
       .from("app_settings")
       .select("extras")
       .eq("id", "global")
-      .single();
-    if (readErr) throw readErr;
+      .maybeSingle();
     const current = ((row as { extras: Record<string, unknown> } | null)?.extras ?? {}) as Record<string, unknown>;
     const merged = deepMerge(current, data);
     const { data: updated, error } = await supabaseAdmin
       .from("app_settings")
-      .update({ extras: merged, updated_at: new Date().toISOString() } as never)
-      .eq("id", "global")
+      .upsert(
+        { id: "global", extras: merged, updated_at: new Date().toISOString() } as never,
+        { onConflict: "id" },
+      )
       .select()
-      .single();
-    if (error) throw error;
+      .maybeSingle();
+    if (error) {
+      console.error("[adminPatchExtras]", error, data);
+      throw error;
+    }
     return updated;
   });
 
