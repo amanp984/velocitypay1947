@@ -47,11 +47,13 @@ function AmountScreen() {
   };
 
   const amountNum = parseFloat(amt || "0");
-  const canPay = amountNum > 0;
+  const accountReady = isValidUuid(primary.id);
+  const canPay = amountNum > 0 && accountReady;
 
   const proceed = () => {
     if (!canPay) return;
-    setDraft({ ...draft, amount: amountNum });
+    // Always use the freshly hydrated primary account id, never a stale draft.
+    setDraft({ ...draft, amount: amountNum, fromAccountId: primary.id });
     nav({ to: "/pay/pin" });
   };
 
