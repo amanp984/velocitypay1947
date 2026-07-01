@@ -2,6 +2,7 @@ import type { Transaction } from "@/lib/upi-store";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { getBankByName, getBank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
+import { getSettings } from "@/lib/app-settings";
 
 
 /**
@@ -41,10 +42,11 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.stroke();
 
   // Payment Successful
+  const s = getSettings();
   ctx.fillStyle = "#1f6e57";
   ctx.font = "700 28px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Payment Successful", W / 2, cardY + 150);
+  ctx.fillText(s.successMessage || "Payment Successful", W / 2, cardY + 150);
 
   // Receiver name
   ctx.fillStyle = "#0f172a";
@@ -136,7 +138,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillStyle = "#64748b";
   ctx.font = "500 14px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`Powered by UPI  •  ${fromBank?.name ?? txn.fromBankName ?? "Bank"}`, W / 2, cardY + cardH - 28);
+  ctx.fillText(`${s.receiptPoweredBy}  •  ${s.receiptBankName || fromBank?.name || txn.fromBankName || "Bank"}`, W / 2, cardY + cardH - 28);
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 0.95);

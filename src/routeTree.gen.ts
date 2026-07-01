@@ -23,11 +23,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToBankIndexRouteImport } from './routes/to-bank.index'
 import { Route as HistoryIndexRouteImport } from './routes/history.index'
 import { Route as BeneficiariesIndexRouteImport } from './routes/beneficiaries.index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ToBankBankIdRouteImport } from './routes/to-bank.$bankId'
 import { Route as PayPinRouteImport } from './routes/pay.pin'
 import { Route as PayAmountRouteImport } from './routes/pay.amount'
 import { Route as HistoryTxnIdRouteImport } from './routes/history.$txnId'
 import { Route as BeneficiariesAddRouteImport } from './routes/beneficiaries.add'
+import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as PaySuccessTxnIdRouteImport } from './routes/pay.success.$txnId'
 
 const TravelRoute = TravelRouteImport.update({
@@ -100,6 +102,11 @@ const BeneficiariesIndexRoute = BeneficiariesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BeneficiariesRoute,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToBankBankIdRoute = ToBankBankIdRouteImport.update({
   id: '/$bankId',
   path: '/$bankId',
@@ -125,6 +132,11 @@ const BeneficiariesAddRoute = BeneficiariesAddRouteImport.update({
   path: '/add',
   getParentRoute: () => BeneficiariesRoute,
 } as any)
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/admin/dashboard',
+  path: '/admin/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaySuccessTxnIdRoute = PaySuccessTxnIdRouteImport.update({
   id: '/pay/success/$txnId',
   path: '/pay/success/$txnId',
@@ -143,11 +155,13 @@ export interface FileRoutesByFullPath {
   '/self-transfer': typeof SelfTransferRoute
   '/to-bank': typeof ToBankRouteWithChildren
   '/travel': typeof TravelRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/beneficiaries/': typeof BeneficiariesIndexRoute
   '/history/': typeof HistoryIndexRoute
   '/to-bank/': typeof ToBankIndexRoute
@@ -162,11 +176,13 @@ export interface FileRoutesByTo {
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
   '/travel': typeof TravelRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
+  '/admin': typeof AdminIndexRoute
   '/beneficiaries': typeof BeneficiariesIndexRoute
   '/history': typeof HistoryIndexRoute
   '/to-bank': typeof ToBankIndexRoute
@@ -185,11 +201,13 @@ export interface FileRoutesById {
   '/self-transfer': typeof SelfTransferRoute
   '/to-bank': typeof ToBankRouteWithChildren
   '/travel': typeof TravelRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/beneficiaries/': typeof BeneficiariesIndexRoute
   '/history/': typeof HistoryIndexRoute
   '/to-bank/': typeof ToBankIndexRoute
@@ -209,11 +227,13 @@ export interface FileRouteTypes {
     | '/self-transfer'
     | '/to-bank'
     | '/travel'
+    | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
+    | '/admin/'
     | '/beneficiaries/'
     | '/history/'
     | '/to-bank/'
@@ -228,11 +248,13 @@ export interface FileRouteTypes {
     | '/scan'
     | '/self-transfer'
     | '/travel'
+    | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
+    | '/admin'
     | '/beneficiaries'
     | '/history'
     | '/to-bank'
@@ -250,11 +272,13 @@ export interface FileRouteTypes {
     | '/self-transfer'
     | '/to-bank'
     | '/travel'
+    | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
+    | '/admin/'
     | '/beneficiaries/'
     | '/history/'
     | '/to-bank/'
@@ -273,8 +297,10 @@ export interface RootRouteChildren {
   SelfTransferRoute: typeof SelfTransferRoute
   ToBankRoute: typeof ToBankRouteWithChildren
   TravelRoute: typeof TravelRoute
+  AdminDashboardRoute: typeof AdminDashboardRoute
   PayAmountRoute: typeof PayAmountRoute
   PayPinRoute: typeof PayPinRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   PaySuccessTxnIdRoute: typeof PaySuccessTxnIdRoute
 }
 
@@ -378,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BeneficiariesIndexRouteImport
       parentRoute: typeof BeneficiariesRoute
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/to-bank/$bankId': {
       id: '/to-bank/$bankId'
       path: '/$bankId'
@@ -412,6 +445,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/beneficiaries/add'
       preLoaderRoute: typeof BeneficiariesAddRouteImport
       parentRoute: typeof BeneficiariesRoute
+    }
+    '/admin/dashboard': {
+      id: '/admin/dashboard'
+      path: '/admin/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/pay/success/$txnId': {
       id: '/pay/success/$txnId'
@@ -475,8 +515,10 @@ const rootRouteChildren: RootRouteChildren = {
   SelfTransferRoute: SelfTransferRoute,
   ToBankRoute: ToBankRouteWithChildren,
   TravelRoute: TravelRoute,
+  AdminDashboardRoute: AdminDashboardRoute,
   PayAmountRoute: PayAmountRoute,
   PayPinRoute: PayPinRoute,
+  AdminIndexRoute: AdminIndexRoute,
   PaySuccessTxnIdRoute: PaySuccessTxnIdRoute,
 }
 export const routeTree = rootRouteImport

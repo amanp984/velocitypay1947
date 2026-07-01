@@ -53,6 +53,8 @@ export type MyAccount = {
   holderName: string;
   balance: number;
   isPrimary?: boolean;
+  accountType?: string;
+  isActive?: boolean;
   createdAt: number;
 };
 
@@ -140,6 +142,8 @@ type DBAcc = {
   ifsc: string | null;
   available_balance: number | string;
   is_primary: boolean;
+  account_type?: string | null;
+  is_active?: boolean | null;
   created_at: string;
 };
 type DBTxn = {
@@ -188,6 +192,8 @@ function mapAcc(r: DBAcc): MyAccount {
     holderName: r.holder_name,
     balance: Number(r.available_balance),
     isPrimary: r.is_primary,
+    accountType: r.account_type ?? "Savings",
+    isActive: r.is_active ?? true,
     createdAt: new Date(r.created_at).getTime(),
   };
 }
@@ -653,4 +659,207 @@ export async function addTransaction(
     amount: input.amount,
     note: input.note,
   });
+}
+
+/* ================= Banks store (admin + realtime) ================= */
+export type BankRow = {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  category: string;
+  logoUrl: string | null;
+  isActive: boolean;
+};
+type DBBank = {
+  id: string;
+  bank_name: string;
+  short: string;
+  color: string;
+  category: string;
+  logo_url: string | null;
+  is_active: boolean;
+};
+function mapBank(r: DBBank): BankRow {
+  return {
+    id: r.id,
+    name: r.bank_name,
+    short: r.short,
+    color: r.color,
+    category: r.category,
+    logoUrl: r.logo_url,
+    isActive: r.is_active,
+  };
+}
+
+let _banks: BankRow[] = [];
+const bankListeners = new Set<() => void>();
+const emitBanks = () => bankListeners.forEach((l) => l());
+const subscribeBanks = (l: () => void) => {
+  bankListeners.add(l);
+  return () => {
+    bankListeners.delete(l);
+  };
+};
+
+export function listBanks(): BankRow[] {
+  return _banks;
+}
+const EMPTY_BANKS: BankRow[] = [];
+export function useBanks() {
+  return useSyncExternalStore(subscribeBanks, listBanks, () => EMPTY_BANKS);
+}
+
+let _banksHydrated = false;
+export async function hydrateBanks() {
+  if (!isBrowser || _banksHydrated) return;
+  _banksHydrated = true;
+  const { data } = await supabase
+    .from("banks")
+    .select("id, bank_name, short, color, category, logo_url, is_active")
+    .order("bank_name", { ascending: true });
+  if (data) {
+    _banks = (data as DBBank[]).map(mapBank);
+    for (const b of _banks) applyBankLogo(b.id, b.logoUrl);
+    emitBanks();
+    emit();
+  }
+}
+if (isBrowser) void hydrateBanks();
+
+/* ================= Realtime wiring ================= */
+async function refetchOwnerData(owner: string) {
+  const [benfs, accs, txns] = await Promise.all([
+    supabase.from("beneficiaries").select("*").eq("owner_id", owner).order("created_at", { ascending: false }),
+    supabase.from("accounts").select("*").eq("owner_id", owner).order("created_at", { ascending: true }),
+    supabase.from("transactions").select("*").eq("owner_id", owner).order("created_at", { ascending: false }).limit(200),
+  ]);
+  if (benfs.data) {
+    _benf = (benfs.data as DBBenf[]).map(mapBenf);
+    saveCache(BENF_KEY, _benf);
+  }
+  if (accs.data) {
+    _acc = (accs.data as DBAcc[]).map(mapAcc).sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
+    saveCache(ACC_KEY, _acc);
+  }
+  if (txns.data) {
+    _txn = (txns.data as DBTxn[]).map(mapTxn);
+    saveCache(TXN_KEY, _txn);
+  }
+  emit();
+}
+
+let _realtimeStarted = false;
+export async function startRealtime() {
+  if (!isBrowser || _realtimeStarted) return;
+  _realtimeStarted = true;
+  const owner = await ensureAuth();
+
+  supabase
+    .channel("owner_data_rt")
+    .on("postgres_changes", { event: "*", schema: "public", table: "accounts", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
+    .on("postgres_changes", { event: "*", schema: "public", table: "beneficiaries", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
+    .on("postgres_changes", { event: "*", schema: "public", table: "transactions", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
+    .subscribe();
+
+  supabase
+    .channel("banks_rt")
+    .on("postgres_changes", { event: "*", schema: "public", table: "banks" }, (payload) => {
+      const row = payload.new as DBBank | null;
+      if (!row || !row.id) return;
+      const mapped = mapBank(row);
+      applyBankLogo(mapped.id, mapped.logoUrl);
+      const idx = _banks.findIndex((b) => b.id === mapped.id);
+      if (idx >= 0) _banks[idx] = mapped;
+      else _banks = [..._banks, mapped];
+      _banks = [..._banks];
+      emitBanks();
+      emit();
+    })
+    .subscribe();
+}
+if (isBrowser) void startRealtime();
+
+/* ================= Admin edit helpers ================= */
+export async function updateAccountFull(
+  id: string,
+  patch: Partial<Pick<MyAccount, "bankId" | "holderName" | "accountNumber" | "ifsc" | "balance" | "accountType" | "isActive" | "isPrimary">>,
+) {
+  const owner = await ensureAuth();
+  if (patch.isPrimary) {
+    await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
+  }
+  const dbPatch: Record<string, unknown> = {};
+  if (patch.bankId !== undefined) dbPatch.bank_id = patch.bankId;
+  if (patch.holderName !== undefined) dbPatch.holder_name = patch.holderName;
+  if (patch.accountNumber !== undefined) dbPatch.account_number = patch.accountNumber;
+  if (patch.ifsc !== undefined) dbPatch.ifsc = patch.ifsc ?? null;
+  if (patch.balance !== undefined) dbPatch.available_balance = patch.balance;
+  if (patch.accountType !== undefined) dbPatch.account_type = patch.accountType;
+  if (patch.isActive !== undefined) dbPatch.is_active = patch.isActive;
+  if (patch.isPrimary !== undefined) dbPatch.is_primary = patch.isPrimary;
+  await supabase.from("accounts").update(dbPatch as never).eq("id", id);
+  await refetchOwnerData(owner);
+}
+
+export async function adjustBalance(id: string, delta: number) {
+  const acc = _acc.find((a) => a.id === id);
+  if (!acc) return;
+  const next = Math.max(0, acc.balance + delta);
+  await updateAccountBalance(id, next);
+}
+export async function setBalance(id: string, balance: number) {
+  await updateAccountBalance(id, Math.max(0, balance));
+}
+
+export async function updateTransaction(
+  id: string,
+  patch: Partial<{
+    amount: number;
+    type: "sent" | "received";
+    status: string;
+    utr: string;
+    createdAt: number;
+    fromBankName: string;
+    bankName: string;
+    fromAccountMasked: string;
+    accountNumber: string;
+    beneficiaryName: string;
+    note: string;
+  }>,
+) {
+  const owner = await ensureAuth();
+  const dbPatch: Record<string, unknown> = {};
+  if (patch.amount !== undefined) dbPatch.amount = patch.amount;
+  if (patch.type !== undefined) dbPatch.type = patch.type;
+  if (patch.status !== undefined) dbPatch.status = patch.status;
+  if (patch.utr !== undefined) dbPatch.utr = patch.utr;
+  if (patch.createdAt !== undefined) dbPatch.created_at = new Date(patch.createdAt).toISOString();
+  if (patch.fromBankName !== undefined) dbPatch.sender_bank_name = patch.fromBankName;
+  if (patch.bankName !== undefined) dbPatch.receiver_bank = patch.bankName;
+  if (patch.fromAccountMasked !== undefined) dbPatch.sender_account_masked = patch.fromAccountMasked;
+  if (patch.accountNumber !== undefined) dbPatch.receiver_account = patch.accountNumber;
+  if (patch.beneficiaryName !== undefined) dbPatch.receiver_name = patch.beneficiaryName;
+  if (patch.note !== undefined) dbPatch.note = patch.note;
+  await supabase.from("transactions").update(dbPatch as never).eq("id", id);
+  await refetchOwnerData(owner);
+}
+
+export async function deleteTransaction(id: string) {
+  await supabase.from("transactions").delete().eq("id", id);
+  _txn = _txn.filter((t) => t.id !== id);
+  saveCache(TXN_KEY, _txn);
+  emit();
+}
+
+/** Generate a unique 12-digit UTR (checked against known + DB transactions). */
+export async function generateUniqueUtr(): Promise<string> {
+  const gen = () => String(Math.floor(100000000000 + Math.random() * 900000000000));
+  for (let i = 0; i < 12; i++) {
+    const utr = gen();
+    if (_txn.some((t) => t.utr === utr)) continue;
+    const { data } = await supabase.from("transactions").select("id").eq("utr", utr).limit(1);
+    if (!data || data.length === 0) return utr;
+  }
+  return gen();
 }

@@ -8,6 +8,7 @@ import {
   saveBeneficiary,
 } from "@/lib/upi-store";
 import { shareReceipt } from "@/lib/receipt-image";
+import { useAppSettings } from "@/lib/app-settings";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ function Success() {
   const { txnId } = useParams({ from: "/pay/success/$txnId" });
   const nav = useNavigate();
   const txn = typeof window !== "undefined" ? getTransaction(txnId) : undefined;
+  const settings = useAppSettings();
   const [showSave, setShowSave] = useState(false);
 
   useEffect(() => {
@@ -88,6 +90,8 @@ function Success() {
             <Check className="h-10 w-10" style={{ color: "#1f6e57" }} strokeWidth={3} />
           </div>
         </div>
+
+        <h1 className="mt-4 text-center text-xl font-bold">{settings.successMessage}</h1>
 
         <div className="mt-5 text-center text-sm flex items-center justify-center gap-2">
           <span className="font-semibold">Paid in a flash</span>
