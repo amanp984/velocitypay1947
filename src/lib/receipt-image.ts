@@ -138,7 +138,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillStyle = "#64748b";
   ctx.font = "500 14px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`Powered by UPI  •  ${fromBank?.name ?? txn.fromBankName ?? "Bank"}`, W / 2, cardY + cardH - 28);
+  ctx.fillText(`${s.receiptPoweredBy}  •  ${s.receiptBankName || fromBank?.name || txn.fromBankName || "Bank"}`, W / 2, cardY + cardH - 28);
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 0.95);
