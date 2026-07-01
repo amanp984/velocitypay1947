@@ -1,0 +1,58 @@
+import { createServerFn } from "@tanstack/react-start";
+
+async function assertAdmin() {
+  const { isAdmin } = await import("./admin-session.server");
+  if (!(await isAdmin())) throw new Error("Unauthorized");
+}
+
+const BANK_FIELDS = ["logo_url", "bank_name", "short", "color", "category", "is_active"];
+
+/** Admin-only update of a bank row (logo, name, active state, etc.). */
+export const adminUpdateBank = createServerFn({ method: "POST" })
+  .inputValidator((data: { id: string; patch: Record<string, unknown> }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = {};
+    for (const k of BANK_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(data.patch, k)) patch[k] = data.patch[k];
+    }
+    const { data: row, error } = await supabaseAdmin
+      .from("banks")
+      .update(patch)
+      .eq("id", data.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return row;
+  });
+
+const SETTINGS_FIELDS = [
+  "theme_mode",
+  "accent",
+  "receipt_powered_by",
+  "receipt_footer",
+  "receipt_bank_name",
+  "receipt_theme",
+  "success_message",
+];
+
+/** Admin-only update of the global app settings (theme + receipt). */
+export const adminUpdateSettings = createServerFn({ method: "POST" })
+  .inputValidator((data: Record<string, unknown>) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    for (const k of SETTINGS_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(data, k)) patch[k] = data[k];
+    }
+    const { data: row, error } = await supabaseAdmin
+      .from("app_settings")
+      .update(patch)
+      .eq("id", "global")
+      .select()
+      .single();
+    if (error) throw error;
+    return row;
+  });
