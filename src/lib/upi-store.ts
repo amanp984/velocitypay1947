@@ -432,6 +432,15 @@ export async function processPayment(args: {
   note?: string;
 }): Promise<Transaction> {
   const owner = await ensureAuth();
+  if (!isValidUuid(args.senderAccountId)) {
+    throw new Error(
+      "Your account is still loading. Please wait a moment and try again.",
+    );
+  }
+  if (args.beneficiaryId && !isValidUuid(args.beneficiaryId)) {
+    // Beneficiary id is optional; drop invalid values instead of failing.
+    args.beneficiaryId = null;
+  }
   const { data, error } = await supabase.rpc("process_payment", {
     p_owner_id: owner,
     p_sender_account_id: args.senderAccountId,
@@ -445,7 +454,7 @@ export async function processPayment(args: {
     p_note: (args.note ?? null) as unknown as string,
   });
   if (error || !data) {
-    console.error("[processPayment]", error);
+    console.error("[processPayment]", error, args);
     throw error ?? new Error("Payment failed");
   }
   const row = (Array.isArray(data) ? data[0] : data) as DBTxn;
