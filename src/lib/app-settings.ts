@@ -322,7 +322,7 @@ export async function hydrateSettings() {
   if (!isBrowser) return;
   if (_hydrated) return;
   _hydrated = true;
-  const { data } = await supabase.from("app_settings").select("*").eq("id", "global").single();
+  const { data } = await supabase.from("app_settings").select("*").eq("id", "global").maybeSingle();
   if (data) setLocal(mapSettings(data as unknown as DBSettings));
 
   supabase
