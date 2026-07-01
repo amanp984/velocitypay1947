@@ -192,6 +192,8 @@ function mapAcc(r: DBAcc): MyAccount {
     holderName: r.holder_name,
     balance: Number(r.available_balance),
     isPrimary: r.is_primary,
+    accountType: r.account_type ?? "Savings",
+    isActive: r.is_active ?? true,
     createdAt: new Date(r.created_at).getTime(),
   };
 }
