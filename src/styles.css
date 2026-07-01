@@ -158,6 +158,32 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* Safe-area helper for phone bottom bars */
+.pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+
+/* Payment Success – compact spacing on short viewports so Share/Done stay above the fold */
+.success-scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+@media (max-height: 820px) {
+  .success-compact .success-check   { height: 4rem; width: 4rem; }
+  .success-compact .success-check svg { height: 2rem; width: 2rem; }
+  .success-compact .success-title   { margin-top: 0.75rem; font-size: 1.05rem; }
+  .success-compact .success-meta    { margin-top: 0.5rem; }
+  .success-compact .success-card    { margin-top: 1rem; padding: 1rem 1.25rem; }
+  .success-compact .success-amount  { margin-top: 0.75rem; font-size: 1.75rem; }
+  .success-compact .success-view    { margin-top: 0.75rem; }
+  .success-compact .success-ad      { margin-top: 0.75rem; padding: 0.85rem; }
+  .success-compact .success-foot    { margin-top: 0.75rem; }
+  .success-compact .success-rupay   { height: 42px; }
+}
+@media (max-height: 720px) {
+  .success-compact .success-check   { height: 3.25rem; width: 3.25rem; }
+  .success-compact .success-check svg { height: 1.6rem; width: 1.6rem; }
+  .success-compact .success-title   { font-size: 1rem; margin-top: 0.5rem; }
+  .success-compact .success-card    { margin-top: 0.75rem; padding: 0.85rem 1rem; }
+  .success-compact .success-amount  { font-size: 1.5rem; margin-top: 0.5rem; }
+  .success-compact .success-rupay   { height: 32px; }
+}
+
 /* ---- UPI payment transfer animation ---- */
 @keyframes upi-flow {
   0%   { transform: translateY(-150px); opacity: 0; }
