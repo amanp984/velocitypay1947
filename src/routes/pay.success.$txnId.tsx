@@ -89,6 +89,8 @@ function Success() {
           </div>
         </div>
 
+        <h1 className="mt-4 text-center text-xl font-bold">{settings.successMessage}</h1>
+
         <div className="mt-5 text-center text-sm flex items-center justify-center gap-2">
           <span className="font-semibold">Paid in a flash</span>
           <span className="text-orange-300">⚡</span>
