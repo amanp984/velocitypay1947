@@ -175,6 +175,58 @@ export function AppearanceManager() {
         </div>
       </Card>
 
+      {/* ── Advanced UI Controls ──────────────────────────────── */}
+      <Card>
+        <p className="mb-3 text-sm font-medium">Advanced UI</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Card Radius (empty = preset)">
+            <TextInput
+              defaultValue={settings.cardRadiusOverride}
+              placeholder="e.g. 1.5rem"
+              onBlur={(e) => setExtras({ cardRadiusOverride: e.currentTarget.value }, "cr", "Card radius")}
+            />
+          </Field>
+          <Field label="Button Radius (empty = preset)">
+            <TextInput
+              defaultValue={settings.buttonRadiusOverride}
+              placeholder="e.g. 0.75rem or 999px"
+              onBlur={(e) => setExtras({ buttonRadiusOverride: e.currentTarget.value }, "br", "Button radius")}
+            />
+          </Field>
+
+          <ChoiceRow label="Shadow Strength" value={settings.shadowStrength}
+            options={["none","sm","md","lg","xl"]}
+            onPick={(v) => setExtras({ shadowStrength: v as AppSettings["shadowStrength"] }, "ss", "Shadow")} />
+          <ChoiceRow label="Card Elevation" value={settings.cardElevation}
+            options={["flat","raised","floating"]}
+            onPick={(v) => setExtras({ cardElevation: v as AppSettings["cardElevation"] }, "ce", "Elevation")} />
+          <ChoiceRow label="Icon Style" value={settings.iconStyle}
+            options={["outline","filled","duotone"]}
+            onPick={(v) => setExtras({ iconStyle: v as AppSettings["iconStyle"] }, "is", "Icon style")} />
+          <ChoiceRow label="List Density" value={settings.listDensity}
+            options={["compact","cozy","comfortable"]}
+            onPick={(v) => setExtras({ listDensity: v as AppSettings["listDensity"] }, "ld", "Density")} />
+          <ChoiceRow label="Text Size" value={settings.textScale}
+            options={["small","normal","large"]}
+            onPick={(v) => setExtras({ textScale: v as AppSettings["textScale"] }, "ts", "Text size")} />
+          <ChoiceRow label="Header Style" value={settings.headerStyle}
+            options={["solid","gradient","minimal"]}
+            onPick={(v) => setExtras({ headerStyle: v as AppSettings["headerStyle"] }, "hs", "Header")} />
+          <ChoiceRow label="Bottom Nav" value={settings.bottomNavStyle}
+            options={["labels","icons","hidden"]}
+            onPick={(v) => setExtras({ bottomNavStyle: v as AppSettings["bottomNavStyle"] }, "bn", "Nav")} />
+          <ChoiceRow label="Success Animation" value={settings.successAnimationStyle}
+            options={["check","confetti","pulse","none"]}
+            onPick={(v) => setExtras({ successAnimationStyle: v as AppSettings["successAnimationStyle"] }, "sa", "Animation")} />
+
+          <ToggleRow label="Compact Mode" value={settings.compactMode}
+            onToggle={(v) => setExtras({ compactMode: v }, "cm", "Compact mode")} />
+          <ToggleRow label="Glass Effect" value={settings.glassEffect}
+            onToggle={(v) => setExtras({ glassEffect: v }, "ge", "Glass effect")} />
+        </div>
+      </Card>
+
+
       {/* ── Branding ──────────────────────────────────────────── */}
       <Card className="max-w-xl">
         <p className="mb-3 text-sm font-medium">App Branding</p>
