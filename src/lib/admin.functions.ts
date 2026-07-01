@@ -19,7 +19,7 @@ export const adminUpdateBank = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await supabaseAdmin
       .from("banks")
-      .update(patch)
+      .update(patch as never)
       .eq("id", data.id)
       .select()
       .single();
@@ -49,7 +49,7 @@ export const adminUpdateSettings = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await supabaseAdmin
       .from("app_settings")
-      .update(patch)
+      .update(patch as never)
       .eq("id", "global")
       .select()
       .single();
