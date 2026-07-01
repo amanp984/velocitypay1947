@@ -124,6 +124,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const settings = useAppSettings();
+
+  useEffect(() => {
+    applyTheme(settings);
+  }, [settings]);
 
   return (
     <QueryClientProvider client={queryClient}>
