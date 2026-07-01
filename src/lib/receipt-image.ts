@@ -158,7 +158,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
 
   // ── Promotional banner (random) ───────────────────────────────────────
   const banner = BANNERS[Math.floor(Math.random() * BANNERS.length)];
-  const bannerImg = await loadImage(banner.url);
+  const bannerImg = await loadImage(banner);
   if (bannerImg) {
     const bx = cardX + 40;
     const bw = cardW - 80;
