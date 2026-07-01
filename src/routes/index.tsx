@@ -50,14 +50,21 @@ function Home() {
               <span className="block text-sm font-semibold truncate">Rahul</span>
             </span>
           </Link>
-          <h1 className="justify-self-center shrink-0 font-display text-[15px] font-extrabold tracking-tight">
-            <span className="text-primary">Freedom</span>
-            <span className="text-bank">Pay</span>
+          <h1 className="justify-self-center shrink-0 font-display text-[15px] font-extrabold tracking-tight flex items-center gap-1.5">
+            {s.appLogoUrl && (
+              <img src={s.appLogoUrl} alt="" className="h-5 w-5 rounded object-contain" />
+            )}
+            <span>
+              <span className="text-primary">{brandFirst}</span>
+              <span className="text-bank">{brandRest}</span>
+            </span>
           </h1>
           <div className="relative z-10 flex items-center justify-end gap-0.5">
-            <button aria-label="Search" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
-              <Search className="h-5 w-5" />
-            </button>
+            {home.showSearch && (
+              <button aria-label="Search" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+                <Search className="h-5 w-5" />
+              </button>
+            )}
             <button aria-label="Notifications" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
               <Bell className="h-5 w-5" />
             </button>
@@ -65,65 +72,75 @@ function Home() {
         </header>
 
         {/* UPI Money Transfer */}
-        <section className="px-5">
-          <h2 className="text-[22px] font-bold tracking-tight mb-4">UPI Money Transfer</h2>
-          <div className="grid grid-cols-4 gap-3">
-            <ActionTile to="/scan" label="Scan any QR" icon={<QrCode className="h-6 w-6" />} />
-            <ActionTile to="/pay-anyone" label="Pay Anyone" icon={<UserPlus className="h-6 w-6" />} />
-            <ActionTile to="/to-bank" label="To Bank & Self A/c" icon={<Landmark className="h-6 w-6" />} />
-            <ActionTile to="/manage-accounts" label="Manage Accounts" icon={<Wallet className="h-6 w-6" />} />
-          </div>
-          <div className="mt-3 grid grid-cols-4 gap-3">
-            <ActionTile to="/balance" label="Balance & History" icon={<Wallet className="h-6 w-6" />} />
-          </div>
-        </section>
+        {home.showQuickActions && (
+          <section className="px-5">
+            <h2 className="text-[22px] font-bold tracking-tight mb-4">UPI Money Transfer</h2>
+            <div className="grid grid-cols-4 gap-3">
+              <ActionTile to="/scan" label="Scan any QR" icon={<QrCode className="h-6 w-6" />} />
+              <ActionTile to="/pay-anyone" label="Pay Anyone" icon={<UserPlus className="h-6 w-6" />} />
+              <ActionTile to="/to-bank" label="To Bank & Self A/c" icon={<Landmark className="h-6 w-6" />} />
+              <ActionTile to="/manage-accounts" label="Manage Accounts" icon={<Wallet className="h-6 w-6" />} />
+            </div>
+            {home.showBalance && (
+              <div className="mt-3 grid grid-cols-4 gap-3">
+                <ActionTile to="/balance" label="Balance & History" icon={<Wallet className="h-6 w-6" />} />
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Recharge & Bills */}
-        <SectionCard title="Recharge & Bills" actionLabel="View More" actionTo="/recharge">
-          <div className="grid grid-cols-4 gap-3">
-            <FlatTile to="/recharge" label="Mobile Recharge" icon={<Smartphone className="h-6 w-6 text-bank" />} />
-            <FlatTile to="/recharge" label="Credit Card Bill" icon={<CreditCard className="h-6 w-6 text-bank" />} />
-            <FlatTile to="/recharge" label="Electricity Bill" icon={<Lightbulb className="h-6 w-6 text-bank" />} />
-            <FlatTile to="/recharge" label="Loan EMI Payment" icon={<Calendar className="h-6 w-6 text-bank" />} />
-          </div>
-          <div className="mt-4 mx-auto h-1 w-10 rounded-full bg-muted" />
-        </SectionCard>
+        {home.showRechargeBills && (
+          <SectionCard title="Recharge & Bills" actionLabel="View More" actionTo="/recharge">
+            <div className="grid grid-cols-4 gap-3">
+              <FlatTile to="/recharge" label="Mobile Recharge" icon={<Smartphone className="h-6 w-6 text-bank" />} />
+              <FlatTile to="/recharge" label="Credit Card Bill" icon={<CreditCard className="h-6 w-6 text-bank" />} />
+              <FlatTile to="/recharge" label="Electricity Bill" icon={<Lightbulb className="h-6 w-6 text-bank" />} />
+              <FlatTile to="/recharge" label="Loan EMI Payment" icon={<Calendar className="h-6 w-6 text-bank" />} />
+            </div>
+            <div className="mt-4 mx-auto h-1 w-10 rounded-full bg-muted" />
+          </SectionCard>
+        )}
 
         {/* Travel & Tickets */}
-        <SectionCard title="Travel & Tickets">
-          <div className="grid grid-cols-4 gap-3">
-            <FlatTile to="/travel" label="Flight" icon={<Plane className="h-6 w-6 text-bank" />} />
-            <FlatTile to="/travel" label="Train" icon={<Train className="h-6 w-6 text-bank" />} />
-            <FlatTile to="/travel" label="Bus" icon={<Bus className="h-6 w-6 text-bank" />} />
-            <FlatTile to="/travel" label="Hotels" icon={<Hotel className="h-6 w-6 text-bank" />} />
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Link
-              to="/travel"
-              className="rounded-2xl border border-border bg-background px-3 py-3 text-sm font-medium flex items-center gap-2"
-            >
-              <span className="h-2 w-2 rounded-full bg-bank" /> Mumbai Metro
-            </Link>
-            <Link
-              to="/travel"
-              className="rounded-2xl border border-border bg-background px-3 py-3 text-sm font-medium flex items-center gap-2"
-            >
-              <Plane className="h-4 w-4 text-bank" /> Travel Pass @ ₹1099
-            </Link>
-          </div>
-        </SectionCard>
+        {home.showTravel && (
+          <SectionCard title="Travel & Tickets">
+            <div className="grid grid-cols-4 gap-3">
+              <FlatTile to="/travel" label="Flight" icon={<Plane className="h-6 w-6 text-bank" />} />
+              <FlatTile to="/travel" label="Train" icon={<Train className="h-6 w-6 text-bank" />} />
+              <FlatTile to="/travel" label="Bus" icon={<Bus className="h-6 w-6 text-bank" />} />
+              <FlatTile to="/travel" label="Hotels" icon={<Hotel className="h-6 w-6 text-bank" />} />
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <Link
+                to="/travel"
+                className="rounded-2xl border border-border bg-background px-3 py-3 text-sm font-medium flex items-center gap-2"
+              >
+                <span className="h-2 w-2 rounded-full bg-bank" /> Mumbai Metro
+              </Link>
+              <Link
+                to="/travel"
+                className="rounded-2xl border border-border bg-background px-3 py-3 text-sm font-medium flex items-center gap-2"
+              >
+                <Plane className="h-4 w-4 text-bank" /> Travel Pass @ ₹1099
+              </Link>
+            </div>
+          </SectionCard>
+        )}
 
         {/* Quick chips */}
-        <div className="px-5 mt-5 flex gap-3 overflow-x-auto no-scrollbar pb-2">
-          {["Pocket Money", "Cashback & Offers", "UPI Lite", "Rewards"].map((t) => (
-            <span
-              key={t}
-              className="shrink-0 inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium shadow-card"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
+        {home.showPromo && (
+          <div className="px-5 mt-5 flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            {["Pocket Money", "Cashback & Offers", "UPI Lite", "Rewards"].map((t) => (
+              <span
+                key={t}
+                className="shrink-0 inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium shadow-card"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Floating Scan QR */}
         <Link
