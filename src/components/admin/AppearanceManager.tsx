@@ -63,9 +63,11 @@ function splitForSave(s: AppSettings) {
     bottomNavStyle: s.bottomNavStyle,
     successAnimationStyle: s.successAnimationStyle,
     home: s.home,
+    homeConfig: s.homeConfig,
   };
   return { core, extras };
 }
+
 
 export function AppearanceManager() {
   const saved = useAppSettings();
