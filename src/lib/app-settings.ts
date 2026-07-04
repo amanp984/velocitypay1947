@@ -6,6 +6,8 @@
  */
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { DEFAULT_HOME_CONFIG, normalizeHomeConfig, type HomeConfig } from "./home-config";
+
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
 export type AccentPreset = { label: string; primary: string; surface: string };
