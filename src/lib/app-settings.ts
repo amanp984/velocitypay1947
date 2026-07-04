@@ -212,7 +212,9 @@ const DEFAULTS: AppSettings = {
     showRechargeBills: true,
     showTravel: true,
   },
+  homeConfig: DEFAULT_HOME_CONFIG,
 };
+
 
 const isBrowser = typeof window !== "undefined";
 const CACHE_KEY = "upi.appsettings.v2";
