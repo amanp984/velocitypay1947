@@ -102,8 +102,8 @@ export function AppearanceManager() {
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
-  const setHome = (patch: Partial<AppSettings["home"]>) =>
-    setDraft((d) => ({ ...d, home: { ...d.home, ...patch } }));
+
+
 
   const discard = () => setDraft(saved);
 
