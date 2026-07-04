@@ -6,6 +6,8 @@
  */
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { DEFAULT_HOME_CONFIG, normalizeHomeConfig, type HomeConfig } from "./home-config";
+
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
 export type AccentPreset = { label: string; primary: string; surface: string };
@@ -143,7 +145,9 @@ export type AppSettings = {
 
   // Home
   home: HomeToggles;
+  homeConfig: HomeConfig;
 };
+
 
 const DEFAULTS: AppSettings = {
   themeMode: "light",
@@ -208,7 +212,9 @@ const DEFAULTS: AppSettings = {
     showRechargeBills: true,
     showTravel: true,
   },
+  homeConfig: DEFAULT_HOME_CONFIG,
 };
+
 
 const isBrowser = typeof window !== "undefined";
 const CACHE_KEY = "upi.appsettings.v2";
@@ -269,8 +275,11 @@ function mapSettings(r: DBSettings): AppSettings {
     successMessage: r.success_message,
   };
   const extras = (r.extras ?? {}) as Partial<AppSettings>;
-  return mergeDeep(base, extras);
+  const merged = mergeDeep(base, extras);
+  merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
+  return merged;
 }
+
 
 // ─── Theme application (CSS variables) ────────────────────────────────────
 const loadedFontHrefs = new Set<string>();

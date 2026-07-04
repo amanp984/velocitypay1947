@@ -13,6 +13,8 @@ import {
 } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
+import { HomeScreenManager } from "./HomeScreenManager";
+
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
 function splitForSave(s: AppSettings) {
@@ -63,9 +65,11 @@ function splitForSave(s: AppSettings) {
     bottomNavStyle: s.bottomNavStyle,
     successAnimationStyle: s.successAnimationStyle,
     home: s.home,
+    homeConfig: s.homeConfig,
   };
   return { core, extras };
 }
+
 
 export function AppearanceManager() {
   const saved = useAppSettings();
@@ -98,8 +102,8 @@ export function AppearanceManager() {
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
-  const setHome = (patch: Partial<AppSettings["home"]>) =>
-    setDraft((d) => ({ ...d, home: { ...d.home, ...patch } }));
+
+
 
   const discard = () => setDraft(saved);
 
@@ -302,41 +306,13 @@ export function AppearanceManager() {
         </div>
       </Card>
 
-      {/* ── Home page toggles ─────────────────────────────────── */}
-      <Card>
-        <p className="mb-3 text-sm font-medium">Home Page Sections</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {(
-            [
-              ["showSearch", "Search"],
-              ["showBalance", "Balance Card"],
-              ["showQuickActions", "Quick Actions"],
-              ["showRechargeBills", "Recharge & Bills"],
-              ["showTravel", "Travel & Tickets"],
-              ["showPromo", "Promo Chips"],
-              ["showCashback", "Cashback"],
-              ["showRewards", "Rewards"],
-              ["showRecentTxn", "Recent Transactions"],
-            ] as const
-          ).map(([k, label]) => {
-            const on = draft.home[k];
-            return (
-              <button
-                key={k}
-                onClick={() => setHome({ [k]: !on } as Partial<AppSettings["home"]>)}
-                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-sm ${
-                  on ? "border-primary bg-primary/5" : "border-border text-muted-foreground"
-                }`}
-              >
-                {label}
-                <span className={`inline-block h-4 w-8 rounded-full ${on ? "bg-primary" : "bg-muted"} relative`}>
-                  <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${on ? "left-4" : "left-0.5"}`} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+      {/* ── Home Screen (layout + sections) ───────────────────── */}
+      <SectionTitle title="Home Screen" subtitle="Layout preset, sections, order, labels, icons." />
+      <HomeScreenManager
+        value={draft.homeConfig}
+        onChange={(hc) => setDraft((d) => ({ ...d, homeConfig: hc }))}
+      />
+
 
       {/* ── Animations ────────────────────────────────────────── */}
       <Card className="max-w-xl">
