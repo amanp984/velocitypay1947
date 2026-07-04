@@ -13,6 +13,8 @@ import {
 } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
+import { HomeScreenManager } from "./HomeScreenManager";
+
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
 function splitForSave(s: AppSettings) {
