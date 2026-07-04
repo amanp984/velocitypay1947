@@ -145,7 +145,9 @@ export type AppSettings = {
 
   // Home
   home: HomeToggles;
+  homeConfig: HomeConfig;
 };
+
 
 const DEFAULTS: AppSettings = {
   themeMode: "light",
