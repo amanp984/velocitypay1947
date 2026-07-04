@@ -275,8 +275,11 @@ function mapSettings(r: DBSettings): AppSettings {
     successMessage: r.success_message,
   };
   const extras = (r.extras ?? {}) as Partial<AppSettings>;
-  return mergeDeep(base, extras);
+  const merged = mergeDeep(base, extras);
+  merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
+  return merged;
 }
+
 
 // ─── Theme application (CSS variables) ────────────────────────────────────
 const loadedFontHrefs = new Set<string>();
