@@ -280,6 +280,7 @@ function mapSettings(r: DBSettings): AppSettings {
   const extras = (r.extras ?? {}) as Partial<AppSettings>;
   const merged = mergeDeep(base, extras);
   merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
+  merged.successConfig = normalizeSuccessConfig(merged.successConfig);
   return merged;
 }
 
