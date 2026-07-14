@@ -315,6 +315,14 @@ export function AppearanceManager() {
         onChange={(hc) => setDraft((d) => ({ ...d, homeConfig: hc }))}
       />
 
+      {/* ── Success Screen ────────────────────────────────────── */}
+      <SuccessScreenManager
+        value={draft.successConfig}
+        onChange={(sc) => setDraft((d) => ({ ...d, successConfig: sc }))}
+        settings={draft}
+      />
+
+
 
       {/* ── Animations ────────────────────────────────────────── */}
       <Card className="max-w-xl">
