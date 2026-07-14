@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Trash2, RefreshCw } from "lucide-react";
+import { Loader2, Trash2, RefreshCw, Sparkles, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import {
   useTransactions,
@@ -9,6 +9,7 @@ import {
   formatINR,
   type Transaction,
 } from "@/lib/upi-store";
+import { generateDemoTransactions, clearDemoTransactions } from "@/lib/demo-transactions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 
 function toDateInput(ts: number) {
