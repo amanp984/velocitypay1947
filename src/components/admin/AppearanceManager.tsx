@@ -14,6 +14,7 @@ import {
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 import { HomeScreenManager } from "./HomeScreenManager";
+import { SuccessScreenManager } from "./SuccessScreenManager";
 
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
