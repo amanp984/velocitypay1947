@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Trash2, RefreshCw } from "lucide-react";
+import { Loader2, Trash2, RefreshCw, Sparkles, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import {
   useTransactions,
@@ -9,6 +9,7 @@ import {
   formatINR,
   type Transaction,
 } from "@/lib/upi-store";
+import { generateDemoTransactions, clearDemoTransactions } from "@/lib/demo-transactions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 
 function toDateInput(ts: number) {
@@ -170,9 +171,59 @@ function TxnRow({ txn }: { txn: Transaction }) {
 
 export function TransactionManager() {
   const txns = useTransactions();
+  const [gen, setGen] = useState(false);
+  const [clr, setClr] = useState(false);
+
+  const runGenerate = async () => {
+    setGen(true);
+    try {
+      const n = await generateDemoTransactions();
+      toast.success(`Generated ${n} demo transactions`);
+    } catch (e) {
+      toast.error(`Failed: ${(e as Error).message}`);
+    } finally {
+      setGen(false);
+    }
+  };
+
+  const runClear = async () => {
+    if (!confirm("Remove all demo transactions? Real transactions will be kept.")) return;
+    setClr(true);
+    try {
+      const n = await clearDemoTransactions();
+      toast.success(`Removed ${n} demo transactions`);
+    } catch (e) {
+      toast.error(`Failed: ${(e as Error).message}`);
+    } finally {
+      setClr(false);
+    }
+  };
+
   return (
     <div>
       <SectionTitle title="Transaction Manager" subtitle="Edit records — reflects in History & Receipt" />
+
+      <Card className="mb-3">
+        <p className="mb-1 text-sm font-medium">Demo Data</p>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Append 10–15 realistic transactions for testing. Only demo entries are removed by Clear.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <PrimaryButton onClick={runGenerate} disabled={gen} className="px-4 py-2">
+            {gen ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            Generate Demo Transactions
+          </PrimaryButton>
+          <button
+            onClick={runClear}
+            disabled={clr}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-40"
+          >
+            {clr ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eraser className="h-4 w-4" />}
+            Clear Demo Transactions
+          </button>
+        </div>
+      </Card>
+
       {txns.length === 0 ? (
         <p className="text-sm text-muted-foreground">No transactions yet.</p>
       ) : (
@@ -185,3 +236,4 @@ export function TransactionManager() {
     </div>
   );
 }
+
