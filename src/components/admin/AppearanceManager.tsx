@@ -66,6 +66,7 @@ function splitForSave(s: AppSettings) {
     successAnimationStyle: s.successAnimationStyle,
     home: s.home,
     homeConfig: s.homeConfig,
+    successConfig: s.successConfig,
   };
   return { core, extras };
 }
