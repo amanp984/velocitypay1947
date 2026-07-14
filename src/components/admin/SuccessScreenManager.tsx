@@ -45,7 +45,7 @@ export function SuccessScreenManager({
       status: "success",
       type: "sent",
       note: "",
-      createdAt: new Date().toISOString(),
+      createdAt: Date.now(),
       fromBankId: "federal-bank",
       fromBankName: "Federal Bank",
       fromAccountMasked: "xx4321",
