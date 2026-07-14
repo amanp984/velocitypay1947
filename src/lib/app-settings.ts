@@ -215,6 +215,7 @@ const DEFAULTS: AppSettings = {
     showTravel: true,
   },
   homeConfig: DEFAULT_HOME_CONFIG,
+  successConfig: DEFAULT_SUCCESS_CONFIG,
 };
 
 
