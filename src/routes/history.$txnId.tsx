@@ -119,11 +119,11 @@ function Details() {
           </Link>
         </div>
 
-        {/* IDs */}
-        <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5 grid grid-cols-2 gap-4">
-          <CopyField label="UPI Txn ID" value={txn.txnId} onCopy={() => copy("Transaction ID", txn.txnId)} />
+        {/* UTR */}
+        <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5">
           <CopyField label="UTR" value={txn.utr} onCopy={() => copy("UTR", txn.utr)} />
         </div>
+
 
         <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5 space-y-3">
           <DetailRow label="Receiver Name" value={txn.beneficiaryName} />
