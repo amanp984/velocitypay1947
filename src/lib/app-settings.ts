@@ -218,6 +218,7 @@ const DEFAULTS: AppSettings = {
   },
   homeConfig: DEFAULT_HOME_CONFIG,
   successConfig: DEFAULT_SUCCESS_CONFIG,
+  detailsConfig: DEFAULT_DETAILS_CONFIG,
 };
 
 
