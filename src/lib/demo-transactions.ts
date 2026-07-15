@@ -55,9 +55,14 @@ async function currentOwner(): Promise<string> {
  * Generate 10–15 demo transactions for the current owner.
  * Skips insertion of duplicate UTRs.
  */
-export async function generateDemoTransactions(): Promise<number> {
+/**
+ * Generate demo transactions for the current owner. Each call appends a
+ * fresh batch — never replaces previous rows. Pass `count` to force an
+ * exact number (e.g. 100); omit to get 10–15 random.
+ */
+export async function generateDemoTransactions(count?: number): Promise<number> {
   const owner = await currentOwner();
-  const count = randInt(10, 15);
+  const n = count && count > 0 ? count : randInt(10, 15);
 
   const catalog = listBanks().length > 0
     ? listBanks().map((b) => ({ id: b.id, name: b.name }))
