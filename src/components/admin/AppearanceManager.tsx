@@ -68,6 +68,7 @@ function splitForSave(s: AppSettings) {
     home: s.home,
     homeConfig: s.homeConfig,
     successConfig: s.successConfig,
+    detailsConfig: s.detailsConfig,
   };
   return { core, extras };
 }
