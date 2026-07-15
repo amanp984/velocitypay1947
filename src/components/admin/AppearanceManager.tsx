@@ -324,6 +324,14 @@ export function AppearanceManager() {
         settings={draft}
       />
 
+      {/* ── Transaction Details / Receipt Screen ─────────────── */}
+      <TransactionDetailsManager
+        value={draft.detailsConfig}
+        onChange={(dc) => setDraft((d) => ({ ...d, detailsConfig: dc }))}
+        settings={draft}
+      />
+
+
 
 
       {/* ── Animations ────────────────────────────────────────── */}
