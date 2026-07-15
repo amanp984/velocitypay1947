@@ -82,7 +82,7 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
   const usedUtrs = new Set<string>((existing ?? []).map((r) => r.utr as string));
 
   const rows: Record<string, unknown>[] = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < n; i++) {
     let utr = randomUtr();
     let attempts = 0;
     while (usedUtrs.has(utr) && attempts < 10) { utr = randomUtr(); attempts++; }
