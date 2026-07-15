@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_HOME_CONFIG, normalizeHomeConfig, type HomeConfig } from "./home-config";
 import { DEFAULT_SUCCESS_CONFIG, normalizeSuccessConfig, type SuccessConfig } from "./success-config";
+import { DEFAULT_DETAILS_CONFIG, normalizeDetailsConfig, type DetailsConfig } from "./details-config";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
