@@ -149,6 +149,7 @@ export type AppSettings = {
   home: HomeToggles;
   homeConfig: HomeConfig;
   successConfig: SuccessConfig;
+  detailsConfig: DetailsConfig;
 };
 
 
