@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_HOME_CONFIG, normalizeHomeConfig, type HomeConfig } from "./home-config";
 import { DEFAULT_SUCCESS_CONFIG, normalizeSuccessConfig, type SuccessConfig } from "./success-config";
+import { DEFAULT_DETAILS_CONFIG, normalizeDetailsConfig, type DetailsConfig } from "./details-config";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -148,6 +149,7 @@ export type AppSettings = {
   home: HomeToggles;
   homeConfig: HomeConfig;
   successConfig: SuccessConfig;
+  detailsConfig: DetailsConfig;
 };
 
 
@@ -216,6 +218,7 @@ const DEFAULTS: AppSettings = {
   },
   homeConfig: DEFAULT_HOME_CONFIG,
   successConfig: DEFAULT_SUCCESS_CONFIG,
+  detailsConfig: DEFAULT_DETAILS_CONFIG,
 };
 
 
@@ -281,6 +284,7 @@ function mapSettings(r: DBSettings): AppSettings {
   const merged = mergeDeep(base, extras);
   merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
   merged.successConfig = normalizeSuccessConfig(merged.successConfig);
+  merged.detailsConfig = normalizeDetailsConfig(merged.detailsConfig);
   return merged;
 }
 

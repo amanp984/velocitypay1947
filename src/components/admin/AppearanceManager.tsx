@@ -15,6 +15,7 @@ import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 import { HomeScreenManager } from "./HomeScreenManager";
 import { SuccessScreenManager } from "./SuccessScreenManager";
+import { TransactionDetailsManager } from "./TransactionDetailsManager";
 
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
@@ -68,6 +69,7 @@ function splitForSave(s: AppSettings) {
     home: s.home,
     homeConfig: s.homeConfig,
     successConfig: s.successConfig,
+    detailsConfig: s.detailsConfig,
   };
   return { core, extras };
 }
@@ -321,6 +323,14 @@ export function AppearanceManager() {
         onChange={(sc) => setDraft((d) => ({ ...d, successConfig: sc }))}
         settings={draft}
       />
+
+      {/* ── Transaction Details / Receipt Screen ─────────────── */}
+      <TransactionDetailsManager
+        value={draft.detailsConfig}
+        onChange={(dc) => setDraft((d) => ({ ...d, detailsConfig: dc }))}
+        settings={draft}
+      />
+
 
 
 

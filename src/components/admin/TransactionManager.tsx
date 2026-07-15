@@ -172,17 +172,19 @@ function TxnRow({ txn }: { txn: Transaction }) {
 export function TransactionManager() {
   const txns = useTransactions();
   const [gen, setGen] = useState(false);
+  const [gen100, setGen100] = useState(false);
   const [clr, setClr] = useState(false);
 
-  const runGenerate = async () => {
-    setGen(true);
+  const runGenerate = async (count?: number) => {
+    const setter = count === 100 ? setGen100 : setGen;
+    setter(true);
     try {
-      const n = await generateDemoTransactions();
+      const n = await generateDemoTransactions(count);
       toast.success(`Generated ${n} demo transactions`);
     } catch (e) {
       toast.error(`Failed: ${(e as Error).message}`);
     } finally {
-      setGen(false);
+      setter(false);
     }
   };
 
@@ -206,12 +208,17 @@ export function TransactionManager() {
       <Card className="mb-3">
         <p className="mb-1 text-sm font-medium">Demo Data</p>
         <p className="mb-3 text-xs text-muted-foreground">
-          Append 10–15 realistic transactions for testing. Only demo entries are removed by Clear.
+          Each click appends a fresh batch — previous demo rows are preserved.
+          Only entries tagged as demo are removed by Clear.
         </p>
         <div className="flex flex-wrap gap-2">
-          <PrimaryButton onClick={runGenerate} disabled={gen} className="px-4 py-2">
+          <PrimaryButton onClick={() => runGenerate()} disabled={gen} className="px-4 py-2">
             {gen ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             Generate Demo Transactions
+          </PrimaryButton>
+          <PrimaryButton onClick={() => runGenerate(100)} disabled={gen100} className="px-4 py-2">
+            {gen100 ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            Generate 100 Demo Transactions
           </PrimaryButton>
           <button
             onClick={runClear}
@@ -223,6 +230,7 @@ export function TransactionManager() {
           </button>
         </div>
       </Card>
+
 
       {txns.length === 0 ? (
         <p className="text-sm text-muted-foreground">No transactions yet.</p>
