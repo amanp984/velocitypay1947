@@ -82,6 +82,14 @@ function PayAnyone() {
             Pay
           </button>
         </div>
+        {matchedUpi && (
+          <div className="mt-2 flex items-center gap-1.5 px-1 text-xs text-success">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="font-medium">{matchedUpi.name}</span>
+            <span className="text-muted-foreground">· saved beneficiary</span>
+          </div>
+        )}
+
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <Link
