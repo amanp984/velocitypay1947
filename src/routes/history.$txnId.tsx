@@ -15,6 +15,7 @@ import { rupeesInWords } from "@/lib/amount-in-words";
 import { toast } from "sonner";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { DETAILS_THEMES, type DetailsSectionKey } from "@/lib/details-config";
+import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({ meta: [{ title: "Transaction Details — FreedomPay" }] }),
