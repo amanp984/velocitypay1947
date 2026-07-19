@@ -25,6 +25,7 @@ export const Route = createFileRoute("/history/$txnId")({
 function Details() {
   const { txnId } = useParams({ from: "/history/$txnId" });
   const settings = useAppSettings();
+  const overrides = useTxnOverrides();
   const txn = useTransactions().find((t) => t.id === txnId);
 
   if (!txn) {
@@ -34,7 +35,7 @@ function Details() {
       </div>
     );
   }
-  return <DetailsScreenRenderer txn={txn} settings={settings} />;
+  return <DetailsScreenRenderer txn={txn} settings={settings} override={overrides[txnId]} />;
 }
 
 /**
@@ -46,15 +47,20 @@ export function DetailsScreenRenderer({
   txn,
   settings,
   previewMode = false,
+  override,
 }: {
   txn: Transaction;
   settings: AppSettings;
   previewMode?: boolean;
+  override?: TxnOverride;
 }) {
   const nav = useNavigate();
-  const cfg = settings.detailsConfig;
+  const cfg = mergeDetailsConfig(settings.detailsConfig, override);
   const show = (k: DetailsSectionKey) => cfg.sections[k];
-  const theme = DETAILS_THEMES[cfg.template];
+  const baseTheme = DETAILS_THEMES[cfg.template];
+  const theme = override?.receiptAccent
+    ? { ...baseTheme, accent: override.receiptAccent, amountColor: baseTheme.amountColor }
+    : baseTheme;
 
   const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : undefined;
   const toBank = getBankByName(txn.bankName);
