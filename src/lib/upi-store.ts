@@ -853,11 +853,15 @@ export async function updateTransaction(
     type: "sent" | "received";
     status: string;
     utr: string;
+    txnId: string;
     createdAt: number;
+    fromBankId: string;
     fromBankName: string;
+    bankId: string;
     bankName: string;
     fromAccountMasked: string;
     accountNumber: string;
+    upiId: string;
     beneficiaryName: string;
     note: string;
   }>,
@@ -868,11 +872,15 @@ export async function updateTransaction(
   if (patch.type !== undefined) dbPatch.type = patch.type;
   if (patch.status !== undefined) dbPatch.status = patch.status;
   if (patch.utr !== undefined) dbPatch.utr = patch.utr;
+  if (patch.txnId !== undefined) dbPatch.transaction_id = patch.txnId;
   if (patch.createdAt !== undefined) dbPatch.created_at = new Date(patch.createdAt).toISOString();
+  if (patch.fromBankId !== undefined) dbPatch.sender_bank_id = patch.fromBankId || null;
   if (patch.fromBankName !== undefined) dbPatch.sender_bank_name = patch.fromBankName;
+  if (patch.bankId !== undefined) dbPatch.receiver_bank_id = patch.bankId || null;
   if (patch.bankName !== undefined) dbPatch.receiver_bank = patch.bankName;
   if (patch.fromAccountMasked !== undefined) dbPatch.sender_account_masked = patch.fromAccountMasked;
-  if (patch.accountNumber !== undefined) dbPatch.receiver_account = patch.accountNumber;
+  if (patch.accountNumber !== undefined) dbPatch.receiver_account = patch.accountNumber || null;
+  if (patch.upiId !== undefined) dbPatch.receiver_upi_id = patch.upiId || null;
   if (patch.beneficiaryName !== undefined) dbPatch.receiver_name = patch.beneficiaryName;
   if (patch.note !== undefined) dbPatch.note = patch.note;
   await supabase.from("transactions").update(dbPatch as never).eq("id", id);
