@@ -34,18 +34,32 @@ function PayAnyone() {
       b.nickname?.toLowerCase().includes(q.toLowerCase()),
   );
 
+  // Live-lookup saved UPI beneficiary as the user types.
+  const matchedUpi = useMemo(() => {
+    const v = upi.trim();
+    if (!v.includes("@")) return undefined;
+    return findBeneficiaryByUpi(v);
+    // beneficiaries dependency ensures re-check when store updates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upi, beneficiaries]);
+
   const goWithUpi = () => {
-    if (!upi.trim()) return;
+    const v = upi.trim();
+    if (!v) return;
+    const saved = findBeneficiaryByUpi(v);
     setDraft(
       buildDraftFrom({
-        recipientName: upi.split("@")[0],
-        upiId: upi.trim(),
+        recipientName: saved?.name ?? v.split("@")[0],
+        upiId: v,
         bankId: "upi",
         bankName: "UPI",
+        isSavedBeneficiary: !!saved,
+        beneficiaryId: saved?.id,
       }),
     );
     nav({ to: "/pay/amount" });
   };
+
 
   return (
     <MobileShell>
