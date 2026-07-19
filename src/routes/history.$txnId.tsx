@@ -219,7 +219,7 @@ export function DetailsScreenRenderer({
             {show("date") && <DetailRow label="Date" value={date} />}
             {show("time") && <DetailRow label="Time" value={time} />}
             {show("status") && <DetailRow label="Status" value={txn.status.toUpperCase()} />}
-            {show("paymentMode") && <DetailRow label="Payment Mode" value="UPI" />}
+            {show("paymentMode") && <DetailRow label="Payment Mode" value={override?.paymentMode ?? (txn.upiId ? "UPI" : "Bank Account")} />}
           </div>
         )}
 
