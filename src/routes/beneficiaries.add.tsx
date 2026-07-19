@@ -298,11 +298,11 @@ function UpiForm({
           className="w-full bg-transparent outline-none text-base font-medium"
         />
       </Field>
-      <Field label="Beneficiary Name">
+      <Field label="UPI Name (Display Name)">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Full name"
+          placeholder={inferredName || "e.g. Rahul Kumar"}
           className="w-full bg-transparent outline-none text-base font-medium"
         />
       </Field>
