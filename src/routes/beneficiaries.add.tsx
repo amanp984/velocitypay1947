@@ -239,7 +239,7 @@ function UpiForm({
   const [saving, setSaving] = useState(false);
 
   const inferredName = upi.split("@")[0].replace(/[._-]+/g, " ").trim();
-  const valid = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi.trim());
+  const valid = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi.trim()) && (name.trim().length >= 2 || inferredName.length >= 2);
 
   const submit = async () => {
     if (!valid || saving) return;
