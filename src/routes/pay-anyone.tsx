@@ -1,12 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { Search, AtSign, Plus, Pencil, Trash2, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Search, AtSign, Plus, Pencil, Trash2, Users, CheckCircle2 } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
-import { buildDraftFrom, deleteBeneficiary, setDraft, useBeneficiaries } from "@/lib/upi-store";
+import {
+  buildDraftFrom,
+  deleteBeneficiary,
+  findBeneficiaryByUpi,
+  setDraft,
+  useBeneficiaries,
+} from "@/lib/upi-store";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
+
 
 export const Route = createFileRoute("/pay-anyone")({
   head: () => ({ meta: [{ title: "Pay Anyone — FreedomPay" }] }),
@@ -27,18 +34,32 @@ function PayAnyone() {
       b.nickname?.toLowerCase().includes(q.toLowerCase()),
   );
 
+  // Live-lookup saved UPI beneficiary as the user types.
+  const matchedUpi = useMemo(() => {
+    const v = upi.trim();
+    if (!v.includes("@")) return undefined;
+    return findBeneficiaryByUpi(v);
+    // beneficiaries dependency ensures re-check when store updates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upi, beneficiaries]);
+
   const goWithUpi = () => {
-    if (!upi.trim()) return;
+    const v = upi.trim();
+    if (!v) return;
+    const saved = findBeneficiaryByUpi(v);
     setDraft(
       buildDraftFrom({
-        recipientName: upi.split("@")[0],
-        upiId: upi.trim(),
+        recipientName: saved?.name ?? v.split("@")[0],
+        upiId: v,
         bankId: "upi",
         bankName: "UPI",
+        isSavedBeneficiary: !!saved,
+        beneficiaryId: saved?.id,
       }),
     );
     nav({ to: "/pay/amount" });
   };
+
 
   return (
     <MobileShell>
@@ -61,6 +82,14 @@ function PayAnyone() {
             Pay
           </button>
         </div>
+        {matchedUpi && (
+          <div className="mt-2 flex items-center gap-1.5 px-1 text-xs text-success">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="font-medium">{matchedUpi.name}</span>
+            <span className="text-muted-foreground">· saved beneficiary</span>
+          </div>
+        )}
+
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <Link

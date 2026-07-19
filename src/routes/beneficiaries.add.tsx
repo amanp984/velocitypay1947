@@ -239,7 +239,7 @@ function UpiForm({
   const [saving, setSaving] = useState(false);
 
   const inferredName = upi.split("@")[0].replace(/[._-]+/g, " ").trim();
-  const valid = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi.trim());
+  const valid = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi.trim()) && (name.trim().length >= 2 || inferredName.length >= 2);
 
   const submit = async () => {
     if (!valid || saving) return;
@@ -298,11 +298,11 @@ function UpiForm({
           className="w-full bg-transparent outline-none text-base font-medium"
         />
       </Field>
-      <Field label="Beneficiary Name">
+      <Field label="UPI Name (Display Name)">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Full name"
+          placeholder={inferredName || "e.g. Rahul Kumar"}
           className="w-full bg-transparent outline-none text-base font-medium"
         />
       </Field>
