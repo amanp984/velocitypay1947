@@ -80,6 +80,9 @@ function History() {
                     <BankLogo bank={bank} size="md" />
                     <div className="flex-1 min-w-0 pr-2">
                       <div className="font-semibold truncate text-sm leading-tight">{t.beneficiaryName}</div>
+                      {t.upiId && (
+                        <div className="text-[11px] text-muted-foreground truncate mt-0.5">{t.upiId}</div>
+                      )}
                       <div className="text-[11px] text-muted-foreground truncate mt-0.5">
                         {date} · {time}
                       </div>
@@ -87,6 +90,7 @@ function History() {
                         {t.status}
                       </div>
                     </div>
+
                     <div className={`text-sm font-semibold shrink-0 tabular-nums text-right ${t.type === "sent" ? "text-foreground" : "text-success"}`}>
                       {t.type === "sent" ? "−" : "+"}
                       {formatINR(t.amount)}
