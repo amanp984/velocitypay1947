@@ -13,12 +13,14 @@ import {
   LogOut,
   Loader2,
   ShieldCheck,
+  Pencil,
 } from "lucide-react";
 import { adminCheck, adminLogout } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
 import { AccountManager } from "@/components/admin/AccountManager";
 import { BeneficiaryManager } from "@/components/admin/BeneficiaryManager";
 import { TransactionManager } from "@/components/admin/TransactionManager";
+import { TransactionEditor } from "@/components/admin/TransactionEditor";
 import { UtrGenerator } from "@/components/admin/UtrGenerator";
 import { AppearanceManager } from "@/components/admin/AppearanceManager";
 import { BalanceManager } from "@/components/admin/BalanceManager";
@@ -35,10 +37,12 @@ const SECTIONS = [
   { id: "accounts", label: "Accounts", icon: Wallet, Comp: AccountManager },
   { id: "beneficiaries", label: "Beneficiaries", icon: Users, Comp: BeneficiaryManager },
   { id: "transactions", label: "Transactions", icon: Receipt, Comp: TransactionManager },
+  { id: "txn-editor", label: "Transaction Editor", icon: Pencil, Comp: TransactionEditor },
   { id: "utr", label: "UTR Generator", icon: Hash, Comp: UtrGenerator },
   { id: "balance", label: "Balance", icon: Coins, Comp: BalanceManager },
   { id: "receipt", label: "Receipt Text", icon: FileText, Comp: ReceiptSettings },
 ] as const;
+
 
 function AdminDashboard() {
   const nav = useNavigate();
