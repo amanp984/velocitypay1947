@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowUpRight, Copy, HelpCircle, Share2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, ChevronDown, Copy, HelpCircle, Share2 } from "lucide-react";
 import {
   buildDraftFrom,
   formatINR,
@@ -10,15 +11,26 @@ import {
 } from "@/lib/upi-store";
 import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
+import { PromoBanner } from "@/components/upi/PromoBanner";
 import { shareReceipt } from "@/lib/receipt-image";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { toast } from "sonner";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { DETAILS_THEMES, type DetailsSectionKey } from "@/lib/details-config";
+import { statusMeta } from "@/lib/screen-config";
 import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
 
 export const Route = createFileRoute("/history/$txnId")({
-  head: () => ({ meta: [{ title: "Transaction Details — FreedomPay" }] }),
+  head: () => ({
+    meta: [
+      { title: "Transaction Details — FreedomPay" },
+      { name: "description", content: "Full UPI transaction receipt with UTR, sender, receiver and status details." },
+      { property: "og:title", content: "Transaction Details — FreedomPay" },
+      { property: "og:description", content: "Full UPI transaction receipt with UTR, sender, receiver and status details." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Details,
 });
 
@@ -55,6 +67,9 @@ export function DetailsScreenRenderer({
   override?: TxnOverride;
 }) {
   const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const L = settings.screens.labels;
+  const sMeta = statusMeta(txn.status);
   const cfg = mergeDetailsConfig(settings.detailsConfig, override);
   const show = (k: DetailsSectionKey) => cfg.sections[k];
   const baseTheme = DETAILS_THEMES[cfg.template];
@@ -198,28 +213,73 @@ export function DetailsScreenRenderer({
           </div>
         )}
 
-        {/* UTR */}
+        {/* UTR — primary reference, BHIM style */}
         {show("utr") && (
           <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5">
-            <CopyField label="UTR" value={txn.utr} onCopy={() => copy("UTR", txn.utr)} />
+            <div className="flex items-start justify-between gap-3">
+              <CopyField label="UPI Reference (UTR)" value={txn.utr} onCopy={() => copy("UTR", txn.utr)} />
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${sMeta.tone}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${sMeta.dot}`} /> {sMeta.label}
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
+              <div>
+                <div className="text-[11px] text-muted-foreground">Transaction ID</div>
+                <button onClick={() => copy("Transaction ID", txn.txnId)} className="mt-0.5 truncate font-medium">
+                  {txn.txnId}
+                </button>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] text-muted-foreground">Date &amp; Time</div>
+                <div className="mt-0.5 font-medium">{date}, {time}</div>
+              </div>
+            </div>
           </div>
         )}
 
+        {/* Expandable More Details */}
         {hasAnyMeta && (
-          <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5 space-y-3">
-            {show("receiverName") && <DetailRow label="Receiver Name" value={txn.beneficiaryName} />}
-            {show("receiverBank") && <DetailRow label="Receiver Bank" value={txn.bankName || "UPI"} />}
-            {show("receiverAccount") && (
-              <DetailRow label="Receiver Account" value={txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")} />
-            )}
-            {show("senderBank") && <DetailRow label="Sender Bank" value={txn.fromBankName ?? "Bank"} />}
-            {show("senderAccount") && <DetailRow label="Sender Account" value={txn.fromAccountMasked ?? ""} />}
-            {show("amount") && <DetailRow label="Amount" value={formatINR(txn.amount)} />}
-            {show("amountInWords") && <DetailRow label="Amount in Words" value={rupeesInWords(txn.amount)} />}
-            {show("date") && <DetailRow label="Date" value={date} />}
-            {show("time") && <DetailRow label="Time" value={time} />}
-            {show("status") && <DetailRow label="Status" value={txn.status.toUpperCase()} />}
-            {show("paymentMode") && <DetailRow label="Payment Mode" value={override?.paymentMode ?? (txn.upiId ? "UPI" : "Bank Account")} />}
+          <div className="mx-4 mt-4 overflow-hidden rounded-3xl border border-border bg-card">
+            <button
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              className="flex w-full items-center justify-between px-5 py-4 text-sm font-semibold"
+            >
+              {open ? L.lessDetails : L.moreDetails}
+              <ChevronDown
+                className="h-4 w-4 transition-transform duration-300"
+                style={{ transform: open ? "rotate(180deg)" : "none", color: theme.accent }}
+              />
+            </button>
+            <div
+              className="grid transition-all duration-300 ease-out"
+              style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}
+            >
+              <div className="overflow-hidden">
+                <div className="space-y-3 border-t border-border px-5 py-4">
+                  {show("receiverName") && <DetailRow label="Receiver Name" value={txn.beneficiaryName} />}
+                  {show("receiverBank") && <DetailRow label="Receiver Bank" value={txn.bankName || "UPI"} />}
+                  {show("receiverAccount") && (
+                    <DetailRow label="Receiver Account" value={txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")} />
+                  )}
+                  {show("senderBank") && <DetailRow label="Sender Bank" value={txn.fromBankName ?? "Bank"} />}
+                  {show("senderAccount") && <DetailRow label="Sender Account" value={txn.fromAccountMasked ?? ""} />}
+                  {show("amount") && <DetailRow label="Amount" value={formatINR(txn.amount)} />}
+                  {show("amountInWords") && <DetailRow label="Amount in Words" value={rupeesInWords(txn.amount)} />}
+                  {show("date") && <DetailRow label="Date" value={date} />}
+                  {show("time") && <DetailRow label="Time" value={time} />}
+                  {show("status") && <DetailRow label="Status" value={sMeta.label} />}
+                  {show("paymentMode") && <DetailRow label="Payment Mode" value={override?.paymentMode ?? (txn.upiId ? "UPI" : "Bank Account")} />}
+                  {txn.note && <DetailRow label="Remarks" value={txn.note} />}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {settings.banner.showOnDetails && (
+          <div className="mx-4 mt-4">
+            <PromoBanner config={settings.banner} />
           </div>
         )}
 

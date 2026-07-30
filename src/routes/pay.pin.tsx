@@ -11,6 +11,8 @@ import {
   type PaymentDraft,
 } from "@/lib/upi-store";
 import { TransferAnimation } from "@/components/upi/TransferAnimation";
+import { applyScheduledOutcome } from "@/lib/scheduled";
+import { useAppSettings } from "@/lib/app-settings";
 import upiLogo from "@/assets/upi-logo.png.asset.json";
 
 
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/pay/pin")({
 
 function PinScreen() {
   const nav = useNavigate();
+  const settings = useAppSettings();
   const [draft, setDraftLocal] = useState<PaymentDraft | null>(null);
   const [pin, setPin] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -68,6 +71,8 @@ function PinScreen() {
           amount: draft.amount!,
           note: draft.note,
         });
+        // Admin-scheduled outcome (status/note) is applied to the created row.
+        await applyScheduledOutcome(txn).catch(() => null);
         // Keep the transfer animation visible ~3.4s, then success ~1.1s
         const elapsed = Date.now() - startedAt;
         const wait = Math.max(0, 3400 - elapsed);
@@ -200,6 +205,7 @@ function PinScreen() {
             senderName={getPrimaryAccount().holderName}
             receiverName={draft.recipientName}
             phase={phase === "success" ? "success" : "transfer"}
+            screens={settings.screens}
           />
         )}
 

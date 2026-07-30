@@ -16,6 +16,7 @@ import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 import { HomeScreenManager } from "./HomeScreenManager";
 import { SuccessScreenManager } from "./SuccessScreenManager";
 import { TransactionDetailsManager } from "./TransactionDetailsManager";
+import { InterfaceDesigner } from "./InterfaceDesigner";
 
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
@@ -70,6 +71,9 @@ function splitForSave(s: AppSettings) {
     homeConfig: s.homeConfig,
     successConfig: s.successConfig,
     detailsConfig: s.detailsConfig,
+    banner: s.banner,
+    scheduled: s.scheduled,
+    screens: s.screens,
   };
   return { core, extras };
 }
@@ -331,6 +335,11 @@ export function AppearanceManager() {
         settings={draft}
       />
 
+      {/* ── Interface Designer (balance, history, popup, banner, scheduled) ── */}
+      <InterfaceDesigner
+        settings={draft}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+      />
 
 
 

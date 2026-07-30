@@ -9,6 +9,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_HOME_CONFIG, normalizeHomeConfig, type HomeConfig } from "./home-config";
 import { DEFAULT_SUCCESS_CONFIG, normalizeSuccessConfig, type SuccessConfig } from "./success-config";
 import { DEFAULT_DETAILS_CONFIG, normalizeDetailsConfig, type DetailsConfig } from "./details-config";
+import {
+  DEFAULT_BANNER,
+  DEFAULT_SCHEDULED,
+  DEFAULT_SCREENS,
+  normalizeBanner,
+  normalizeScheduled,
+  normalizeScreens,
+  type BannerConfig,
+  type ScheduledConfig,
+  type ScreensConfig,
+} from "./screen-config";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -150,6 +161,11 @@ export type AppSettings = {
   homeConfig: HomeConfig;
   successConfig: SuccessConfig;
   detailsConfig: DetailsConfig;
+
+  // Banner / scheduled outcomes / rearrangeable screens
+  banner: BannerConfig;
+  scheduled: ScheduledConfig;
+  screens: ScreensConfig;
 };
 
 
@@ -219,6 +235,9 @@ const DEFAULTS: AppSettings = {
   homeConfig: DEFAULT_HOME_CONFIG,
   successConfig: DEFAULT_SUCCESS_CONFIG,
   detailsConfig: DEFAULT_DETAILS_CONFIG,
+  banner: DEFAULT_BANNER,
+  scheduled: DEFAULT_SCHEDULED,
+  screens: DEFAULT_SCREENS,
 };
 
 
@@ -285,6 +304,9 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
   merged.successConfig = normalizeSuccessConfig(merged.successConfig);
   merged.detailsConfig = normalizeDetailsConfig(merged.detailsConfig);
+  merged.banner = normalizeBanner(merged.banner);
+  merged.scheduled = normalizeScheduled(merged.scheduled);
+  merged.screens = normalizeScreens(merged.screens);
   return merged;
 }
 
