@@ -84,7 +84,7 @@ function HomeHeader({
         </span>
         <span className="min-w-0 leading-tight">
           <span className="block text-[10px] text-muted-foreground">{cfg.greeting}</span>
-          <span className="block text-sm font-semibold truncate">Rahul</span>
+          <span className="block text-sm font-semibold truncate">{cfg.userName}</span>
         </span>
       </Link>
       <h1 className="justify-self-center shrink-0 font-display text-[15px] font-extrabold tracking-tight flex items-center gap-1.5">

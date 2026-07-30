@@ -59,6 +59,7 @@ export type HomeConfig = {
   showPromoChips: boolean;
   promoChips: string[];
   greeting: string;
+  userName: string;
   groups: HomeGroup[];
 };
 
@@ -81,6 +82,7 @@ export const DEFAULT_HOME_CONFIG: HomeConfig = {
   showPromoChips: true,
   promoChips: ["Pocket Money", "Cashback & Offers", "UPI Lite", "Rewards"],
   greeting: "Welcome back",
+  userName: "Rahul",
   groups: [
     {
       id: "transfer",
@@ -133,6 +135,7 @@ export function normalizeHomeConfig(input: Partial<HomeConfig> | null | undefine
     showPromoChips: input.showPromoChips ?? DEFAULT_HOME_CONFIG.showPromoChips,
     promoChips: Array.isArray(input.promoChips) ? input.promoChips : DEFAULT_HOME_CONFIG.promoChips,
     greeting: input.greeting || DEFAULT_HOME_CONFIG.greeting,
+    userName: input.userName || DEFAULT_HOME_CONFIG.userName,
     groups: Array.isArray(input.groups) && input.groups.length
       ? input.groups.map((g) => ({
           id: g.id,
