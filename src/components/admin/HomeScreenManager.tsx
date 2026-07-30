@@ -83,6 +83,11 @@ export function HomeScreenManager({
           <Field label="Greeting text">
             <TextInput value={value.greeting} onChange={(e) => onChange({ ...value, greeting: e.target.value })} />
           </Field>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <Field label="User Name (Home Header)">
+              <TextInput value={value.userName} onChange={(e) => onChange({ ...value, userName: e.target.value })} />
+            </Field>
+          </div>
           <div className="flex items-end gap-2">
             <Toggle label="Search" on={value.showHeaderSearch} onToggle={(v) => onChange({ ...value, showHeaderSearch: v })} />
             <Toggle label="Bell" on={value.showHeaderBell} onToggle={(v) => onChange({ ...value, showHeaderBell: v })} />
