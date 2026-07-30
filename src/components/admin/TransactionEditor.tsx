@@ -366,6 +366,7 @@ export function TransactionEditor() {
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                   >
                     <option value="success">Success</option>
+                    <option value="pending">Pending</option>
                     <option value="processing">Processing</option>
                     <option value="failed">Failed</option>
                   </select>

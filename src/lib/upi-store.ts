@@ -29,7 +29,7 @@ export type Transaction = {
   id: string;
   amount: number;
   type: "sent" | "received";
-  status: "success" | "failed" | "processing";
+  status: "success" | "failed" | "processing" | "pending";
   beneficiaryName: string;
   accountNumber?: string;
   upiId?: string;
