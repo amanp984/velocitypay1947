@@ -10,7 +10,8 @@
  */
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { applyBankLogo, getBank as getBankFromCatalog } from "@/lib/banks";
+import { applyBankLogo, getBank as getBankFromCatalog, getBankByName } from "@/lib/banks";
+import { syncBank } from "@/lib/bank-sync.functions";
 
 /* -------- Types -------- */
 export type Beneficiary = {
@@ -299,6 +300,39 @@ if (isBrowser) {
   void hydrate();
 }
 
+
+/* -------- Bank id validation -------- */
+const _verifiedBankIds = new Set<string>();
+
+/**
+ * Resolves a bank identifier to a primary key that exists in the `banks`
+ * table. Accepts a catalog id or a bank *name* (never stored as an id), and
+ * creates/syncs the row from the static catalog when it is missing.
+ */
+export async function resolveBankId(bankId?: string | null, bankName?: string | null): Promise<string> {
+  let id = (bankId ?? "").trim();
+  if (!getBankFromCatalog(id)) {
+    // maybe a bank name was passed instead of an id
+    const byName = getBankByName(id) ?? getBankByName(bankName ?? undefined);
+    if (byName) id = byName.id;
+  }
+  const catalog = getBankFromCatalog(id);
+  if (!catalog) throw new Error(`Please select a valid bank (unknown bank "${bankId ?? ""}")`);
+  if (_verifiedBankIds.has(catalog.id)) return catalog.id;
+
+  const { data } = await supabase.from("banks").select("id").eq("id", catalog.id).maybeSingle();
+  if (!data) {
+    try {
+      await syncBank({ data: { id: catalog.id } });
+    } catch (e) {
+      console.error("[resolveBankId] sync failed", e);
+      throw new Error(`Bank "${catalog.name}" is not available yet. Please try again.`);
+    }
+  }
+  _verifiedBankIds.add(catalog.id);
+  return catalog.id;
+}
+
 /* -------- Beneficiaries -------- */
 export function listBeneficiaries(): Beneficiary[] {
   return _benf;
@@ -322,6 +356,8 @@ export async function saveBeneficiary(
   input: Omit<Beneficiary, "id" | "createdAt">,
 ): Promise<Beneficiary> {
   const owner = await ensureAuth();
+  const bankId = await resolveBankId(input.bankId, input.bankName);
+  input = { ...input, bankId };
   const existing = _benf.find((b) => b.accountNumber === input.accountNumber);
   if (existing) {
     // Update existing
@@ -380,7 +416,7 @@ export async function updateBeneficiary(
     mobile?: string | null;
   } = {};
   if (patch.name !== undefined) dbPatch.account_holder = patch.name;
-  if (patch.bankId !== undefined) dbPatch.bank_id = patch.bankId;
+  if (patch.bankId !== undefined) dbPatch.bank_id = await resolveBankId(patch.bankId, patch.bankName);
   if (patch.accountNumber !== undefined) dbPatch.account_number = patch.accountNumber;
   if (patch.ifsc !== undefined) dbPatch.ifsc = patch.ifsc ?? null;
   if (patch.nickname !== undefined) dbPatch.nickname = patch.nickname ?? null;
@@ -526,6 +562,8 @@ export async function addAccount(
   input: Omit<MyAccount, "id" | "createdAt" | "isPrimary"> & { isPrimary?: boolean },
 ): Promise<MyAccount> {
   const owner = await ensureAuth();
+  const bankId = await resolveBankId(input.bankId, input.bankName);
+  input = { ...input, bankId };
   const makePrimary = input.isPrimary ?? _acc.length === 0;
   if (makePrimary) {
     await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
@@ -824,7 +862,7 @@ export async function updateAccountFull(
     await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
   }
   const dbPatch: Record<string, unknown> = {};
-  if (patch.bankId !== undefined) dbPatch.bank_id = patch.bankId;
+  if (patch.bankId !== undefined) dbPatch.bank_id = await resolveBankId(patch.bankId);
   if (patch.holderName !== undefined) dbPatch.holder_name = patch.holderName;
   if (patch.accountNumber !== undefined) dbPatch.account_number = patch.accountNumber;
   if (patch.ifsc !== undefined) dbPatch.ifsc = patch.ifsc ?? null;
