@@ -8,7 +8,7 @@ import { splitForSave } from "./AppearanceManager";
 import { Card, SectionTitle, PrimaryButton } from "./ui";
 import { PhoneFrame } from "./designer-ui";
 import { HomeScreenManager } from "./HomeScreenManager";
-import { HomeScreenRenderer } from "@/routes/index";
+import { HomeScreenRenderer } from "@/components/upi/HomeScreen";
 
 /** HOME — home screen designer with an instant live mobile preview. */
 export function HomeDesigner() {
