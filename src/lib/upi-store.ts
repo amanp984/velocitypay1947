@@ -793,7 +793,7 @@ export async function hydrateBanks() {
     .select("id, bank_name, short, color, category, logo_url, is_active")
     .order("bank_name", { ascending: true });
   if (data) {
-    _banks = (data as DBBank[]).map(mapBank);
+    _banks = (data as DBBank[]).map(mapBank).sort(byName);
     for (const b of _banks) applyBankLogo(b.id, b.logoUrl);
     emitBanks();
     emit();
@@ -846,7 +846,7 @@ export async function startRealtime() {
       const idx = _banks.findIndex((b) => b.id === mapped.id);
       if (idx >= 0) _banks[idx] = mapped;
       else _banks = [..._banks, mapped];
-      _banks = [..._banks];
+      _banks = [..._banks].sort(byName);
       emitBanks();
       emit();
     })
