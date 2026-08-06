@@ -20,7 +20,7 @@ import { InterfaceDesigner } from "./InterfaceDesigner";
 
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
-function splitForSave(s: AppSettings) {
+export function splitForSave(s: AppSettings) {
   const core = {
     theme_mode: s.themeMode,
     accent: s.accent,
