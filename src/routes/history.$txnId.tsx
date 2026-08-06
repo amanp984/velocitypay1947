@@ -19,6 +19,7 @@ import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { DETAILS_THEMES, type DetailsSectionKey } from "@/lib/details-config";
 import { statusMeta } from "@/lib/screen-config";
 import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
+import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -46,6 +47,9 @@ function Details() {
         <div className="max-w-md w-full bg-background p-6 text-sm">Transaction not found.</div>
       </div>
     );
+  }
+  if (settings.trxnInt.enabled) {
+    return <TrxnIntReceipt txn={txn} settings={settings} />;
   }
   return <DetailsScreenRenderer txn={txn} settings={settings} override={overrides[txnId]} />;
 }
