@@ -73,11 +73,13 @@ function StatusIcon({
   style,
   size = 28,
   tone,
+  onTone,
 }: {
   status: Transaction["status"];
   style: TrxnIntStyle;
   size?: number;
   tone?: string;
+  onTone?: string;
 }) {
   const name =
     status === "success"
@@ -104,7 +106,7 @@ function StatusIcon({
     return (
       <span
         className="grid place-items-center rounded-full"
-        style={{ width: box, height: box, background: color, color: "#fff" }}
+        style={{ width: box, height: box, background: color, color: onTone ?? "#fff" }}
       >
         <Icon style={{ width: size, height: size }} />
       </span>
@@ -709,7 +711,7 @@ function Int3(ctx: Ctx) {
           {ctx.settings.appName}
         </div>
         <div className="mt-3 grid justify-items-center gap-2">
-          <StatusIcon status={txn.status} style={st} size={26} tone="#ffffff" />
+          <StatusIcon status={txn.status} style={st} size={26} tone="#ffffff" onTone={st.headerBg} />
           {show("status") && (
             <div className="font-semibold" style={{ fontSize: st.titleSize }}>
               {label}
