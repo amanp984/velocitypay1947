@@ -20,6 +20,7 @@ import {
   type ScheduledConfig,
   type ScreensConfig,
 } from "./screen-config";
+import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-int";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -241,6 +242,7 @@ const DEFAULTS: AppSettings = {
   banner: DEFAULT_BANNER,
   scheduled: DEFAULT_SCHEDULED,
   screens: DEFAULT_SCREENS,
+  trxnInt: DEFAULT_TRXN_INT,
 };
 
 
