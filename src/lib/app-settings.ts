@@ -20,6 +20,7 @@ import {
   type ScheduledConfig,
   type ScreensConfig,
 } from "./screen-config";
+import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-int";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -166,6 +167,9 @@ export type AppSettings = {
   banner: BannerConfig;
   scheduled: ScheduledConfig;
   screens: ScreensConfig;
+
+  // TRXN INT — transaction interface designer
+  trxnInt: TrxnIntConfig;
 };
 
 
@@ -238,6 +242,7 @@ const DEFAULTS: AppSettings = {
   banner: DEFAULT_BANNER,
   scheduled: DEFAULT_SCHEDULED,
   screens: DEFAULT_SCREENS,
+  trxnInt: DEFAULT_TRXN_INT,
 };
 
 
@@ -307,6 +312,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.banner = normalizeBanner(merged.banner);
   merged.scheduled = normalizeScheduled(merged.scheduled);
   merged.screens = normalizeScreens(merged.screens);
+  merged.trxnInt = normalizeTrxnInt(merged.trxnInt);
   return merged;
 }
 

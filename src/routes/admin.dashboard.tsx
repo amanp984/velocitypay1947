@@ -14,6 +14,7 @@ import {
   Loader2,
   ShieldCheck,
   Pencil,
+  LayoutTemplate,
 } from "lucide-react";
 import { adminCheck, adminLogout } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
@@ -25,6 +26,7 @@ import { UtrGenerator } from "@/components/admin/UtrGenerator";
 import { AppearanceManager } from "@/components/admin/AppearanceManager";
 import { BalanceManager } from "@/components/admin/BalanceManager";
 import { ReceiptSettings } from "@/components/admin/ReceiptSettings";
+import { TrxnIntDesigner } from "@/components/admin/TrxnIntDesigner";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({ meta: [{ title: "Admin Dashboard — FreedomPay" }, { name: "robots", content: "noindex" }] }),
@@ -33,6 +35,7 @@ export const Route = createFileRoute("/admin/dashboard")({
 
 const SECTIONS = [
   { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
+  { id: "trxn-int", label: "TRXN INT", icon: LayoutTemplate, Comp: TrxnIntDesigner },
   { id: "banks", label: "Bank Database", icon: Landmark, Comp: BankManager },
   { id: "accounts", label: "Accounts", icon: Wallet, Comp: AccountManager },
   { id: "beneficiaries", label: "Beneficiaries", icon: Users, Comp: BeneficiaryManager },
