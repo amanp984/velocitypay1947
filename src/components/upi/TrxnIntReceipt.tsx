@@ -386,13 +386,14 @@ function MoreDetails(ctx: Ctx) {
 
 function ActionButtons(ctx: Ctx) {
   const { st, show, previewMode } = ctx;
-  const items: { key: TrxnIntVisibilityKey; label: string; icon: typeof Check; onClick: () => void }[] = [
+  const all: { key: TrxnIntVisibilityKey; label: string; icon: typeof Check; onClick: () => void }[] = [
     { key: "shareButton", label: "Share", icon: Share2, onClick: ctx.onShare },
     { key: "splitExpense", label: "Split expense", icon: Split, onClick: () => !previewMode && toast.info("Split expense coming soon") },
     { key: "raiseComplaint", label: "Raise complaint", icon: HelpCircle, onClick: () => !previewMode && toast.info("Complaint flow coming soon") },
     { key: "viewBalance", label: "View balance", icon: Wallet, onClick: () => !previewMode && ctx.onHome() },
     { key: "needHelp", label: "Need help?", icon: HelpCircle, onClick: () => !previewMode && toast.info("Support: help@upi.in") },
-  ].filter((i) => show(i.key));
+  ];
+  const items = all.filter((i) => show(i.key));
   if (items.length === 0 && !show("homeButton")) return null;
 
   const radius = st.buttonStyle === "pill" ? 999 : st.radius;
