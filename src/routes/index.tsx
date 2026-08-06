@@ -64,7 +64,7 @@ export function HomeScreenRenderer({ settings: s, previewMode = false }: { setti
         >
           <QrCode className="h-5 w-5" />
           Scan QR
-        </Link>
+        </Link>}
       </div>
     </div>
   );
