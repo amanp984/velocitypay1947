@@ -121,7 +121,7 @@ export const BANKS: Bank[] = [
   mk("Dhanlaxmi Bank", "DLB", "#7A1F3D", "Payments & Other"),
   mk("Catholic Syrian Bank", "CSYB", "#0B6E4F", "Payments & Other"),
   mk("UPI", "UPI", "#1f6e57", "Payments & Other"),
-];
+].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
 
 export function getBank(id?: string | null): Bank | undefined {

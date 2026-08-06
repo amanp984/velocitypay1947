@@ -774,6 +774,8 @@ const subscribeBanks = (l: () => void) => {
   };
 };
 
+const byName = (a: BankRow, b: BankRow) =>
+  (a.name ?? "").localeCompare(b.name ?? "", "en", { sensitivity: "base" });
 export function listBanks(): BankRow[] {
   return _banks;
 }
