@@ -166,6 +166,9 @@ export type AppSettings = {
   banner: BannerConfig;
   scheduled: ScheduledConfig;
   screens: ScreensConfig;
+
+  // TRXN INT — transaction interface designer
+  trxnInt: TrxnIntConfig;
 };
 
 
