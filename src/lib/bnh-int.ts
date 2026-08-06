@@ -15,11 +15,11 @@ export { FONT_STACKS, SHADOWS, fontFamily };
 export type BhPresetKey = "bh1" | "bh2" | "bh3" | "bh4";
 
 export const BH_PRESETS: { key: BhPresetKey; label: string; hint: string }[] = [
-  { key: "bh1", label: "B&H INT 1", desc: "", hint: "Gradient hero card + compact rows" } as never,
+  { key: "bh1", label: "B&H INT 1", hint: "Gradient hero card + compact rows" },
   { key: "bh2", label: "B&H INT 2", hint: "Bank statement — flat grouped rows" },
   { key: "bh3", label: "B&H INT 3", hint: "Dark glass panel + separated cards" },
   { key: "bh4", label: "B&H INT 4", hint: "Minimal text-first timeline" },
-].map((p) => ({ key: p.key as BhPresetKey, label: p.label, hint: p.hint }));
+];
 
 export type BhVisibilityKey =
   | "header"
@@ -144,7 +144,7 @@ const BASE_STYLE: BhStyle = {
   amountSize: 30,
   bodySize: 13,
   radius: 20,
-  shadow: "soft",
+  shadow: "md",
   padding: 18,
   spacing: 16,
   rowGap: 12,
@@ -203,7 +203,7 @@ export const DEFAULT_BH_INT: BhIntConfig = {
         balanceTo: "#0f172a",
         balanceText: "#f8fafc",
         radius: 26,
-        shadow: "strong",
+        shadow: "lg",
         badgeStyle: "outline",
         chipStyle: "soft",
         searchStyle: "filled",
