@@ -21,6 +21,8 @@ import {
   type ScreensConfig,
 } from "./screen-config";
 import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-int";
+import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
+import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -170,6 +172,12 @@ export type AppSettings = {
 
   // TRXN INT — transaction interface designer
   trxnInt: TrxnIntConfig;
+
+  // B&H — balance & history interface designer
+  bhInt: BhIntConfig;
+
+  // RECEIPT — post-payment receipt designer
+  receiptInt: ReceiptIntConfig;
 };
 
 
@@ -243,6 +251,8 @@ const DEFAULTS: AppSettings = {
   scheduled: DEFAULT_SCHEDULED,
   screens: DEFAULT_SCREENS,
   trxnInt: DEFAULT_TRXN_INT,
+  bhInt: DEFAULT_BH_INT,
+  receiptInt: DEFAULT_RECEIPT_INT,
 };
 
 
@@ -313,6 +323,8 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.scheduled = normalizeScheduled(merged.scheduled);
   merged.screens = normalizeScreens(merged.screens);
   merged.trxnInt = normalizeTrxnInt(merged.trxnInt);
+  merged.bhInt = normalizeBhInt(merged.bhInt);
+  merged.receiptInt = normalizeReceiptInt(merged.receiptInt);
   return merged;
 }
 
