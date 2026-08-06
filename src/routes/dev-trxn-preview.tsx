@@ -25,6 +25,7 @@ const T: Transaction = {
 export const Route = createFileRoute("/dev-trxn-preview")({
   component: () => {
     const s = useAppSettings();
-    return <TrxnIntReceipt txn={T} settings={s} />;
+    const k = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("p") : null;
+    return <TrxnIntReceipt txn={T} settings={s} presetKey={k ?? undefined} />;
   },
 });
