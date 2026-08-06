@@ -74,6 +74,7 @@ function splitForSave(s: AppSettings) {
     banner: s.banner,
     scheduled: s.scheduled,
     screens: s.screens,
+    trxnInt: s.trxnInt,
   };
   return { core, extras };
 }

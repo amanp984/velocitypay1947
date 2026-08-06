@@ -312,6 +312,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.banner = normalizeBanner(merged.banner);
   merged.scheduled = normalizeScheduled(merged.scheduled);
   merged.screens = normalizeScreens(merged.screens);
+  merged.trxnInt = normalizeTrxnInt(merged.trxnInt);
   return merged;
 }
 
