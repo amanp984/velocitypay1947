@@ -17,6 +17,7 @@ import { Route as RechargeRouteImport } from './routes/recharge'
 import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
 import { Route as ManageAccountsRouteImport } from './routes/manage-accounts'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as DevTrxnPreviewRouteImport } from './routes/dev-trxn-preview'
 import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
 import { Route as BalanceRouteImport } from './routes/balance'
 import { Route as IndexRouteImport } from './routes/index'
@@ -70,6 +71,11 @@ const ManageAccountsRoute = ManageAccountsRouteImport.update({
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevTrxnPreviewRoute = DevTrxnPreviewRouteImport.update({
+  id: '/dev-trxn-preview',
+  path: '/dev-trxn-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BeneficiariesRoute = BeneficiariesRouteImport.update({
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
+  '/dev-trxn-preview': typeof DevTrxnPreviewRoute
   '/history': typeof HistoryRouteWithChildren
   '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
+  '/dev-trxn-preview': typeof DevTrxnPreviewRoute
   '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
+  '/dev-trxn-preview': typeof DevTrxnPreviewRoute
   '/history': typeof HistoryRouteWithChildren
   '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/'
     | '/balance'
     | '/beneficiaries'
+    | '/dev-trxn-preview'
     | '/history'
     | '/manage-accounts'
     | '/pay-anyone'
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/balance'
+    | '/dev-trxn-preview'
     | '/manage-accounts'
     | '/pay-anyone'
     | '/recharge'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/'
     | '/balance'
     | '/beneficiaries'
+    | '/dev-trxn-preview'
     | '/history'
     | '/manage-accounts'
     | '/pay-anyone'
@@ -289,6 +301,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BalanceRoute: typeof BalanceRoute
   BeneficiariesRoute: typeof BeneficiariesRouteWithChildren
+  DevTrxnPreviewRoute: typeof DevTrxnPreviewRoute
   HistoryRoute: typeof HistoryRouteWithChildren
   ManageAccountsRoute: typeof ManageAccountsRoute
   PayAnyoneRoute: typeof PayAnyoneRoute
@@ -360,6 +373,13 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev-trxn-preview': {
+      id: '/dev-trxn-preview'
+      path: '/dev-trxn-preview'
+      fullPath: '/dev-trxn-preview'
+      preLoaderRoute: typeof DevTrxnPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/beneficiaries': {
@@ -507,6 +527,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BalanceRoute: BalanceRoute,
   BeneficiariesRoute: BeneficiariesRouteWithChildren,
+  DevTrxnPreviewRoute: DevTrxnPreviewRoute,
   HistoryRoute: HistoryRouteWithChildren,
   ManageAccountsRoute: ManageAccountsRoute,
   PayAnyoneRoute: PayAnyoneRoute,
