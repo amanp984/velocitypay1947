@@ -6,6 +6,7 @@ import { PromoBanner } from "@/components/upi/PromoBanner";
 import { formatINR, maskAccount, usePrimaryAccount, useTransactions, type MyAccount } from "@/lib/upi-store";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
+import { BnhScreen } from "@/components/upi/BnhScreen";
 
 export const Route = createFileRoute("/balance")({
   head: () => ({
@@ -24,8 +25,11 @@ export const Route = createFileRoute("/balance")({
 function Balance() {
   const settings = useAppSettings();
   const primary = usePrimaryAccount();
-  const txns = useTransactions().slice(0, 6);
-  return <BalanceScreenRenderer settings={settings} account={primary} txns={txns} />;
+  const all = useTransactions();
+  if (settings.bhInt.enabled) {
+    return <BnhScreen settings={settings} account={primary} txns={all} />;
+  }
+  return <BalanceScreenRenderer settings={settings} account={primary} txns={all} />;
 }
 
 /** Exported so the admin Interface Designer can render a live preview. */
@@ -111,9 +115,6 @@ export function BalanceScreenRenderer({
     <div>
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">{L.recentTitle}</h3>
-        <Link to="/history" className="inline-flex items-center gap-1 text-sm font-semibold text-bank">
-          {L.viewAll} <ArrowRight className="h-4 w-4" />
-        </Link>
       </div>
       {txns.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">

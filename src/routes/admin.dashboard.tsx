@@ -15,6 +15,9 @@ import {
   ShieldCheck,
   Pencil,
   LayoutTemplate,
+  Home,
+  ListOrdered,
+  ReceiptText,
 } from "lucide-react";
 import { adminCheck, adminLogout } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
@@ -27,6 +30,9 @@ import { AppearanceManager } from "@/components/admin/AppearanceManager";
 import { BalanceManager } from "@/components/admin/BalanceManager";
 import { ReceiptSettings } from "@/components/admin/ReceiptSettings";
 import { TrxnIntDesigner } from "@/components/admin/TrxnIntDesigner";
+import { BnhDesigner } from "@/components/admin/BnhDesigner";
+import { ReceiptDesigner } from "@/components/admin/ReceiptDesigner";
+import { HomeDesigner } from "@/components/admin/HomeDesigner";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({ meta: [{ title: "Admin Dashboard — FreedomPay" }, { name: "robots", content: "noindex" }] }),
@@ -35,6 +41,9 @@ export const Route = createFileRoute("/admin/dashboard")({
 
 const SECTIONS = [
   { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
+  { id: "home-int", label: "HOME", icon: Home, Comp: HomeDesigner },
+  { id: "bh-int", label: "B&H", icon: ListOrdered, Comp: BnhDesigner },
+  { id: "receipt-int", label: "RECEIPT", icon: ReceiptText, Comp: ReceiptDesigner },
   { id: "trxn-int", label: "TRXN INT", icon: LayoutTemplate, Comp: TrxnIntDesigner },
   { id: "banks", label: "Bank Database", icon: Landmark, Comp: BankManager },
   { id: "accounts", label: "Accounts", icon: Wallet, Comp: AccountManager },

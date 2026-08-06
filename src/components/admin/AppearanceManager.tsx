@@ -75,6 +75,8 @@ export function splitForSave(s: AppSettings) {
     scheduled: s.scheduled,
     screens: s.screens,
     trxnInt: s.trxnInt,
+    bhInt: s.bhInt,
+    receiptInt: s.receiptInt,
   };
   return { core, extras };
 }

@@ -13,6 +13,7 @@ import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { shareReceipt } from "@/lib/receipt-image";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
+import { ReceiptIntScreen } from "@/components/upi/ReceiptIntScreen";
 import type { SuccessConfig } from "@/lib/success-config";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 import { useEffect, useState } from "react";
@@ -80,6 +81,25 @@ export function SuccessScreenRenderer({
   onDismissSave?: () => void;
   previewMode?: boolean;
 }) {
+  if (settings.receiptInt.enabled) {
+    return (
+      <ReceiptIntScreen
+        txn={txn}
+        settings={settings}
+        previewMode={previewMode}
+        extraSlot={
+          showSave && !previewMode ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-border/40 bg-black/5 p-3">
+              <span className="flex-1 text-sm font-semibold">Save as beneficiary?</span>
+              <button onClick={onDismissSave} className="rounded-lg border border-current px-3 py-1.5 text-sm">Skip</button>
+              <button onClick={onSaveBenf} className="rounded-lg border border-current px-3 py-1.5 text-sm font-semibold">Save</button>
+            </div>
+          ) : null
+        }
+      />
+    );
+  }
+
   const cfg = settings.successConfig;
   const template = cfg.template;
 
