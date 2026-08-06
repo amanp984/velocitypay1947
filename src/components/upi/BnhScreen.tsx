@@ -6,8 +6,8 @@
  * Presentation only — no payment, history or transaction logic here.
  */
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, Search, Wallet } from "lucide-react";
+import { Link, useRouter } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Search, Wallet } from "lucide-react";
 import { PromoBanner } from "@/components/upi/PromoBanner";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBankByName } from "@/lib/banks";
@@ -43,6 +43,7 @@ export function BnhScreen({
   const L = p.labels;
   const v = p.visibility;
 
+  const router = useRouter();
   const [show, setShow] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState<string | null>(null);
@@ -355,9 +356,16 @@ export function BnhScreen({
             className="px-5 pb-3 pt-5"
             style={{ backgroundColor: st.headerBg, color: st.headerText }}
           >
-            <h1 style={{ fontSize: st.titleSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont) }}>
-              {L.pageTitle}
-            </h1>
+            <div className="flex items-center gap-2">
+              {!previewMode && (
+                <button onClick={() => router.history.back()} aria-label="Back" className="-ml-1 grid h-9 w-9 place-items-center rounded-full">
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+              )}
+              <h1 style={{ fontSize: st.titleSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont) }}>
+                {L.pageTitle}
+              </h1>
+            </div>
           </div>
         )}
         <div className="px-5 pb-10" style={{ display: "grid", gap: st.spacing }}>
