@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, Bell, QrCode } from "lucide-react";
-import { useAppSettings } from "@/lib/app-settings";
+import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { iconFor, type HomeConfig, type HomeGroup, type HomeItem } from "@/lib/home-config";
 
 export const Route = createFileRoute("/")({
@@ -15,6 +15,11 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const s = useAppSettings();
+  return <HomeScreenRenderer settings={s} />;
+}
+
+/** Exported so the admin Home designer can render a live preview. */
+export function HomeScreenRenderer({ settings: s, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const cfg = s.homeConfig;
   const groups = cfg.groups.filter((g) => g.enabled);
 
@@ -22,8 +27,8 @@ function Home() {
   const brandRest = s.appName.slice(Math.ceil(s.appName.length / 2));
 
   return (
-    <div className="min-h-screen w-full bg-muted/40 flex justify-center">
-      <div className="relative w-full max-w-md min-h-screen bg-background pb-32">
+    <div className={`w-full bg-muted/40 flex justify-center ${previewMode ? "" : "min-h-screen"}`}>
+      <div className={`relative w-full max-w-md bg-background ${previewMode ? "pb-8" : "min-h-screen pb-32"}`}>
         <HomeHeader
           cfg={cfg}
           appLogoUrl={s.appLogoUrl}
@@ -49,7 +54,7 @@ function Home() {
           </div>
         )}
 
-        <Link
+        {!previewMode && <Link
           to="/scan"
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-primary-foreground font-semibold text-base"
           style={{
