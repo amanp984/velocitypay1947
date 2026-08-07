@@ -16,6 +16,7 @@ import { formatINR, maskAccount, type MyAccount, type Transaction } from "@/lib/
 import { statusMeta } from "@/lib/screen-config";
 import { SHADOWS, fontFamily, type BhPreset } from "@/lib/bnh-int";
 import type { AppSettings } from "@/lib/app-settings";
+import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
 
 const FILTERS = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"] as const;
 
@@ -39,7 +40,9 @@ export function BnhScreen({
 }) {
   const cfg = settings.bhInt;
   const p = cfg.presets[cfg.active];
-  const st = p.style;
+  const sl = normalizeSizeLayout(settings.sizeLayout);
+  useScreenScale(sl, "bh", !previewMode);
+  const st = scaleStyle(p.style, screenScale(sl, "bh"));
   const L = p.labels;
   const v = p.visibility;
 
@@ -80,7 +83,7 @@ export function BnhScreen({
         className="mt-1.5 flex items-center gap-3"
         style={{ justifyContent: st.align === "center" ? "center" : "flex-start" }}
       >
-        <span style={{ fontSize: st.amountSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont) }}>
+        <span className="min-w-0 truncate" style={{ fontSize: st.amountSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont) }}>
           {show ? formatINR(account.balance) : "₹ ••••••"}
         </span>
         {v.eyeToggle && (
@@ -90,8 +93,8 @@ export function BnhScreen({
         )}
       </div>
       {v.accountLine && (
-        <div className="mt-3" style={{ fontSize: st.bodySize, opacity: 0.85 }}>
-          {account.bankName} • {maskAccount(account.accountNumber)}
+        <div className="mt-3 min-w-0" style={{ fontSize: st.bodySize, opacity: 0.85 }}>
+          <span className="block truncate">{account.bankName} • {maskAccount(account.accountNumber)}</span>
         </div>
       )}
       {v.quickTiles && (
@@ -130,7 +133,7 @@ export function BnhScreen({
       disabled={previewMode}
     >
       <Wallet className="h-5 w-5" style={{ color: st.accent }} />
-      <span className="flex-1" style={{ fontSize: st.bodySize + 1, fontWeight: 600 }}>
+      <span className="min-w-0 flex-1 truncate" style={{ fontSize: st.bodySize + 1, fontWeight: 600 }}>
         {L.manageAccounts}
       </span>
       <ArrowRight className="h-4 w-4" style={{ color: st.mutedColor }} />
@@ -160,7 +163,7 @@ export function BnhScreen({
   ) : null;
 
   const chips = v.filterChips ? (
-    <div className="flex gap-2 overflow-x-auto no-scrollbar">
+    <div className="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 no-scrollbar">
       {FILTERS.map((f) => {
         const on = active === f;
         return (
@@ -217,7 +220,7 @@ export function BnhScreen({
     ) : null;
 
     const inner = (
-      <div className="flex items-center gap-3">
+      <div className="flex w-full min-w-0 items-center gap-3">
         {v.avatar && (
           <span
             className="grid shrink-0 place-items-center"
@@ -349,27 +352,33 @@ export function BnhScreen({
   if (st.bannerPosition === "bottom") order.push(banner);
 
   return (
-    <div style={{ backgroundColor: st.bg, color: st.textColor, fontFamily: fontFamily(st.bodyFont), minHeight: previewMode ? undefined : "100dvh" }}>
-      <div className="mx-auto w-full max-w-md" style={{ backgroundColor: st.bg }}>
+    <div
+      className="app-screen"
+      style={{ backgroundColor: st.bg, color: st.textColor, fontFamily: fontFamily(st.bodyFont), minHeight: previewMode ? undefined : "100dvh" }}
+    >
+      <div className="mx-auto w-full max-w-full overflow-x-hidden" style={{ backgroundColor: st.bg }}>
         {v.header && (
           <div
-            className="px-5 pb-3 pt-5"
+            className="screen-pad pb-3 pt-safe"
             style={{ backgroundColor: st.headerBg, color: st.headerText }}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               {!previewMode && (
                 <button onClick={() => router.history.back()} aria-label="Back" className="-ml-1 grid h-9 w-9 place-items-center rounded-full">
                   <ArrowLeft className="h-5 w-5" />
                 </button>
               )}
-              <h1 style={{ fontSize: st.titleSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont) }}>
+              <h1 className="min-w-0 truncate" style={{ fontSize: st.titleSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont) }}>
                 {L.pageTitle}
               </h1>
             </div>
           </div>
         )}
-        <div className="px-5 pb-10" style={{ display: "grid", gap: st.spacing }}>
-          {order.map((node, i) => (node ? <div key={i}>{node}</div> : null))}
+        <div
+          className="screen-pad w-full max-w-full"
+          style={{ display: "grid", gap: st.spacing, paddingBottom: `max(2.5rem, env(safe-area-inset-bottom))` }}
+        >
+          {order.map((node, i) => (node ? <div key={i} className="min-w-0">{node}</div> : null))}
         </div>
       </div>
     </div>

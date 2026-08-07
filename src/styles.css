@@ -210,3 +210,33 @@
 }
 .animate-screen-in { animation: upi-screen-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
+
+/* ---- Mobile-first hard rules: no zoom, no horizontal scroll, safe areas ---- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+body {
+  touch-action: pan-y;              /* kills pinch + double-tap zoom */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+* { -webkit-tap-highlight-color: transparent; }
+img, svg, video, canvas { max-width: 100%; height: auto; }
+input, select, textarea, button { font-size: inherit; max-width: 100%; }
+
+/* Full-bleed mobile screen wrapper: fills any phone, never overflows */
+.app-screen {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  padding-top: env(safe-area-inset-top);
+}
+.screen-pad { padding-left: var(--screen-pad, 1.25rem); padding-right: var(--screen-pad, 1.25rem); }
+.pt-safe { padding-top: max(0.75rem, env(safe-area-inset-top)); }

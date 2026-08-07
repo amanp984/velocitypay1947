@@ -14,6 +14,7 @@ import { formatINR, maskAccount, type Transaction } from "@/lib/upi-store";
 import { SHADOWS, fontFamily, type ReceiptPreset } from "@/lib/receipt-int";
 import type { AppSettings } from "@/lib/app-settings";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
+import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
 
 const ANIM: Record<ReceiptPreset["style"]["animation"], string> = {
   none: "",
@@ -52,7 +53,9 @@ export function ReceiptIntScreen({
 }) {
   const cfg = settings.receiptInt;
   const p = cfg.presets[cfg.active];
-  const st = p.style;
+  const sl = normalizeSizeLayout(settings.sizeLayout);
+  useScreenScale(sl, "receipt", !previewMode);
+  const st = scaleStyle(p.style, screenScale(sl, "receipt"));
   const L = p.labels;
   const v = p.visibility;
   const nav = useNavigate();
@@ -341,7 +344,7 @@ export function ReceiptIntScreen({
       }}
     >
       <div
-        className="mx-auto w-full max-w-md px-5 pb-8 pt-6"
+        className="screen-pad mx-auto w-full max-w-md overflow-x-hidden pb-8 pt-6"
         style={{ background: st.heroBg, display: "grid", gap: st.spacing }}
       >
         {body}

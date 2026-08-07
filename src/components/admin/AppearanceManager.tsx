@@ -77,6 +77,7 @@ export function splitForSave(s: AppSettings) {
     trxnInt: s.trxnInt,
     bhInt: s.bhInt,
     receiptInt: s.receiptInt,
+    sizeLayout: s.sizeLayout,
   };
   return { core, extras };
 }
