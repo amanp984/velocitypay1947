@@ -22,6 +22,7 @@ export type SizeLayoutConfig = {
   cardSpacing: SpacingStep;
   iconSize: IconStep;
   txnCard: TxnCardStep;
+  headerGap: number;      // 0 – 56 px
   receiptScale: number;   // 0.75 – 1.3
   bhScale: number;        // 0.75 – 1.3
   homeScale: number;      // 0.75 – 1.3
@@ -35,12 +36,24 @@ export const DEFAULT_SIZE_LAYOUT: SizeLayoutConfig = {
   cardSpacing: "normal",
   iconSize: "normal",
   txnCard: "normal",
+  headerGap: 16,
   receiptScale: 1,
   bhScale: 1,
   homeScale: 1,
 };
 
 export const UI_SCALE_STEPS = [0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3];
+export const HEADER_GAP_STEPS = [0, 8, 16, 24, 32, 40, 56];
+export const HEADER_GAP_LABELS: Record<number, string> = {
+  0: "None",
+  8: "Very Small",
+  16: "Small",
+  24: "Medium",
+  32: "Large",
+  40: "Extra Large",
+  56: "XXL",
+};
+
 export const RADIUS_STEPS = [0, 4, 8, 12, 16, 20, 24, 28, 32];
 
 export const WIDTH_PRESETS: Record<WidthPreset, { label: string; pad: number; gap: number }> = {
@@ -92,6 +105,7 @@ export function normalizeSizeLayout(raw: unknown): SizeLayoutConfig {
     cardSpacing: SPACING_STEPS[p.cardSpacing as SpacingStep] ? (p.cardSpacing as SpacingStep) : "normal",
     iconSize: ICON_STEPS[p.iconSize as IconStep] ? (p.iconSize as IconStep) : "normal",
     txnCard: TXN_CARD_STEPS[p.txnCard as TxnCardStep] ? (p.txnCard as TxnCardStep) : "normal",
+    headerGap: clamp(typeof p.headerGap === "number" ? p.headerGap : 16, 0, 56),
     receiptScale: clamp(Number(p.receiptScale) || 1, 0.75, 1.3),
     bhScale: clamp(Number(p.bhScale) || 1, 0.75, 1.3),
     homeScale: clamp(Number(p.homeScale) || 1, 0.75, 1.3),
@@ -117,6 +131,7 @@ export function applySizeLayout(cfg: SizeLayoutConfig) {
   root.style.setProperty("--ui-density", `${1 * gap}rem`);
   root.style.setProperty("--icon-scale", String(ICON_STEPS[cfg.iconSize].mult));
   root.style.setProperty("--txn-scale", String(TXN_CARD_STEPS[cfg.txnCard].mult));
+  root.style.setProperty("--header-gap", `${cfg.headerGap}px`);
   root.style.setProperty("--radius", `${cfg.radius}px`);
   root.style.setProperty("--radius-card", `${Math.round(cfg.radius * 1.5)}px`);
   root.style.setProperty("--radius-button", `${cfg.radius}px`);

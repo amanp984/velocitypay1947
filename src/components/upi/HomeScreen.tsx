@@ -74,7 +74,7 @@ function HomeHeader({
   brandRest: string;
 }) {
   return (
-    <header className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-5 pb-4">
+    <header className="header-gap relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-5 pb-4">
       <Link to="/" aria-label="Profile" className="relative z-10 flex min-w-0 items-center gap-2.5">
         <span className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-primary to-bank ring-2 ring-background shadow-card grid place-items-center text-primary-foreground font-semibold">
           R

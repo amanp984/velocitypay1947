@@ -359,7 +359,7 @@ export function BnhScreen({
       <div className="mx-auto w-full max-w-full overflow-x-hidden" style={{ backgroundColor: st.bg }}>
         {v.header && (
           <div
-            className="screen-pad pb-3 pt-safe"
+            className="header-gap screen-pad pb-3 pt-safe"
             style={{ backgroundColor: st.headerBg, color: st.headerText }}
           >
             <div className="flex min-w-0 items-center gap-2">
