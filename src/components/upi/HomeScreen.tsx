@@ -7,9 +7,11 @@ import { Link } from "@tanstack/react-router";
 import { Search, Bell, QrCode } from "lucide-react";
 import { type AppSettings } from "@/lib/app-settings";
 import { iconFor, type HomeConfig, type HomeGroup, type HomeItem } from "@/lib/home-config";
+import { normalizeSizeLayout, useScreenScale } from "@/lib/size-layout";
 
 /** Exported so the admin Home designer can render a live preview. */
 export function HomeScreenRenderer({ settings: s, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
+  useScreenScale(normalizeSizeLayout(s.sizeLayout), "home", !previewMode);
   const cfg = s.homeConfig;
   const groups = cfg.groups.filter((g) => g.enabled);
 
@@ -18,7 +20,7 @@ export function HomeScreenRenderer({ settings: s, previewMode = false }: { setti
 
   return (
     <div className={`w-full bg-muted/40 flex justify-center ${previewMode ? "" : "min-h-screen"}`}>
-      <div className={`relative w-full max-w-md bg-background ${previewMode ? "pb-8" : "min-h-screen pb-32"}`}>
+      <div className={`app-screen relative w-full max-w-md bg-background ${previewMode ? "pb-8" : "min-h-screen pb-32"}`}>
         <HomeHeader
           cfg={cfg}
           appLogoUrl={s.appLogoUrl}

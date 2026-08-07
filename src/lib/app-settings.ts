@@ -23,6 +23,7 @@ import {
 import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-int";
 import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
 import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
+import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, type SizeLayoutConfig } from "./size-layout";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -178,6 +179,9 @@ export type AppSettings = {
 
   // RECEIPT — post-payment receipt designer
   receiptInt: ReceiptIntConfig;
+
+  // Size & Layout — global sizing/spacing system
+  sizeLayout: SizeLayoutConfig;
 };
 
 
@@ -253,6 +257,7 @@ const DEFAULTS: AppSettings = {
   trxnInt: DEFAULT_TRXN_INT,
   bhInt: DEFAULT_BH_INT,
   receiptInt: DEFAULT_RECEIPT_INT,
+  sizeLayout: DEFAULT_SIZE_LAYOUT,
 };
 
 
@@ -325,6 +330,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.trxnInt = normalizeTrxnInt(merged.trxnInt);
   merged.bhInt = normalizeBhInt(merged.bhInt);
   merged.receiptInt = normalizeReceiptInt(merged.receiptInt);
+  merged.sizeLayout = normalizeSizeLayout(merged.sizeLayout);
   return merged;
 }
 
@@ -393,9 +399,6 @@ export function applyTheme(s: AppSettings) {
   root.dataset.elevation = s.cardElevation;
   root.dataset.compact = s.compactMode ? "on" : "off";
 
-  // Text scale (base font size on root)
-  const scaleMap: Record<string, string> = { small: "14px", normal: "16px", large: "18px" };
-  root.style.fontSize = scaleMap[s.textScale] || "16px";
 
   // Font
   const font = FONTS[s.fontKey] ?? FONTS.jakarta;
@@ -412,6 +415,9 @@ export function applyTheme(s: AppSettings) {
   if (s.appName) {
     document.title = `${s.appName} — UPI Payments`;
   }
+
+  // Size & Layout wins over the legacy text/radius knobs (applied last).
+  applySizeLayout(normalizeSizeLayout(s.sizeLayout));
 }
 
 function setLocal(s: AppSettings) {

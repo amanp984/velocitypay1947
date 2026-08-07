@@ -17,6 +17,7 @@ import {
   LayoutTemplate,
   Home,
   ListOrdered,
+  Ruler,
   ReceiptText,
 } from "lucide-react";
 import { adminCheck, adminLogout } from "@/lib/admin-auth.functions";
@@ -33,6 +34,7 @@ import { TrxnIntDesigner } from "@/components/admin/TrxnIntDesigner";
 import { BnhDesigner } from "@/components/admin/BnhDesigner";
 import { ReceiptDesigner } from "@/components/admin/ReceiptDesigner";
 import { HomeDesigner } from "@/components/admin/HomeDesigner";
+import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({ meta: [{ title: "Admin Dashboard — FreedomPay" }, { name: "robots", content: "noindex" }] }),
@@ -41,6 +43,7 @@ export const Route = createFileRoute("/admin/dashboard")({
 
 const SECTIONS = [
   { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
+  { id: "size-layout", label: "Size & Layout", icon: Ruler, Comp: SizeLayoutManager },
   { id: "home-int", label: "HOME", icon: Home, Comp: HomeDesigner },
   { id: "bh-int", label: "B&H", icon: ListOrdered, Comp: BnhDesigner },
   { id: "receipt-int", label: "RECEIPT", icon: ReceiptText, Comp: ReceiptDesigner },

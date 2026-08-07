@@ -38,6 +38,7 @@ import { rupeesInWords } from "@/lib/amount-in-words";
 import { shareReceipt } from "@/lib/receipt-image";
 import { statusMeta } from "@/lib/screen-config";
 import type { AppSettings } from "@/lib/app-settings";
+import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
 import {
   fontFamily,
   SHADOWS,
@@ -166,7 +167,9 @@ export function TrxnIntReceipt({
   const cfg = settings.trxnInt;
   const key = (presetKey ?? cfg.active) as keyof typeof cfg.presets;
   const preset = cfg.presets[key] ?? cfg.presets.int1;
-  const st = preset.style;
+  const sl = normalizeSizeLayout(settings.sizeLayout);
+  useScreenScale(sl, "receipt", !previewMode);
+  const st = scaleStyle(preset.style, screenScale(sl, "receipt"));
   const copy = useCopier(previewMode);
 
   const dt = new Date(txn.createdAt);
