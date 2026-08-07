@@ -344,8 +344,9 @@ export function ReceiptIntScreen({
       }}
     >
       <div
-        className="screen-pad mx-auto w-full max-w-md overflow-x-hidden pb-8 pt-6"
-        style={{ background: st.heroBg, display: "grid", gap: st.spacing }}
+        className="screen-pad mx-auto w-full max-w-md overflow-x-hidden pb-8"
+        // header gap doubles as the top offset for the receipt hero
+        style={{ background: st.heroBg, display: "grid", gap: st.spacing, paddingTop: "calc(0.5rem + var(--header-gap, 16px))" }}
       >
         {body}
         {extraSlot}

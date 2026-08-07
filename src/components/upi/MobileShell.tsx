@@ -32,7 +32,7 @@ export function TopBar({
   const router = useRouter();
   const fg = tone === "primary" ? "text-primary-foreground" : "text-foreground";
   return (
-    <div className={`flex items-center justify-between px-5 pt-5 pb-3 ${fg}`}>
+    <div className={`header-gap flex items-center justify-between px-5 pt-5 pb-3 ${fg}`}>
       <button
         onClick={() => router.history.back()}
         aria-label="Back"

@@ -158,6 +158,9 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* Admin-controlled gap between a page header/app bar and the first content block */
+.header-gap { margin-bottom: var(--header-gap, 16px); }
+
 /* Safe-area helper for phone bottom bars */
 .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 

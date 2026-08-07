@@ -226,7 +226,7 @@ function TopBar({
 }) {
   return (
     <div
-      className="flex items-center justify-between"
+      className="header-gap flex items-center justify-between"
       style={{ padding: `${st.padding * 0.75}px ${st.margin}px`, background: st.headerBg }}
     >
       <button onClick={onBack} className="flex items-center gap-2 font-semibold" style={{ fontSize: st.titleSize }}>

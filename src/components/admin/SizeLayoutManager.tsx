@@ -19,6 +19,8 @@ import { usePrimaryAccount, useTransactions } from "@/lib/upi-store";
 import {
   DEFAULT_SIZE_LAYOUT,
   FONT_STEPS,
+  HEADER_GAP_LABELS,
+  HEADER_GAP_STEPS,
   ICON_STEPS,
   RADIUS_STEPS,
   SPACING_STEPS,
@@ -199,6 +201,20 @@ export function SizeLayoutManager() {
                 onChange={(v) => set("txnCard", v as SizeLayoutConfig["txnCard"])}
               />
             </div>
+          </Card>
+
+          <Card>
+            <p className="mb-3 text-sm font-semibold">Header Gap</p>
+            <p className="mb-3 text-[11px] text-muted-foreground">
+              Vertical spacing between the page header/app bar and the first content block. Applies to every screen.
+            </p>
+            <NumSlider
+              label="Gap below header"
+              value={cfg.headerGap}
+              steps={HEADER_GAP_STEPS}
+              format={(v) => `${HEADER_GAP_LABELS[v] ?? ""} (${v}px)`}
+              onChange={(v) => set("headerGap", v)}
+            />
           </Card>
 
           <Card>
