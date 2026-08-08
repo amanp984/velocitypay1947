@@ -22,6 +22,7 @@ import {
 } from "./screen-config";
 import { DEFAULT_DEMO_SCHEDULE, normalizeDemoSchedule, type DemoScheduleConfig } from "./demo-schedule";
 import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-int";
+import { DEFAULT_HOME_INT, normalizeHomeInt, type HomeIntConfig } from "./home-int";
 import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
 import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
 import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, type SizeLayoutConfig } from "./size-layout";
@@ -173,6 +174,9 @@ export type AppSettings = {
   demoSchedule: DemoScheduleConfig;
   screens: ScreensConfig;
 
+  // HOME INT — home screen interface presets
+  homeInt: HomeIntConfig;
+
   // TRXN INT — transaction interface designer
   trxnInt: TrxnIntConfig;
 
@@ -257,6 +261,7 @@ const DEFAULTS: AppSettings = {
   scheduled: DEFAULT_SCHEDULED,
   demoSchedule: DEFAULT_DEMO_SCHEDULE,
   screens: DEFAULT_SCREENS,
+  homeInt: DEFAULT_HOME_INT,
   trxnInt: DEFAULT_TRXN_INT,
   bhInt: DEFAULT_BH_INT,
   receiptInt: DEFAULT_RECEIPT_INT,
@@ -331,6 +336,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.scheduled = normalizeScheduled(merged.scheduled);
   merged.demoSchedule = normalizeDemoSchedule(merged.demoSchedule);
   merged.screens = normalizeScreens(merged.screens);
+  merged.homeInt = normalizeHomeInt(merged.homeInt);
   merged.trxnInt = normalizeTrxnInt(merged.trxnInt);
   merged.bhInt = normalizeBhInt(merged.bhInt);
   merged.receiptInt = normalizeReceiptInt(merged.receiptInt);
