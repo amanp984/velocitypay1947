@@ -19,6 +19,7 @@ import {
   ListOrdered,
   Ruler,
   ReceiptText,
+  CalendarClock,
 } from "lucide-react";
 import { adminCheck, adminLogout } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
@@ -35,6 +36,7 @@ import { BnhDesigner } from "@/components/admin/BnhDesigner";
 import { ReceiptDesigner } from "@/components/admin/ReceiptDesigner";
 import { HomeDesigner } from "@/components/admin/HomeDesigner";
 import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
+import { ScheduledTransactions } from "@/components/admin/ScheduledTransactions";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({ meta: [{ title: "Admin Dashboard — FreedomPay" }, { name: "robots", content: "noindex" }] }),
@@ -53,6 +55,7 @@ const SECTIONS = [
   { id: "beneficiaries", label: "Beneficiaries", icon: Users, Comp: BeneficiaryManager },
   { id: "transactions", label: "Transactions", icon: Receipt, Comp: TransactionManager },
   { id: "txn-editor", label: "Transaction Editor", icon: Pencil, Comp: TransactionEditor },
+  { id: "scheduled-txns", label: "Scheduled Transactions", icon: CalendarClock, Comp: ScheduledTransactions },
   { id: "utr", label: "UTR Generator", icon: Hash, Comp: UtrGenerator },
   { id: "balance", label: "Balance", icon: Coins, Comp: BalanceManager },
   { id: "receipt", label: "Receipt Text", icon: FileText, Comp: ReceiptSettings },
