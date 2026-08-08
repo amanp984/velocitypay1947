@@ -99,7 +99,7 @@ export function ReceiptIntScreen({
   if (v.utr) detailRows.push({ k: L.utrLabel, val: txn.utr, copy: true });
   if (v.dateTime) detailRows.push({ k: L.dateLabel, val: dateTime });
   if (v.mode) detailRows.push({ k: L.modeLabel, val: L.modeValue });
-  if (v.note && txn.note) detailRows.push({ k: "Note", val: txn.note });
+  if (v.note) detailRows.push({ k: "Note", val: txn.note ?? "" });
 
   const rows = (
     <div style={{ display: "grid", gap: 10 }}>

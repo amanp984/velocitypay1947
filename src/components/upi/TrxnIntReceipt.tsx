@@ -381,7 +381,7 @@ function MoreDetails(ctx: Ctx) {
               <Row st={st} label="UTR" value={txn.utr} copyable onCopy={() => ctx.copy("UTR", txn.utr)} />
             )}
             {show("paymentMode") && <Row st={st} label="Payment Mode" value={mode} />}
-            {show("remarks") && txn.note && <Row st={st} label="Remarks" value={txn.note} />}
+            {show("remarks") && <Row st={st} label="Remarks" value={txn.note ?? ""} />}
           </div>
         </div>
       </div>
@@ -560,7 +560,7 @@ function Int1(ctx: Ctx) {
             <div style={{ color: st.mutedColor }}>{ctx.settings.appName} Transaction ID</div>
             <div className="font-bold break-all" style={{ fontSize: st.bodySize }}>{txn.txnId}</div>
           </div>
-          {show("remarks") && txn.note && <Row st={st} label="Remarks" value={txn.note} />}
+          {show("remarks") && <Row st={st} label="Remarks" value={txn.note ?? ""} />}
         </div>
 
         <Banner {...ctx} />
@@ -678,7 +678,7 @@ function Int2(ctx: Ctx) {
         )}
         {show("bankingName") && <Row st={st} label="Banking Name" value={txn.bankName || "UPI"} />}
         {show("amountInWords") && <Row st={st} label="Amount in Words" value={rupeesInWords(txn.amount)} />}
-        {show("remarks") && txn.note && <Row st={st} label="Remarks" value={txn.note} />}
+        {show("remarks") && <Row st={st} label="Remarks" value={txn.note ?? ""} />}
         <Row st={st} label={`${ctx.settings.appName} Transaction ID`} value={txn.txnId} />
         <MoreDetails {...ctx} />
         <Banner {...ctx} />
@@ -776,7 +776,7 @@ function Int3(ctx: Ctx) {
             </div>
           )}
           {show("paymentMode") && <Row st={st} label="Payment Mode" value={mode} />}
-          {show("remarks") && txn.note && <Row st={st} label="Remarks" value={txn.note} />}
+          {show("remarks") && <Row st={st} label="Remarks" value={txn.note ?? ""} />}
         </div>
 
         <MoreDetails {...ctx} />

@@ -20,6 +20,7 @@ import {
   type ScheduledConfig,
   type ScreensConfig,
 } from "./screen-config";
+import { DEFAULT_DEMO_SCHEDULE, normalizeDemoSchedule, type DemoScheduleConfig } from "./demo-schedule";
 import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-int";
 import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
 import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
@@ -169,6 +170,7 @@ export type AppSettings = {
   // Banner / scheduled outcomes / rearrangeable screens
   banner: BannerConfig;
   scheduled: ScheduledConfig;
+  demoSchedule: DemoScheduleConfig;
   screens: ScreensConfig;
 
   // TRXN INT — transaction interface designer
@@ -253,6 +255,7 @@ const DEFAULTS: AppSettings = {
   detailsConfig: DEFAULT_DETAILS_CONFIG,
   banner: DEFAULT_BANNER,
   scheduled: DEFAULT_SCHEDULED,
+  demoSchedule: DEFAULT_DEMO_SCHEDULE,
   screens: DEFAULT_SCREENS,
   trxnInt: DEFAULT_TRXN_INT,
   bhInt: DEFAULT_BH_INT,
@@ -326,6 +329,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.detailsConfig = normalizeDetailsConfig(merged.detailsConfig);
   merged.banner = normalizeBanner(merged.banner);
   merged.scheduled = normalizeScheduled(merged.scheduled);
+  merged.demoSchedule = normalizeDemoSchedule(merged.demoSchedule);
   merged.screens = normalizeScreens(merged.screens);
   merged.trxnInt = normalizeTrxnInt(merged.trxnInt);
   merged.bhInt = normalizeBhInt(merged.bhInt);

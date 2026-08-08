@@ -73,6 +73,7 @@ export function splitForSave(s: AppSettings) {
     detailsConfig: s.detailsConfig,
     banner: s.banner,
     scheduled: s.scheduled,
+    demoSchedule: s.demoSchedule,
     screens: s.screens,
     trxnInt: s.trxnInt,
     bhInt: s.bhInt,
