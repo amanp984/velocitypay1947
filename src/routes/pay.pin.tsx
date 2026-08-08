@@ -139,8 +139,8 @@ function PinScreen() {
               XXXX{draft.fromAccountMasked.replace(/\D/g, "").slice(-4) || "0000"}
             </div>
           </div>
-          <div className="text-right">
-            <img src={upiLogo.url} alt="UPI — Unified Payments Interface" className="h-11 w-auto ml-auto" />
+          <div className="flex items-center justify-center">
+            <img src={upiLogo.url} alt="UPI — Unified Payments Interface" className="h-7 w-auto" />
           </div>
         </div>
 
