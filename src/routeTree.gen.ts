@@ -17,7 +17,6 @@ import { Route as RechargeRouteImport } from './routes/recharge'
 import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
 import { Route as ManageAccountsRouteImport } from './routes/manage-accounts'
 import { Route as HistoryRouteImport } from './routes/history'
-import { Route as DevhomeRouteImport } from './routes/devhome'
 import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
 import { Route as BalanceRouteImport } from './routes/balance'
 import { Route as IndexRouteImport } from './routes/index'
@@ -71,11 +70,6 @@ const ManageAccountsRoute = ManageAccountsRouteImport.update({
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DevhomeRoute = DevhomeRouteImport.update({
-  id: '/devhome',
-  path: '/devhome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BeneficiariesRoute = BeneficiariesRouteImport.update({
@@ -153,7 +147,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
-  '/devhome': typeof DevhomeRoute
   '/history': typeof HistoryRouteWithChildren
   '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
@@ -177,7 +170,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
-  '/devhome': typeof DevhomeRoute
   '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
@@ -201,7 +193,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
-  '/devhome': typeof DevhomeRoute
   '/history': typeof HistoryRouteWithChildren
   '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
@@ -228,7 +219,6 @@ export interface FileRouteTypes {
     | '/'
     | '/balance'
     | '/beneficiaries'
-    | '/devhome'
     | '/history'
     | '/manage-accounts'
     | '/pay-anyone'
@@ -252,7 +242,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/balance'
-    | '/devhome'
     | '/manage-accounts'
     | '/pay-anyone'
     | '/recharge'
@@ -275,7 +264,6 @@ export interface FileRouteTypes {
     | '/'
     | '/balance'
     | '/beneficiaries'
-    | '/devhome'
     | '/history'
     | '/manage-accounts'
     | '/pay-anyone'
@@ -301,7 +289,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BalanceRoute: typeof BalanceRoute
   BeneficiariesRoute: typeof BeneficiariesRouteWithChildren
-  DevhomeRoute: typeof DevhomeRoute
   HistoryRoute: typeof HistoryRouteWithChildren
   ManageAccountsRoute: typeof ManageAccountsRoute
   PayAnyoneRoute: typeof PayAnyoneRoute
@@ -373,13 +360,6 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/devhome': {
-      id: '/devhome'
-      path: '/devhome'
-      fullPath: '/devhome'
-      preLoaderRoute: typeof DevhomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/beneficiaries': {
@@ -527,7 +507,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BalanceRoute: BalanceRoute,
   BeneficiariesRoute: BeneficiariesRouteWithChildren,
-  DevhomeRoute: DevhomeRoute,
   HistoryRoute: HistoryRouteWithChildren,
   ManageAccountsRoute: ManageAccountsRoute,
   PayAnyoneRoute: PayAnyoneRoute,
