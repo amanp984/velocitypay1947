@@ -73,8 +73,18 @@ function PinScreen() {
           note: draft.note,
         });
         // Admin-scheduled outcome (status/note) is applied to the created row.
-        await applyScheduledOutcome(txn).catch(() => null);
-        // Keep the transfer animation visible ~3.4s, then success ~1.1s
+        // Admin scheduled rule (account + IFSC / UPI match) re-stamps the
+        // demo transaction with the configured UTR / date / time / status.
+        const scheduled = await applyScheduledRule(txn, {
+          accountNumber: draft.accountNumber,
+          ifsc: draft.ifsc,
+          upiId: draft.upiId,
+          bankId: draft.bankId,
+          amount: draft.amount!,
+        }).catch(() => null);
+        // Legacy rule-based outcome (no scheduled rule matched).
+        if (!scheduled) await applyScheduledOutcome(txn).catch(() => null);
+
         const elapsed = Date.now() - startedAt;
         const wait = Math.max(0, 3400 - elapsed);
         setTimeout(() => {
