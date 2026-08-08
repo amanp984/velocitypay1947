@@ -12,6 +12,7 @@ import {
 } from "@/lib/upi-store";
 import { TransferAnimation } from "@/components/upi/TransferAnimation";
 import { applyScheduledOutcome } from "@/lib/scheduled";
+import { applyScheduledRule } from "@/lib/demo-schedule";
 import { useAppSettings } from "@/lib/app-settings";
 import upiLogo from "@/assets/upi-logo.png.asset.json";
 
