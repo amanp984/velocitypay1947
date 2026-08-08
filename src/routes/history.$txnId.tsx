@@ -274,7 +274,7 @@ export function DetailsScreenRenderer({
                   {show("time") && <DetailRow label="Time" value={time} />}
                   {show("status") && <DetailRow label="Status" value={sMeta.label} />}
                   {show("paymentMode") && <DetailRow label="Payment Mode" value={override?.paymentMode ?? (txn.upiId ? "UPI" : "Bank Account")} />}
-                  {txn.note && <DetailRow label="Remarks" value={txn.note} />}
+                  <DetailRow label="Remarks" value={txn.note ?? ""} />
                 </div>
               </div>
             </div>

@@ -1,6 +1,6 @@
 /**
  * Admin utility: generate & clear demo transactions.
- * Demo rows are tagged with note starting `[DEMO]` so they can be removed
+ * Demo rows have a NULL sender_account_id (real payments always set it) so they can be removed
  * later without touching real transactions.
  */
 import { supabase } from "@/integrations/supabase/client";
@@ -107,7 +107,7 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
       transaction_id: randomUtr(),
       status: "success",
       type: "sent",
-      note: `${DEMO_TAG} generated`,
+      note: null,
       created_at: randomTimestamp().toISOString(),
     });
   }
@@ -124,7 +124,7 @@ export async function clearDemoTransactions(): Promise<number> {
     .from("transactions")
     .delete()
     .eq("owner_id", owner)
-    .like("note", `${DEMO_TAG}%`)
+    .is("sender_account_id", null)
     .select("id");
   if (error) throw error;
   return (data ?? []).length;
