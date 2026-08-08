@@ -231,7 +231,7 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 * { -webkit-tap-highlight-color: transparent; }
-img, svg, video, canvas { max-width: 100%; height: auto; }
+:where(img, svg, video, canvas) { max-width: 100%; height: auto; }
 input, select, textarea, button { font-size: inherit; max-width: 100%; }
 
 /* Full-bleed mobile screen wrapper: fills any phone, never overflows */

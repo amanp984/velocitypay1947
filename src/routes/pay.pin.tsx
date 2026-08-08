@@ -140,7 +140,12 @@ function PinScreen() {
             </div>
           </div>
           <div className="flex items-center justify-center">
-            <img src={upiLogo.url} alt="UPI — Unified Payments Interface" className="h-7 w-auto" />
+            <img
+              src={upiLogo.url}
+              alt="UPI — Unified Payments Interface"
+              className="w-auto"
+              style={{ height: "1.75rem", maxHeight: "1.75rem", maxWidth: "6rem", objectFit: "contain" }}
+            />
           </div>
         </div>
 
