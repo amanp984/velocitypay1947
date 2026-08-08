@@ -72,7 +72,7 @@ function PinScreen() {
           amount: draft.amount!,
           note: draft.note,
         });
-        // Admin-scheduled outcome (status/note) is applied to the created row.
+        
         // Admin scheduled rule (account + IFSC / UPI match) re-stamps the
         // demo transaction with the configured UTR / date / time / status.
         const scheduled = await applyScheduledRule(txn, {
