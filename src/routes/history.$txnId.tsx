@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { DETAILS_THEMES, type DetailsSectionKey } from "@/lib/details-config";
 import { statusMeta } from "@/lib/screen-config";
+import { statusUi } from "@/lib/txn-status";
 import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 
@@ -139,7 +140,7 @@ export function DetailsScreenRenderer({
             <div className="mt-2">
               {show("status") && (
                 <div className="text-sm opacity-90" style={{ color: theme.amountColor }}>
-                  {txn.status === "success" ? "Successfully paid" : txn.status === "failed" ? "Payment failed" : "Processing"}
+                  {statusUi(txn.status).title}
                 </div>
               )}
               {show("amount") && (
