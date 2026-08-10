@@ -14,6 +14,7 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { shareReceipt } from "@/lib/receipt-image";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { ReceiptIntScreen } from "@/components/upi/ReceiptIntScreen";
+import { PaymentResultScreen } from "@/components/upi/PaymentResultScreen";
 import type { SuccessConfig } from "@/lib/success-config";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 import { useEffect, useState } from "react";
@@ -21,7 +22,7 @@ import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/pay/success/$txnId")({
-  head: () => ({ meta: [{ title: "Payment Successful — FreedomPay" }] }),
+  head: () => ({ meta: [{ title: "Payment Result — FreedomPay" }] }),
   component: Success,
 });
 
@@ -81,6 +82,11 @@ export function SuccessScreenRenderer({
   onDismissSave?: () => void;
   previewMode?: boolean;
 }) {
+  // A non-successful payment never renders the success receipt.
+  if (txn.status !== "success") {
+    return <PaymentResultScreen txn={txn} previewMode={previewMode} />;
+  }
+
   if (settings.receiptInt.enabled) {
     return (
       <ReceiptIntScreen

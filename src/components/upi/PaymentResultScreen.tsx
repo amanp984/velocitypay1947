@@ -33,7 +33,7 @@ export function PaymentResultScreen({
     { hour: "numeric", minute: "2-digit", hour12: true },
   )}`;
   const receiver = txn.upiId ?? (txn.accountNumber ? `${txn.bankName} • ${maskAccount(txn.accountNumber)}` : txn.bankName);
-  const showUtr = !!txn.utr && txn.status !== "failed" ? true : !!txn.utr && txn.status === "failed" ? true : false;
+  const showUtr = !!txn.utr;
 
   return (
     <div className="app-screen min-h-[100dvh] w-full flex justify-center bg-background">
