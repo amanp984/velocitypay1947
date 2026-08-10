@@ -200,28 +200,30 @@ export function BnhScreen({
     const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     const time = dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
     const meta = statusMeta(t.status);
+    const sui = statusUi(t.status);
     const bank = getBankByName(t.bankName);
-    const sign = t.type === "sent" ? "-" : "+";
+    const credit = direction(t) === "credit";
+    const sign = directionSign(t);
 
     const badge = v.statusBadge ? (
       st.badgeStyle === "dot" ? (
-        <span className="inline-flex items-center gap-1" style={{ fontSize: st.bodySize - 3, color: st.mutedColor }}>
-          <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} /> {meta.label}
+        <span className="inline-flex items-center gap-1" style={{ fontSize: st.bodySize - 3, color: sui.color }}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: sui.color }} /> {sui.label}
         </span>
       ) : (
         <span
-          className={st.badgeStyle === "soft" ? meta.tone : ""}
           style={{
             fontSize: st.bodySize - 3,
             fontWeight: 600,
             borderRadius: 999,
             padding: "2px 8px",
             display: "inline-block",
-            ...(st.badgeStyle === "solid" ? { backgroundColor: st.accent, color: "#fff" } : {}),
-            ...(st.badgeStyle === "outline" ? { border: `1px solid ${st.mutedColor}66`, color: st.mutedColor } : {}),
+            ...(st.badgeStyle === "solid" ? { backgroundColor: sui.color, color: "#fff" } : {}),
+            ...(st.badgeStyle === "soft" ? { backgroundColor: sui.tint, color: sui.color } : {}),
+            ...(st.badgeStyle === "outline" ? { border: `1px solid ${sui.color}66`, color: sui.color } : {}),
           }}
         >
-          {meta.label}
+          {sui.label}
         </span>
       )
     ) : null;
