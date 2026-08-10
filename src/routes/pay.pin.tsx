@@ -83,18 +83,22 @@ function PinScreen() {
           amount: draft.amount!,
         }).catch(() => null);
         // Legacy rule-based outcome (no scheduled rule matched).
-        if (!scheduled) await applyScheduledOutcome(txn).catch(() => null);
+        const legacy = scheduled ? null : await applyScheduledOutcome(txn).catch(() => null);
+
+        // Final result follows the demo status the record ended up with.
+        const finalStatus = scheduled?.status ?? legacy ?? txn.status;
+        const ok = finalStatus === "success";
 
         const elapsed = Date.now() - startedAt;
         const wait = Math.max(0, 3400 - elapsed);
         setTimeout(() => {
           if (cancelled) return;
-          setPhase("success");
+          if (ok) setPhase("success");
           setTimeout(() => {
             if (cancelled) return;
             clearDraft();
             nav({ to: "/pay/success/$txnId", params: { txnId: txn.id } });
-          }, 1100);
+          }, ok ? 1100 : 200);
         }, wait);
 
       } catch (e: any) {

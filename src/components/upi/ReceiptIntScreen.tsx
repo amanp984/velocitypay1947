@@ -8,6 +8,7 @@ import { AlertTriangle, Check, Clock, Copy, Loader2, Share2 } from "lucide-react
 import { toast } from "sonner";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
+import { statusUi } from "@/lib/txn-status";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { shareReceipt } from "@/lib/receipt-image";
 import { formatINR, maskAccount, type Transaction } from "@/lib/upi-store";
@@ -69,6 +70,9 @@ export function ReceiptIntScreen({
 
   const iconRadius = st.iconShape === "circle" ? 999 : st.iconShape === "rounded" ? 16 : 6;
 
+  const sui = statusUi(txn.status);
+  const isOk = txn.status === "success";
+
   const icon = v.statusIcon ? (
     <div
       className="grid place-items-center"
@@ -76,12 +80,12 @@ export function ReceiptIntScreen({
         height: st.iconSize,
         width: st.iconSize,
         borderRadius: iconRadius,
-        backgroundColor: st.iconBg,
+        backgroundColor: isOk ? st.iconBg : sui.tint,
         margin: st.align === "center" ? "0 auto" : undefined,
         boxShadow: SHADOWS[st.shadow],
       }}
     >
-      <StatusGlyph status={txn.status} size={st.iconSize * 0.5} color={st.iconColor} />
+      <StatusGlyph status={txn.status} size={st.iconSize * 0.5} color={isOk ? st.iconColor : sui.color} />
     </div>
   ) : null;
 
@@ -99,6 +103,7 @@ export function ReceiptIntScreen({
   if (v.utr) detailRows.push({ k: L.utrLabel, val: txn.utr, copy: true });
   if (v.dateTime) detailRows.push({ k: L.dateLabel, val: dateTime });
   if (v.mode) detailRows.push({ k: L.modeLabel, val: L.modeValue });
+  detailRows.push({ k: "Status", val: sui.label });
   if (v.note) detailRows.push({ k: "Note", val: txn.note ?? "" });
 
   const rows = (
@@ -212,14 +217,19 @@ export function ReceiptIntScreen({
       {v.statusTitle && (
         <h1
           className="mt-3"
-          style={{ fontSize: st.titleSize, fontWeight: 700, fontFamily: fontFamily(st.titleFont), color: st.heroText }}
+          style={{
+            fontSize: st.titleSize,
+            fontWeight: 700,
+            fontFamily: fontFamily(st.titleFont),
+            color: isOk ? st.heroText : sui.color,
+          }}
         >
-          {L.statusTitle}
+          {isOk ? L.statusTitle : sui.title}
         </h1>
       )}
       {v.subtitle && (
         <p className="mt-1" style={{ fontSize: st.bodySize, color: st.mutedColor }}>
-          {L.subtitle}
+          {isOk ? L.subtitle : sui.message}
         </p>
       )}
     </div>
