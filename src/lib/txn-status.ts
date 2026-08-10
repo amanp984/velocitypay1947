@@ -1,0 +1,86 @@
+/**
+ * Shared status + direction presentation helpers for the demo/simulation
+ * transaction system. Every screen (history, details, receipt, payment
+ * result, statement) reads from here so a transaction can never look
+ * successful on one screen and failed on another.
+ *
+ * Presentation only — no payment logic.
+ */
+import type { Transaction } from "@/lib/upi-store";
+
+export type TxnStatus = "success" | "pending" | "processing" | "failed";
+
+export const TXN_STATUSES: TxnStatus[] = ["success", "pending", "processing", "failed"];
+
+export type StatusUi = {
+  key: TxnStatus;
+  /** Short label for chips / rows. */
+  label: string;
+  /** Big screen title. */
+  title: string;
+  /** Explanatory line under the title. */
+  message: string;
+  /** Primary colour. */
+  color: string;
+  /** Soft background tint. */
+  tint: string;
+};
+
+export const STATUS_UI: Record<TxnStatus, StatusUi> = {
+  success: {
+    key: "success",
+    label: "Success",
+    title: "Payment Successful",
+    message: "The amount has been transferred to the recipient.",
+    color: "#16a34a",
+    tint: "#e8f7ee",
+  },
+  pending: {
+    key: "pending",
+    label: "Pending",
+    title: "Payment Pending",
+    message: "The bank has not confirmed this payment yet. It may take a few minutes.",
+    color: "#d97706",
+    tint: "#fef3c7",
+  },
+  processing: {
+    key: "processing",
+    label: "Processing",
+    title: "Payment Processing",
+    message: "Your payment is being processed. The status will update automatically.",
+    color: "#2563eb",
+    tint: "#dbeafe",
+  },
+  failed: {
+    key: "failed",
+    label: "Failed",
+    title: "Payment Failed",
+    message: "The payment could not be completed. No amount was transferred.",
+    color: "#dc2626",
+    tint: "#fee2e2",
+  },
+};
+
+export function statusUi(status?: string): StatusUi {
+  return STATUS_UI[(status ?? "success") as TxnStatus] ?? STATUS_UI.success;
+}
+
+/* ── direction (debit / credit) ─────────────────────────────────────── */
+export type Direction = "debit" | "credit";
+
+export function direction(txn: Pick<Transaction, "type">): Direction {
+  return txn.type === "received" ? "credit" : "debit";
+}
+export function directionLabel(txn: Pick<Transaction, "type">): string {
+  return direction(txn) === "credit" ? "Credit" : "Debit";
+}
+export function directionSign(txn: Pick<Transaction, "type">): string {
+  return direction(txn) === "credit" ? "+" : "-";
+}
+export const CREDIT_COLOR = "#16a34a";
+export const DEBIT_COLOR = "#dc2626";
+
+/** UPI vs bank-account payment mode. */
+export function txnMode(txn: Pick<Transaction, "upiId">): "UPI" | "Bank Transfer" {
+  return txn.upiId ? "UPI" : "Bank Transfer";
+}
