@@ -13,7 +13,6 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { getBankByName } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { formatINR, maskAccount, type MyAccount, type Transaction } from "@/lib/upi-store";
-import { statusMeta } from "@/lib/screen-config";
 import { CREDIT_COLOR, DEBIT_COLOR, direction, directionSign, statusUi } from "@/lib/txn-status";
 import { SHADOWS, fontFamily, type BhPreset } from "@/lib/bnh-int";
 import type { AppSettings } from "@/lib/app-settings";
@@ -200,7 +199,6 @@ export function BnhScreen({
     const dt = new Date(t.createdAt);
     const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     const time = dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
-    const meta = statusMeta(t.status);
     const sui = statusUi(t.status);
     const bank = getBankByName(t.bankName);
     const credit = direction(t) === "credit";
