@@ -81,6 +81,14 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
     .eq("owner_id", owner);
   const usedUtrs = new Set<string>((existing ?? []).map((r) => r.utr as string));
 
+  // Realistic mix: ~60% debit / 40% credit, mostly successful with a
+  // sprinkle of failed / pending / processing, and both UPI and bank rails.
+  const STATUS_POOL = [
+    "success", "success", "success", "success", "success", "success", "success",
+    "failed", "failed", "pending", "processing",
+  ] as const;
+  const TYPE_POOL = ["sent", "sent", "sent", "received", "received"] as const;
+
   const rows: Record<string, unknown>[] = [];
   for (let i = 0; i < n; i++) {
     let utr = randomUtr();
@@ -91,22 +99,29 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
     const senderId = pick(SENDER_BANK_IDS);
     const receiver = pick(receiverPool);
     const acctNum = randomAccount();
+    const status = pick([...STATUS_POOL]);
+    const type = pick([...TYPE_POOL]);
+    const viaUpi = Math.random() < 0.45;
+    const name = randomName();
+    const upiId = viaUpi
+      ? `${name.split(" ")[0].toLowerCase()}${randInt(10, 99)}@${pick(["okaxis", "ybl", "oksbi", "paytm", "ibl"])}`
+      : null;
 
     rows.push({
       owner_id: owner,
       sender_bank_id: senderId,
       sender_bank_name: senderMap[senderId],
       sender_account_masked: "xx" + String(randInt(1000, 9999)),
-      receiver_name: randomName(),
-      receiver_bank_id: receiver.id,
-      receiver_bank: receiver.name,
-      receiver_account: acctNum,
-      receiver_upi_id: null,
+      receiver_name: name,
+      receiver_bank_id: viaUpi ? null : receiver.id,
+      receiver_bank: viaUpi ? "UPI" : receiver.name,
+      receiver_account: viaUpi ? null : acctNum,
+      receiver_upi_id: upiId,
       amount: pick(AMOUNTS),
       utr,
       transaction_id: randomUtr(),
-      status: "success",
-      type: "sent",
+      status,
+      type,
       note: null,
       created_at: randomTimestamp().toISOString(),
     });

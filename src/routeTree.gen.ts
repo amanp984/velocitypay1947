@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TravelRouteImport } from './routes/travel'
 import { Route as ToBankRouteImport } from './routes/to-bank'
+import { Route as StatementRouteImport } from './routes/statement'
 import { Route as SelfTransferRouteImport } from './routes/self-transfer'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as RechargeRouteImport } from './routes/recharge'
@@ -40,6 +41,11 @@ const TravelRoute = TravelRouteImport.update({
 const ToBankRoute = ToBankRouteImport.update({
   id: '/to-bank',
   path: '/to-bank',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatementRoute = StatementRouteImport.update({
+  id: '/statement',
+  path: '/statement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SelfTransferRoute = SelfTransferRouteImport.update({
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
+  '/statement': typeof StatementRoute
   '/to-bank': typeof ToBankRouteWithChildren
   '/travel': typeof TravelRoute
   '/admin/dashboard': typeof AdminDashboardRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
+  '/statement': typeof StatementRoute
   '/travel': typeof TravelRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
+  '/statement': typeof StatementRoute
   '/to-bank': typeof ToBankRouteWithChildren
   '/travel': typeof TravelRoute
   '/admin/dashboard': typeof AdminDashboardRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/recharge'
     | '/scan'
     | '/self-transfer'
+    | '/statement'
     | '/to-bank'
     | '/travel'
     | '/admin/dashboard'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/recharge'
     | '/scan'
     | '/self-transfer'
+    | '/statement'
     | '/travel'
     | '/admin/dashboard'
     | '/beneficiaries/add'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/recharge'
     | '/scan'
     | '/self-transfer'
+    | '/statement'
     | '/to-bank'
     | '/travel'
     | '/admin/dashboard'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   RechargeRoute: typeof RechargeRoute
   ScanRoute: typeof ScanRoute
   SelfTransferRoute: typeof SelfTransferRoute
+  StatementRoute: typeof StatementRoute
   ToBankRoute: typeof ToBankRouteWithChildren
   TravelRoute: typeof TravelRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/to-bank'
       fullPath: '/to-bank'
       preLoaderRoute: typeof ToBankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/statement': {
+      id: '/statement'
+      path: '/statement'
+      fullPath: '/statement'
+      preLoaderRoute: typeof StatementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/self-transfer': {
@@ -513,6 +533,7 @@ const rootRouteChildren: RootRouteChildren = {
   RechargeRoute: RechargeRoute,
   ScanRoute: ScanRoute,
   SelfTransferRoute: SelfTransferRoute,
+  StatementRoute: StatementRoute,
   ToBankRoute: ToBankRouteWithChildren,
   TravelRoute: TravelRoute,
   AdminDashboardRoute: AdminDashboardRoute,
@@ -524,13 +545,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
