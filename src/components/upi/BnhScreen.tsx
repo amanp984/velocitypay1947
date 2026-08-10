@@ -99,20 +99,27 @@ export function BnhScreen({
       )}
       {v.quickTiles && (
         <div className="mt-4 grid grid-cols-3 gap-2">
-          {L.quickTiles.split(",").filter(Boolean).map((t) => (
-            <span
-              key={t}
-              className="px-2 py-2 text-center"
-              style={{
-                fontSize: st.bodySize - 2,
-                fontWeight: 600,
-                borderRadius: Math.min(st.radius, 14),
-                backgroundColor: `${st.balanceText}22`,
-              }}
-            >
-              {t.trim()}
-            </span>
-          ))}
+          {L.quickTiles.split(",").filter(Boolean).map((raw) => {
+            const t = raw.trim();
+            const tileStyle: React.CSSProperties = {
+              fontSize: st.bodySize - 2,
+              fontWeight: 600,
+              borderRadius: Math.min(st.radius, 14),
+              backgroundColor: `${st.balanceText}22`,
+            };
+            if (/statement/i.test(t) && !previewMode) {
+              return (
+                <Link key={t} to="/statement" className="px-2 py-2 text-center" style={tileStyle}>
+                  {t}
+                </Link>
+              );
+            }
+            return (
+              <span key={t} className="px-2 py-2 text-center" style={tileStyle}>
+                {t}
+              </span>
+            );
+          })}
         </div>
       )}
     </div>
