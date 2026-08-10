@@ -14,6 +14,7 @@ import { getBankByName } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { formatINR, maskAccount, type MyAccount, type Transaction } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
+import { CREDIT_COLOR, DEBIT_COLOR, direction, directionSign, statusUi } from "@/lib/txn-status";
 import { SHADOWS, fontFamily, type BhPreset } from "@/lib/bnh-int";
 import type { AppSettings } from "@/lib/app-settings";
 import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
@@ -264,7 +265,10 @@ export function BnhScreen({
         </div>
         <div className="shrink-0 text-right">
           {v.amount && (
-            <div className="tabular-nums" style={{ fontSize: st.bodySize + 2, fontWeight: 700 }}>
+            <div
+              className="tabular-nums"
+              style={{ fontSize: st.bodySize + 2, fontWeight: 700, color: credit ? CREDIT_COLOR : DEBIT_COLOR }}
+            >
               {sign}
               {formatINR(t.amount)}
             </div>
