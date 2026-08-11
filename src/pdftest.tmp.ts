@@ -1,0 +1,13 @@
+import { buildStatementPdf } from "./lib/statement-pdf";
+import { buildStatementCsv } from "./lib/statement";
+const acct:any={id:"a",bankId:"federal",bankName:"Federal Bank",accountNumber:"123456789460",holderName:"Rahul Sharma",balance:5000,isPrimary:true,ifsc:"FDRL0001234"};
+const mk=(i:number,st:string,type:string)=>({id:"t"+i,type,status:st,amount:100*i+49.5,beneficiaryName:"Payee "+i,bankName:"HDFC Bank",accountNumber:"99887766554",upiId:"payee"+i+"@upi",utr:"41234567890"+i,txnId:"TXN"+i,note:i%2?"Rent":undefined,createdAt:Date.now()-i*86400000});
+const rows:any[]=[];let i=1;
+for(const st of ["success","failed","pending","processing"]) for(const ty of ["sent","received"]) rows.push(mk(i++,st,ty));
+for(;i<40;i++) rows.push(mk(i,"success",i%3?"sent":"received"));
+const csv=buildStatementCsv(rows,acct,{filterLabel:"All",range:{}});
+console.log("csv lines",csv.split("\r\n").length, /DEMO/i.test(csv)?"HAS DEMO":"clean");
+const doc=await buildStatementPdf(rows,acct,{filterLabel:"All",range:{}});
+const buf=Buffer.from(doc.output("arraybuffer"));
+await Bun.write("/tmp/browser/stmt/out.pdf",buf);
+console.log("pdf bytes",buf.length,"pages",doc.getNumberOfPages());
