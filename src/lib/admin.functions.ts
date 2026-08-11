@@ -175,3 +175,40 @@ function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>
   return out;
 }
 
+
+const ACCOUNT_FIELDS = [
+  "bank_id",
+  "holder_name",
+  "account_number",
+  "ifsc",
+  "available_balance",
+  "account_type",
+  "is_active",
+  "is_primary",
+];
+
+/**
+ * Admin-only update of an account row (balance, holder, bank, etc.).
+ *
+ * The database blocks these column changes for the app's own (user) role, so
+ * balance/account edits are only possible through this admin-gated function.
+ */
+export const adminUpdateAccount = createServerFn({ method: "POST" })
+  .inputValidator((data: { id: string; ownerId?: string; patch: Record<string, unknown> }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = {};
+    for (const k of ACCOUNT_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(data.patch, k)) patch[k] = data.patch[k];
+    }
+    if (patch.is_primary === true && data.ownerId) {
+      await supabaseAdmin.from("accounts").update({ is_primary: false } as never).eq("owner_id", data.ownerId);
+    }
+    const { error } = await supabaseAdmin.from("accounts").update(patch as never).eq("id", data.id);
+    if (error) {
+      console.error("[adminUpdateAccount]", error, patch);
+      throw error;
+    }
+    return { ok: true };
+  });

@@ -606,12 +606,19 @@ export async function deleteAccount(id: string) {
   emit();
 }
 
+/**
+ * Balance edits are ADMIN-ONLY: the write goes through an admin-gated server
+ * function (service role) and the database rejects balance changes made with
+ * the app's user role, so the normal UI can never change a balance.
+ */
 export async function updateAccountBalance(id: string, balance: number) {
-  await supabase.from("accounts").update({ available_balance: balance }).eq("id", id);
+  const { adminUpdateAccount } = await import("./admin.functions");
+  await adminUpdateAccount({ data: { id, patch: { available_balance: balance } } });
   _acc = _acc.map((a) => (a.id === id ? { ...a, balance } : a));
   saveCache(ACC_KEY, _acc);
   emit();
 }
+
 
 /* -------- React hooks -------- */
 const EMPTY_BENF: Beneficiary[] = [];
@@ -860,9 +867,6 @@ export async function updateAccountFull(
   patch: Partial<Pick<MyAccount, "bankId" | "holderName" | "accountNumber" | "ifsc" | "balance" | "accountType" | "isActive" | "isPrimary">>,
 ) {
   const owner = await ensureAuth();
-  if (patch.isPrimary) {
-    await supabase.from("accounts").update({ is_primary: false }).eq("owner_id", owner);
-  }
   const dbPatch: Record<string, unknown> = {};
   if (patch.bankId !== undefined) dbPatch.bank_id = await resolveBankId(patch.bankId);
   if (patch.holderName !== undefined) dbPatch.holder_name = patch.holderName;
@@ -872,9 +876,12 @@ export async function updateAccountFull(
   if (patch.accountType !== undefined) dbPatch.account_type = patch.accountType;
   if (patch.isActive !== undefined) dbPatch.is_active = patch.isActive;
   if (patch.isPrimary !== undefined) dbPatch.is_primary = patch.isPrimary;
-  await supabase.from("accounts").update(dbPatch as never).eq("id", id);
+  // Admin-gated server function (service role); user role cannot write these.
+  const { adminUpdateAccount } = await import("./admin.functions");
+  await adminUpdateAccount({ data: { id, ownerId: owner, patch: dbPatch } });
   await refetchOwnerData(owner);
 }
+
 
 export async function adjustBalance(id: string, delta: number) {
   const acc = _acc.find((a) => a.id === id);
