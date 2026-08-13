@@ -42,7 +42,16 @@ export type BhVisibilityKey =
   | "statusBadge"
   | "dateTime"
   | "amount"
-  | "utrLine";
+  | "utrLine"
+  | "txnIdLine"
+  | "directionIcon"
+  | "directionText"
+  | "senderBank"
+  | "last4"
+  | "monthGroups"
+  | "monthTotals"
+  | "tabs"
+  | "statementsButton";
 
 export const BH_VISIBILITY: { key: BhVisibilityKey; label: string }[] = [
   { key: "header", label: "Page header" },
@@ -61,7 +70,17 @@ export const BH_VISIBILITY: { key: BhVisibilityKey; label: string }[] = [
   { key: "dateTime", label: "Date & time" },
   { key: "amount", label: "Amount" },
   { key: "utrLine", label: "UTR line" },
+  { key: "txnIdLine", label: "Transaction ID line" },
+  { key: "directionIcon", label: "Direction icon" },
+  { key: "directionText", label: "“Money sent to / received from”" },
+  { key: "senderBank", label: "Debited-from bank line" },
+  { key: "last4", label: "Account last 4 digits" },
+  { key: "monthGroups", label: "Monthly grouping" },
+  { key: "monthTotals", label: "Monthly totals" },
+  { key: "tabs", label: "Tabs row" },
+  { key: "statementsButton", label: "My Statements button" },
 ];
+
 
 export type BhStyle = {
   bg: string;
