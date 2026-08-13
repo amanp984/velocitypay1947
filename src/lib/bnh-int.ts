@@ -173,6 +173,13 @@ const BASE_LABELS: BhLabels = {
   manageAccounts: "Manage Accounts",
   emptyText: "No transactions yet.",
   quickTiles: "Statement,Limits,Rewards",
+  tabPrimary: "All Transactions",
+  tabSecondary: "Pocket Money",
+  bannerTitle: "Total Cashback",
+  bannerSubtitle: "Earn up to ₹250 cashback every month",
+  statementsLabel: "My Statements",
+  sentText: "Money sent to",
+  receivedText: "Money received from",
 };
 
 const BASE_STYLE: BhStyle = {
@@ -204,6 +211,19 @@ const BASE_STYLE: BhStyle = {
   bannerPosition: "belowBalance",
   listStyle: "rows",
   animation: "fade",
+  successColor: "#16a34a",
+  failedColor: "#dc2626",
+  pendingColor: "#d97706",
+  processingColor: "#2563eb",
+  headerHeight: 52,
+  rowHeight: 14,
+  padX: 16,
+  padY: 12,
+  nameSize: 14,
+  dateSize: 11,
+  statusSize: 10,
+  iconStyle: "circle",
+  bannerImage: "",
 };
 
 function preset(layout: BhPresetKey, style: Partial<BhStyle>, labels: Partial<BhLabels> = {}): BhPreset {
@@ -215,11 +235,62 @@ function preset(layout: BhPresetKey, style: Partial<BhStyle>, labels: Partial<Bh
   };
 }
 
+const DARK_STYLE: Partial<BhStyle> = {
+  bg: "#08090c",
+  headerBg: "#08090c",
+  headerText: "#f8fafc",
+  cardBg: "#14161b",
+  textColor: "#f8fafc",
+  mutedColor: "#94a3b8",
+  accent: "#f97316",
+  balanceFrom: "#14161b",
+  balanceTo: "#14161b",
+  balanceText: "#f8fafc",
+};
+
 export const DEFAULT_BH_INT: BhIntConfig = {
   enabled: true,
   active: "bh1",
   presets: {
     bh1: preset("bh1", { listStyle: "rows" }),
+    bh5: preset(
+      "bh5",
+      {
+        ...DARK_STYLE,
+        radius: 20,
+        shadow: "none",
+        badgeStyle: "soft",
+        chipStyle: "pill",
+        searchStyle: "filled",
+        titleSize: 18,
+        amountSize: 26,
+        nameSize: 15,
+        rowHeight: 16,
+        successColor: "#22c55e",
+      },
+      { pageTitle: "Transaction History", listTitle: "" },
+    ),
+    bh6: preset(
+      "bh6",
+      {
+        ...DARK_STYLE,
+        bg: "#000000",
+        headerBg: "#000000",
+        cardBg: "#0d0f14",
+        accent: "#8b5cf6",
+        radius: 18,
+        shadow: "none",
+        titleSize: 30,
+        amountSize: 24,
+        nameSize: 15,
+        rowHeight: 16,
+        searchStyle: "filled",
+        iconStyle: "ring",
+        successColor: "#22c55e",
+      },
+      { pageTitle: "History", listTitle: "" },
+    ),
+
     bh2: preset(
       "bh2",
       {
