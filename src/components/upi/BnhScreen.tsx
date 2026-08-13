@@ -65,6 +65,27 @@ export function BnhScreen({
 
   const avatarRadius = st.avatarShape === "circle" ? 999 : st.avatarShape === "rounded" ? 12 : 4;
 
+  if (p.layout === "bh5" || p.layout === "bh6") {
+    return (
+      <DarkHistoryScreen
+        variant={p.layout}
+        preset={p}
+        st={st}
+        settings={settings}
+        account={account}
+        list={list}
+        q={q}
+        setQ={setQ}
+        activeFilter={activeF}
+        setActiveFilter={setActiveF}
+        previewMode={previewMode}
+        onBack={() => router.history.back()}
+      />
+    );
+  }
+
+
+
   /* ── blocks ─────────────────────────────────────────────────────── */
   const balanceCard = v.balanceCard ? (
     <div
