@@ -111,6 +111,22 @@ export type BhStyle = {
   bannerPosition: "top" | "belowBalance" | "bottom";
   listStyle: "rows" | "cards" | "timeline" | "minimal";
   animation: "none" | "fade" | "slide" | "pop";
+  /* status colours */
+  successColor: string;
+  failedColor: string;
+  pendingColor: string;
+  processingColor: string;
+  /* extra layout knobs used by all interfaces */
+  headerHeight: number;
+  rowHeight: number;
+  padX: number;
+  padY: number;
+  nameSize: number;
+  dateSize: number;
+  statusSize: number;
+  iconStyle: "circle" | "square" | "ring" | "plain";
+  /** Optional promotional image URL shown in the interface banner area. */
+  bannerImage: string;
 };
 
 export type BhLabels = {
@@ -121,7 +137,15 @@ export type BhLabels = {
   manageAccounts: string;
   emptyText: string;
   quickTiles: string;
+  tabPrimary: string;
+  tabSecondary: string;
+  bannerTitle: string;
+  bannerSubtitle: string;
+  statementsLabel: string;
+  sentText: string;
+  receivedText: string;
 };
+
 
 export type BhPreset = {
   layout: BhPresetKey;
