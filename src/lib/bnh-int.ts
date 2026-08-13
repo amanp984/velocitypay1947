@@ -358,7 +358,7 @@ export const DEFAULT_BH_INT: BhIntConfig = {
 
 export function normalizeBhInt(input?: Partial<BhIntConfig> | null): BhIntConfig {
   if (!input) return DEFAULT_BH_INT;
-  const keys: BhPresetKey[] = ["bh1", "bh2", "bh3", "bh4"];
+  const keys: BhPresetKey[] = BH_PRESET_KEYS;
   const presets = {} as Record<BhPresetKey, BhPreset>;
   for (const k of keys) {
     const d = DEFAULT_BH_INT.presets[k];
