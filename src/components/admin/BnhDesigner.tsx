@@ -144,7 +144,7 @@ export function BnhDesigner() {
           onChange={(v) => setCfg({ enabled: v })}
         />
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {BH_PRESETS.map((p) => {
             const isActive = cfg.active === p.key;
             const isEditing = editing === p.key;

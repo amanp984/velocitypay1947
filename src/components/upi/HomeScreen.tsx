@@ -56,6 +56,8 @@ export function HomeScreenRenderer({
             <PromoChips chips={chips} />
           </>
         )}
+        {active === "bhim" && <IntListDashboard groups={groups} chips={chips} />}
+        {active === "pop" && <IntPremium groups={groups} chips={chips} />}
         {active === "int2" && <IntModernCards groups={groups} chips={chips} />}
         {active === "int3" && <IntMinimal groups={groups} chips={chips} />}
         {active === "int4" && <IntCompact groups={groups} chips={chips} />}
