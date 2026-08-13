@@ -76,8 +76,8 @@ export function BnhScreen({
         list={list}
         q={q}
         setQ={setQ}
-        activeFilter={activeF}
-        setActiveFilter={setActiveF}
+        activeFilter={active}
+        setActiveFilter={setActive}
         previewMode={previewMode}
         onBack={() => router.history.back()}
       />
