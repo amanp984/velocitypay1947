@@ -12,14 +12,19 @@ import { FONT_STACKS, SHADOWS, fontFamily } from "./trxn-int";
 
 export { FONT_STACKS, SHADOWS, fontFamily };
 
-export type BhPresetKey = "bh1" | "bh2" | "bh3" | "bh4";
+export type BhPresetKey = "bh1" | "bh5" | "bh6" | "bh2" | "bh3" | "bh4";
+
+export const BH_PRESET_KEYS: BhPresetKey[] = ["bh1", "bh5", "bh6", "bh2", "bh3", "bh4"];
 
 export const BH_PRESETS: { key: BhPresetKey; label: string; hint: string }[] = [
-  { key: "bh1", label: "B&H INT 1", hint: "Gradient hero card + compact rows" },
-  { key: "bh2", label: "B&H INT 2", hint: "Bank statement — flat grouped rows" },
-  { key: "bh3", label: "B&H INT 3", hint: "Dark glass panel + separated cards" },
-  { key: "bh4", label: "B&H INT 4", hint: "Minimal text-first timeline" },
+  { key: "bh1", label: "B&H INT 1 — Current", hint: "Gradient hero card + compact rows" },
+  { key: "bh5", label: "B&H INT 2 — Dark Transaction History", hint: "Dark, cashback banner, tabs, monthly groups" },
+  { key: "bh6", label: "B&H INT 3 — Minimal Dark History", hint: "Big heading, statements button, monthly totals" },
+  { key: "bh2", label: "B&H INT 4 — Statement", hint: "Bank statement — flat grouped rows" },
+  { key: "bh3", label: "B&H INT 5 — Dark Glass", hint: "Dark glass panel + separated cards" },
+  { key: "bh4", label: "B&H INT 6 — Timeline", hint: "Minimal text-first timeline" },
 ];
+
 
 export type BhVisibilityKey =
   | "header"
@@ -37,7 +42,16 @@ export type BhVisibilityKey =
   | "statusBadge"
   | "dateTime"
   | "amount"
-  | "utrLine";
+  | "utrLine"
+  | "txnIdLine"
+  | "directionIcon"
+  | "directionText"
+  | "senderBank"
+  | "last4"
+  | "monthGroups"
+  | "monthTotals"
+  | "tabs"
+  | "statementsButton";
 
 export const BH_VISIBILITY: { key: BhVisibilityKey; label: string }[] = [
   { key: "header", label: "Page header" },
@@ -56,7 +70,17 @@ export const BH_VISIBILITY: { key: BhVisibilityKey; label: string }[] = [
   { key: "dateTime", label: "Date & time" },
   { key: "amount", label: "Amount" },
   { key: "utrLine", label: "UTR line" },
+  { key: "txnIdLine", label: "Transaction ID line" },
+  { key: "directionIcon", label: "Direction icon" },
+  { key: "directionText", label: "“Money sent to / received from”" },
+  { key: "senderBank", label: "Debited-from bank line" },
+  { key: "last4", label: "Account last 4 digits" },
+  { key: "monthGroups", label: "Monthly grouping" },
+  { key: "monthTotals", label: "Monthly totals" },
+  { key: "tabs", label: "Tabs row" },
+  { key: "statementsButton", label: "My Statements button" },
 ];
+
 
 export type BhStyle = {
   bg: string;
@@ -87,6 +111,22 @@ export type BhStyle = {
   bannerPosition: "top" | "belowBalance" | "bottom";
   listStyle: "rows" | "cards" | "timeline" | "minimal";
   animation: "none" | "fade" | "slide" | "pop";
+  /* status colours */
+  successColor: string;
+  failedColor: string;
+  pendingColor: string;
+  processingColor: string;
+  /* extra layout knobs used by all interfaces */
+  headerHeight: number;
+  rowHeight: number;
+  padX: number;
+  padY: number;
+  nameSize: number;
+  dateSize: number;
+  statusSize: number;
+  iconStyle: "circle" | "square" | "ring" | "plain";
+  /** Optional promotional image URL shown in the interface banner area. */
+  bannerImage: string;
 };
 
 export type BhLabels = {
@@ -97,7 +137,15 @@ export type BhLabels = {
   manageAccounts: string;
   emptyText: string;
   quickTiles: string;
+  tabPrimary: string;
+  tabSecondary: string;
+  bannerTitle: string;
+  bannerSubtitle: string;
+  statementsLabel: string;
+  sentText: string;
+  receivedText: string;
 };
+
 
 export type BhPreset = {
   layout: BhPresetKey;
@@ -125,6 +173,13 @@ const BASE_LABELS: BhLabels = {
   manageAccounts: "Manage Accounts",
   emptyText: "No transactions yet.",
   quickTiles: "Statement,Limits,Rewards",
+  tabPrimary: "All Transactions",
+  tabSecondary: "Pocket Money",
+  bannerTitle: "Total Cashback",
+  bannerSubtitle: "Earn up to ₹250 cashback every month",
+  statementsLabel: "My Statements",
+  sentText: "Money sent to",
+  receivedText: "Money received from",
 };
 
 const BASE_STYLE: BhStyle = {
@@ -156,6 +211,19 @@ const BASE_STYLE: BhStyle = {
   bannerPosition: "belowBalance",
   listStyle: "rows",
   animation: "fade",
+  successColor: "#16a34a",
+  failedColor: "#dc2626",
+  pendingColor: "#d97706",
+  processingColor: "#2563eb",
+  headerHeight: 52,
+  rowHeight: 14,
+  padX: 16,
+  padY: 12,
+  nameSize: 14,
+  dateSize: 11,
+  statusSize: 10,
+  iconStyle: "circle",
+  bannerImage: "",
 };
 
 function preset(layout: BhPresetKey, style: Partial<BhStyle>, labels: Partial<BhLabels> = {}): BhPreset {
@@ -167,11 +235,62 @@ function preset(layout: BhPresetKey, style: Partial<BhStyle>, labels: Partial<Bh
   };
 }
 
+const DARK_STYLE: Partial<BhStyle> = {
+  bg: "#08090c",
+  headerBg: "#08090c",
+  headerText: "#f8fafc",
+  cardBg: "#14161b",
+  textColor: "#f8fafc",
+  mutedColor: "#94a3b8",
+  accent: "#f97316",
+  balanceFrom: "#14161b",
+  balanceTo: "#14161b",
+  balanceText: "#f8fafc",
+};
+
 export const DEFAULT_BH_INT: BhIntConfig = {
   enabled: true,
   active: "bh1",
   presets: {
     bh1: preset("bh1", { listStyle: "rows" }),
+    bh5: preset(
+      "bh5",
+      {
+        ...DARK_STYLE,
+        radius: 20,
+        shadow: "none",
+        badgeStyle: "soft",
+        chipStyle: "pill",
+        searchStyle: "filled",
+        titleSize: 18,
+        amountSize: 26,
+        nameSize: 15,
+        rowHeight: 16,
+        successColor: "#22c55e",
+      },
+      { pageTitle: "Transaction History", listTitle: "" },
+    ),
+    bh6: preset(
+      "bh6",
+      {
+        ...DARK_STYLE,
+        bg: "#000000",
+        headerBg: "#000000",
+        cardBg: "#0d0f14",
+        accent: "#8b5cf6",
+        radius: 18,
+        shadow: "none",
+        titleSize: 30,
+        amountSize: 24,
+        nameSize: 15,
+        rowHeight: 16,
+        searchStyle: "filled",
+        iconStyle: "ring",
+        successColor: "#22c55e",
+      },
+      { pageTitle: "History", listTitle: "" },
+    ),
+
     bh2: preset(
       "bh2",
       {
@@ -239,7 +358,7 @@ export const DEFAULT_BH_INT: BhIntConfig = {
 
 export function normalizeBhInt(input?: Partial<BhIntConfig> | null): BhIntConfig {
   if (!input) return DEFAULT_BH_INT;
-  const keys: BhPresetKey[] = ["bh1", "bh2", "bh3", "bh4"];
+  const keys: BhPresetKey[] = BH_PRESET_KEYS;
   const presets = {} as Record<BhPresetKey, BhPreset>;
   for (const k of keys) {
     const d = DEFAULT_BH_INT.presets[k];
