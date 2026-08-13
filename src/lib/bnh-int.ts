@@ -12,14 +12,19 @@ import { FONT_STACKS, SHADOWS, fontFamily } from "./trxn-int";
 
 export { FONT_STACKS, SHADOWS, fontFamily };
 
-export type BhPresetKey = "bh1" | "bh2" | "bh3" | "bh4";
+export type BhPresetKey = "bh1" | "bh5" | "bh6" | "bh2" | "bh3" | "bh4";
+
+export const BH_PRESET_KEYS: BhPresetKey[] = ["bh1", "bh5", "bh6", "bh2", "bh3", "bh4"];
 
 export const BH_PRESETS: { key: BhPresetKey; label: string; hint: string }[] = [
-  { key: "bh1", label: "B&H INT 1", hint: "Gradient hero card + compact rows" },
-  { key: "bh2", label: "B&H INT 2", hint: "Bank statement — flat grouped rows" },
-  { key: "bh3", label: "B&H INT 3", hint: "Dark glass panel + separated cards" },
-  { key: "bh4", label: "B&H INT 4", hint: "Minimal text-first timeline" },
+  { key: "bh1", label: "B&H INT 1 — Current", hint: "Gradient hero card + compact rows" },
+  { key: "bh5", label: "B&H INT 2 — Dark Transaction History", hint: "Dark, cashback banner, tabs, monthly groups" },
+  { key: "bh6", label: "B&H INT 3 — Minimal Dark History", hint: "Big heading, statements button, monthly totals" },
+  { key: "bh2", label: "B&H INT 4 — Statement", hint: "Bank statement — flat grouped rows" },
+  { key: "bh3", label: "B&H INT 5 — Dark Glass", hint: "Dark glass panel + separated cards" },
+  { key: "bh4", label: "B&H INT 6 — Timeline", hint: "Minimal text-first timeline" },
 ];
+
 
 export type BhVisibilityKey =
   | "header"
