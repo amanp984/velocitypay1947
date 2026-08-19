@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.process_payment(text, uuid, uuid, text, text, text, text, text, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.process_payment(text, uuid, uuid, text, text, text, text, text, numeric, text) TO authenticated, service_role;
