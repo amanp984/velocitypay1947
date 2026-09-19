@@ -511,6 +511,9 @@ export async function processPayment(args: {
 export function listAccounts(): MyAccount[] {
   return _acc;
 }
+export function getAccount(id: string): MyAccount | undefined {
+  return _acc.find((account) => account.id === id);
+}
 export function getPrimaryAccount(): MyAccount {
   return _acc.find((a) => a.isPrimary) ?? _acc[0] ?? FALLBACK_ACCOUNT;
 }
@@ -880,6 +883,29 @@ export async function updateAccountFull(
   const { adminUpdateAccount } = await import("./admin.functions");
   await adminUpdateAccount({ data: { id, ownerId: owner, patch: dbPatch } });
   await refetchOwnerData(owner);
+}
+
+export async function saveAccountDrafts(
+  accounts: Array<Pick<MyAccount, "id" | "bankId" | "holderName" | "accountNumber" | "ifsc" | "balance" | "accountType" | "isActive" | "isPrimary">>,
+  deletedIds: string[],
+) {
+  const owner = await ensureAuth();
+  const normalized = [];
+  for (const account of accounts) {
+    normalized.push({
+      ...account,
+      id: isValidUuid(account.id) ? account.id : undefined,
+      bankId: await resolveBankId(account.bankId),
+      accountType: account.accountType ?? "Savings",
+      isActive: account.isActive ?? true,
+      isPrimary: account.isPrimary ?? false,
+    });
+  }
+  const { adminSaveAccounts } = await import("./admin.functions");
+  const rows = await adminSaveAccounts({ data: { ownerId: owner, accounts: normalized, deletedIds } });
+  _acc = (rows as DBAcc[]).map(mapAcc).sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
+  saveCache(ACC_KEY, _acc);
+  emit();
 }
 
 

@@ -212,3 +212,88 @@ export const adminUpdateAccount = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+type AccountDraftInput = {
+  id?: string;
+  bankId: string;
+  holderName: string;
+  accountNumber: string;
+  ifsc?: string;
+  balance: number;
+  accountType: string;
+  isActive: boolean;
+  isPrimary: boolean;
+};
+
+/** Saves the complete Accounts draft after the administrator presses Save Changes. */
+export const adminSaveAccounts = createServerFn({ method: "POST" })
+  .inputValidator((data: { ownerId: string; accounts: AccountDraftInput[]; deletedIds: string[] }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    if (!data.ownerId) throw new Error("Account owner is missing");
+    if (data.accounts.length > 0 && data.accounts.filter((account) => account.isPrimary).length !== 1) {
+      throw new Error("Select exactly one primary account");
+    }
+
+    const bankIds = [...new Set(data.accounts.map((account) => account.bankId))];
+    if (bankIds.length > 0) {
+      const { data: banks, error: bankError } = await supabaseAdmin
+        .from("banks")
+        .select("id")
+        .in("id", bankIds);
+      if (bankError) throw bankError;
+      const available = new Set((banks ?? []).map((bank) => bank.id));
+      const missing = bankIds.find((id) => !available.has(id));
+      if (missing) throw new Error(`Selected bank is unavailable: ${missing}`);
+    }
+
+    const deletedIds = data.deletedIds.filter(Boolean);
+    if (deletedIds.length > 0) {
+      const { error } = await supabaseAdmin
+        .from("accounts")
+        .delete()
+        .eq("owner_id", data.ownerId)
+        .in("id", deletedIds);
+      if (error) throw error;
+    }
+
+    await supabaseAdmin
+      .from("accounts")
+      .update({ is_primary: false } as never)
+      .eq("owner_id", data.ownerId);
+
+    for (const account of data.accounts) {
+      const row = {
+        owner_id: data.ownerId,
+        bank_id: account.bankId,
+        holder_name: account.holderName.trim(),
+        account_number: account.accountNumber.trim(),
+        ifsc: account.ifsc?.trim() || null,
+        available_balance: Math.max(0, Number(account.balance) || 0),
+        account_type: account.accountType,
+        is_active: account.isActive,
+        is_primary: account.isPrimary,
+      };
+      if (account.id) {
+        const { error } = await supabaseAdmin
+          .from("accounts")
+          .update(row as never)
+          .eq("id", account.id)
+          .eq("owner_id", data.ownerId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabaseAdmin.from("accounts").insert(row as never);
+        if (error) throw error;
+      }
+    }
+
+    const { data: rows, error } = await supabaseAdmin
+      .from("accounts")
+      .select("*")
+      .eq("owner_id", data.ownerId)
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    return rows ?? [];
+  });

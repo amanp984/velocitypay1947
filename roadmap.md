@@ -1,0 +1,6 @@
+# Roadmap
+
+- [ ] Redesign the read-only Manage Accounts list
+- [ ] Add the account details screen and back flow
+- [ ] Add staged Admin Accounts editing with one Save Changes action
+- [ ] Verify mobile, tablet, and desktop account flows
