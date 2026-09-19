@@ -5,7 +5,7 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
 import { formatINR, maskAccount, setPrimaryAccount, useAccounts } from "@/lib/upi-store";
 
-export const Route = createFileRoute("/manage-accounts")({
+export const Route = createFileRoute("/manage-accounts/")({
   head: () => ({
     meta: [
       { title: "My Accounts — FreedomPay" },

@@ -16,12 +16,12 @@ import { Route as SelfTransferRouteImport } from './routes/self-transfer'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as RechargeRouteImport } from './routes/recharge'
 import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
-import { Route as ManageAccountsRouteImport } from './routes/manage-accounts'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
 import { Route as BalanceRouteImport } from './routes/balance'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToBankIndexRouteImport } from './routes/to-bank.index'
+import { Route as ManageAccountsIndexRouteImport } from './routes/manage-accounts.index'
 import { Route as HistoryIndexRouteImport } from './routes/history.index'
 import { Route as BeneficiariesIndexRouteImport } from './routes/beneficiaries.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -68,11 +68,6 @@ const PayAnyoneRoute = PayAnyoneRouteImport.update({
   path: '/pay-anyone',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ManageAccountsRoute = ManageAccountsRouteImport.update({
-  id: '/manage-accounts',
-  path: '/manage-accounts',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -97,6 +92,11 @@ const ToBankIndexRoute = ToBankIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ToBankRoute,
+} as any)
+const ManageAccountsIndexRoute = ManageAccountsIndexRouteImport.update({
+  id: '/manage-accounts/',
+  path: '/manage-accounts/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryIndexRoute = HistoryIndexRouteImport.update({
   id: '/',
@@ -154,7 +154,6 @@ export interface FileRoutesByFullPath {
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
   '/history': typeof HistoryRouteWithChildren
-  '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -171,13 +170,13 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/beneficiaries/': typeof BeneficiariesIndexRoute
   '/history/': typeof HistoryIndexRoute
+  '/manage-accounts/': typeof ManageAccountsIndexRoute
   '/to-bank/': typeof ToBankIndexRoute
   '/pay/success/$txnId': typeof PaySuccessTxnIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
-  '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -193,6 +192,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/beneficiaries': typeof BeneficiariesIndexRoute
   '/history': typeof HistoryIndexRoute
+  '/manage-accounts': typeof ManageAccountsIndexRoute
   '/to-bank': typeof ToBankIndexRoute
   '/pay/success/$txnId': typeof PaySuccessTxnIdRoute
 }
@@ -202,7 +202,6 @@ export interface FileRoutesById {
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
   '/history': typeof HistoryRouteWithChildren
-  '/manage-accounts': typeof ManageAccountsRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -219,6 +218,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/beneficiaries/': typeof BeneficiariesIndexRoute
   '/history/': typeof HistoryIndexRoute
+  '/manage-accounts/': typeof ManageAccountsIndexRoute
   '/to-bank/': typeof ToBankIndexRoute
   '/pay/success/$txnId': typeof PaySuccessTxnIdRoute
 }
@@ -229,7 +229,6 @@ export interface FileRouteTypes {
     | '/balance'
     | '/beneficiaries'
     | '/history'
-    | '/manage-accounts'
     | '/pay-anyone'
     | '/recharge'
     | '/scan'
@@ -246,13 +245,13 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/beneficiaries/'
     | '/history/'
+    | '/manage-accounts/'
     | '/to-bank/'
     | '/pay/success/$txnId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/balance'
-    | '/manage-accounts'
     | '/pay-anyone'
     | '/recharge'
     | '/scan'
@@ -268,6 +267,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/beneficiaries'
     | '/history'
+    | '/manage-accounts'
     | '/to-bank'
     | '/pay/success/$txnId'
   id:
@@ -276,7 +276,6 @@ export interface FileRouteTypes {
     | '/balance'
     | '/beneficiaries'
     | '/history'
-    | '/manage-accounts'
     | '/pay-anyone'
     | '/recharge'
     | '/scan'
@@ -293,6 +292,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/beneficiaries/'
     | '/history/'
+    | '/manage-accounts/'
     | '/to-bank/'
     | '/pay/success/$txnId'
   fileRoutesById: FileRoutesById
@@ -302,7 +302,6 @@ export interface RootRouteChildren {
   BalanceRoute: typeof BalanceRoute
   BeneficiariesRoute: typeof BeneficiariesRouteWithChildren
   HistoryRoute: typeof HistoryRouteWithChildren
-  ManageAccountsRoute: typeof ManageAccountsRoute
   PayAnyoneRoute: typeof PayAnyoneRoute
   RechargeRoute: typeof RechargeRoute
   ScanRoute: typeof ScanRoute
@@ -314,6 +313,7 @@ export interface RootRouteChildren {
   PayAmountRoute: typeof PayAmountRoute
   PayPinRoute: typeof PayPinRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  ManageAccountsIndexRoute: typeof ManageAccountsIndexRoute
   PaySuccessTxnIdRoute: typeof PaySuccessTxnIdRoute
 }
 
@@ -368,13 +368,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayAnyoneRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/manage-accounts': {
-      id: '/manage-accounts'
-      path: '/manage-accounts'
-      fullPath: '/manage-accounts'
-      preLoaderRoute: typeof ManageAccountsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/history': {
       id: '/history'
       path: '/history'
@@ -409,6 +402,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/to-bank/'
       preLoaderRoute: typeof ToBankIndexRouteImport
       parentRoute: typeof ToBankRoute
+    }
+    '/manage-accounts/': {
+      id: '/manage-accounts/'
+      path: '/manage-accounts'
+      fullPath: '/manage-accounts/'
+      preLoaderRoute: typeof ManageAccountsIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/history/': {
       id: '/history/'
@@ -528,7 +528,6 @@ const rootRouteChildren: RootRouteChildren = {
   BalanceRoute: BalanceRoute,
   BeneficiariesRoute: BeneficiariesRouteWithChildren,
   HistoryRoute: HistoryRouteWithChildren,
-  ManageAccountsRoute: ManageAccountsRoute,
   PayAnyoneRoute: PayAnyoneRoute,
   RechargeRoute: RechargeRoute,
   ScanRoute: ScanRoute,
@@ -540,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   PayAmountRoute: PayAmountRoute,
   PayPinRoute: PayPinRoute,
   AdminIndexRoute: AdminIndexRoute,
+  ManageAccountsIndexRoute: ManageAccountsIndexRoute,
   PaySuccessTxnIdRoute: PaySuccessTxnIdRoute,
 }
 export const routeTree = rootRouteImport
