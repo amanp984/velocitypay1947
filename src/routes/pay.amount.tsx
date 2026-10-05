@@ -3,16 +3,25 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Delete } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { getDraft, setDraft, usePrimaryAccount, maskAccount, isValidUuid, type PaymentDraft } from "@/lib/upi-store";
-import { getBank } from "@/lib/banks";
+import { useBankRecord } from "@/hooks/use-bank-record";
+import { BankLogo } from "@/components/upi/BankLogo";
 
 export const Route = createFileRoute("/pay/amount")({
-  head: () => ({ meta: [{ title: "Enter Amount — PayFlow" }] }),
+  head: () => ({ meta: [
+    { title: "Enter Payment Amount — FreedomPay" },
+    { name: "description", content: "Enter a payment amount and view your sender bank account." },
+    { property: "og:title", content: "Enter Payment Amount — FreedomPay" },
+    { property: "og:description", content: "Enter a payment amount and view your sender bank account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AmountScreen,
 });
 
 function AmountScreen() {
   const nav = useNavigate();
   const primary = usePrimaryAccount();
+  const fromBank = useBankRecord(primary.bankId);
   const [draft, setLocal] = useState<PaymentDraft | null>(null);
   const [amt, setAmt] = useState("");
 
@@ -27,7 +36,6 @@ function AmountScreen() {
 
   if (!draft) return null;
 
-  const fromBank = getBank(draft.fromBankId);
   const initials = draft.recipientName
     .split(" ")
     .map((p) => p[0])
@@ -84,17 +92,12 @@ function AmountScreen() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-border bg-card px-4 py-3 flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">Pay from</span>
-          <span className="ml-auto inline-flex items-center gap-2 font-semibold">
-            <span
-              className="h-5 w-5 rounded grid place-items-center text-[9px] text-white"
-              style={{ backgroundColor: fromBank?.color }}
-            >
-              {fromBank?.short.slice(0, 3)}
-            </span>
-            {fromBank?.name.toUpperCase()} - {maskAccount(primary.accountNumber)}
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        <div aria-label="Pay from account" className="mt-6 rounded-2xl border border-border bg-card px-4 py-3 flex min-w-0 items-center gap-3">
+          <span className="shrink-0 text-xs text-muted-foreground">Pay from</span>
+          <span className="ml-auto inline-flex min-w-0 items-center gap-2 font-semibold">
+            <BankLogo bank={fromBank} size="sm" />
+            <span className="min-w-0 break-words text-sm">{fromBank?.name.toUpperCase() ?? "BANK"} - {maskAccount(primary.accountNumber).toUpperCase()}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </span>
         </div>
 

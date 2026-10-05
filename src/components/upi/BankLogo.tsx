@@ -1,5 +1,6 @@
 import { Landmark } from "lucide-react";
 import type { Bank } from "@/lib/banks";
+import { useBankRecord } from "@/hooks/use-bank-record";
 
 type Size = "sm" | "md" | "lg";
 
@@ -15,14 +16,16 @@ const SIZES: Record<Size, { box: string; text: string; icon: string }> = {
  * imagery or AI placeholders.
  */
 export function BankLogo({
-  bank,
+  bank: suppliedBank,
   size = "md",
   className = "",
 }: {
-  bank?: Pick<Bank, "name" | "short" | "color" | "logoUrl"> | null;
+  bank?: (Pick<Bank, "name" | "short" | "color" | "logoUrl"> & { id?: string }) | null;
   size?: Size;
   className?: string;
 }) {
+  const record = useBankRecord(suppliedBank?.id);
+  const bank = record ?? suppliedBank;
   const s = SIZES[size];
   if (!bank) {
     return (
@@ -36,7 +39,7 @@ export function BankLogo({
   if (bank.logoUrl) {
     return (
       <span
-        className={`${s.box} grid place-items-center overflow-hidden bg-white border border-border ${className}`}
+        className={`${s.box} shrink-0 grid place-items-center overflow-hidden bg-card border border-border ${className}`}
       >
         <img
           src={bank.logoUrl}
