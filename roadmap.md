@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Fix and verify Pay From logos using existing bank records for three banks
+- [x] Fix and verify Pay From logos using existing bank records for three banks
 
 - [ ] Redesign the read-only Manage Accounts list
 - [ ] Add the account details screen and back flow
