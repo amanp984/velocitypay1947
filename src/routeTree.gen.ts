@@ -9,73 +9,33 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as BalanceRouteImport } from './routes/balance'
-import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
-import { Route as HistoryRouteImport } from './routes/history'
-import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
-import { Route as RechargeRouteImport } from './routes/recharge'
-import { Route as ScanRouteImport } from './routes/scan'
-import { Route as SelfTransferRouteImport } from './routes/self-transfer'
-import { Route as StatementRouteImport } from './routes/statement'
-import { Route as ToBankRouteImport } from './routes/to-bank'
 import { Route as TravelRouteImport } from './routes/travel'
-import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
-import { Route as BeneficiariesIndexRouteImport } from './routes/beneficiaries.index'
-import { Route as BeneficiariesAddRouteImport } from './routes/beneficiaries.add'
-import { Route as HistoryIndexRouteImport } from './routes/history.index'
-import { Route as HistoryTxnIdRouteImport } from './routes/history.$txnId'
-import { Route as ManageAccountsIndexRouteImport } from './routes/manage-accounts.index'
-import { Route as PayAmountRouteImport } from './routes/pay.amount'
-import { Route as PayPinRouteImport } from './routes/pay.pin'
+import { Route as ToBankRouteImport } from './routes/to-bank'
+import { Route as StatementRouteImport } from './routes/statement'
+import { Route as SelfTransferRouteImport } from './routes/self-transfer'
+import { Route as ScanRouteImport } from './routes/scan'
+import { Route as RechargeRouteImport } from './routes/recharge'
+import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
+import { Route as HistoryRouteImport } from './routes/history'
+import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
+import { Route as BalanceRouteImport } from './routes/balance'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToBankIndexRouteImport } from './routes/to-bank.index'
+import { Route as ManageAccountsIndexRouteImport } from './routes/manage-accounts.index'
+import { Route as HistoryIndexRouteImport } from './routes/history.index'
+import { Route as BeneficiariesIndexRouteImport } from './routes/beneficiaries.index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ToBankBankIdRouteImport } from './routes/to-bank.$bankId'
+import { Route as PayPinRouteImport } from './routes/pay.pin'
+import { Route as PayAmountRouteImport } from './routes/pay.amount'
+import { Route as HistoryTxnIdRouteImport } from './routes/history.$txnId'
+import { Route as BeneficiariesAddRouteImport } from './routes/beneficiaries.add'
+import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as PaySuccessTxnIdRouteImport } from './routes/pay.success.$txnId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BalanceRoute = BalanceRouteImport.update({
-  id: '/balance',
-  path: '/balance',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BeneficiariesRoute = BeneficiariesRouteImport.update({
-  id: '/beneficiaries',
-  path: '/beneficiaries',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryRoute = HistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PayAnyoneRoute = PayAnyoneRouteImport.update({
-  id: '/pay-anyone',
-  path: '/pay-anyone',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RechargeRoute = RechargeRouteImport.update({
-  id: '/recharge',
-  path: '/recharge',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScanRoute = ScanRouteImport.update({
-  id: '/scan',
-  path: '/scan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SelfTransferRoute = SelfTransferRouteImport.update({
-  id: '/self-transfer',
-  path: '/self-transfer',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StatementRoute = StatementRouteImport.update({
-  id: '/statement',
-  path: '/statement',
+const TravelRoute = TravelRouteImport.update({
+  id: '/travel',
+  path: '/travel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToBankRoute = ToBankRouteImport.update({
@@ -83,54 +43,49 @@ const ToBankRoute = ToBankRouteImport.update({
   path: '/to-bank',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TravelRoute = TravelRouteImport.update({
-  id: '/travel',
-  path: '/travel',
+const StatementRoute = StatementRouteImport.update({
+  id: '/statement',
+  path: '/statement',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
+const SelfTransferRoute = SelfTransferRouteImport.update({
+  id: '/self-transfer',
+  path: '/self-transfer',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminDashboardRoute = AdminDashboardRouteImport.update({
-  id: '/admin/dashboard',
-  path: '/admin/dashboard',
+const ScanRoute = ScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BeneficiariesIndexRoute = BeneficiariesIndexRouteImport.update({
+const RechargeRoute = RechargeRouteImport.update({
+  id: '/recharge',
+  path: '/recharge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayAnyoneRoute = PayAnyoneRouteImport.update({
+  id: '/pay-anyone',
+  path: '/pay-anyone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BeneficiariesRoute = BeneficiariesRouteImport.update({
+  id: '/beneficiaries',
+  path: '/beneficiaries',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BalanceRoute = BalanceRouteImport.update({
+  id: '/balance',
+  path: '/balance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => BeneficiariesRoute,
-} as any)
-const BeneficiariesAddRoute = BeneficiariesAddRouteImport.update({
-  id: '/add',
-  path: '/add',
-  getParentRoute: () => BeneficiariesRoute,
-} as any)
-const HistoryIndexRoute = HistoryIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => HistoryRoute,
-} as any)
-const HistoryTxnIdRoute = HistoryTxnIdRouteImport.update({
-  id: '/$txnId',
-  path: '/$txnId',
-  getParentRoute: () => HistoryRoute,
-} as any)
-const ManageAccountsIndexRoute = ManageAccountsIndexRouteImport.update({
-  id: '/manage-accounts/',
-  path: '/manage-accounts/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PayAmountRoute = PayAmountRouteImport.update({
-  id: '/pay/amount',
-  path: '/pay/amount',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PayPinRoute = PayPinRouteImport.update({
-  id: '/pay/pin',
-  path: '/pay/pin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToBankIndexRoute = ToBankIndexRouteImport.update({
@@ -138,10 +93,55 @@ const ToBankIndexRoute = ToBankIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ToBankRoute,
 } as any)
+const ManageAccountsIndexRoute = ManageAccountsIndexRouteImport.update({
+  id: '/manage-accounts/',
+  path: '/manage-accounts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryIndexRoute = HistoryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => HistoryRoute,
+} as any)
+const BeneficiariesIndexRoute = BeneficiariesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BeneficiariesRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToBankBankIdRoute = ToBankBankIdRouteImport.update({
   id: '/$bankId',
   path: '/$bankId',
   getParentRoute: () => ToBankRoute,
+} as any)
+const PayPinRoute = PayPinRouteImport.update({
+  id: '/pay/pin',
+  path: '/pay/pin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayAmountRoute = PayAmountRouteImport.update({
+  id: '/pay/amount',
+  path: '/pay/amount',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryTxnIdRoute = HistoryTxnIdRouteImport.update({
+  id: '/$txnId',
+  path: '/$txnId',
+  getParentRoute: () => HistoryRoute,
+} as any)
+const BeneficiariesAddRoute = BeneficiariesAddRouteImport.update({
+  id: '/add',
+  path: '/add',
+  getParentRoute: () => BeneficiariesRoute,
+} as any)
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/admin/dashboard',
+  path: '/admin/dashboard',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PaySuccessTxnIdRoute = PaySuccessTxnIdRouteImport.update({
   id: '/pay/success/$txnId',
@@ -319,67 +319,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/balance': {
-      id: '/balance'
-      path: '/balance'
-      fullPath: '/balance'
-      preLoaderRoute: typeof BalanceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/beneficiaries': {
-      id: '/beneficiaries'
-      path: '/beneficiaries'
-      fullPath: '/beneficiaries'
-      preLoaderRoute: typeof BeneficiariesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history': {
-      id: '/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof HistoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pay-anyone': {
-      id: '/pay-anyone'
-      path: '/pay-anyone'
-      fullPath: '/pay-anyone'
-      preLoaderRoute: typeof PayAnyoneRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/recharge': {
-      id: '/recharge'
-      path: '/recharge'
-      fullPath: '/recharge'
-      preLoaderRoute: typeof RechargeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scan': {
-      id: '/scan'
-      path: '/scan'
-      fullPath: '/scan'
-      preLoaderRoute: typeof ScanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/self-transfer': {
-      id: '/self-transfer'
-      path: '/self-transfer'
-      fullPath: '/self-transfer'
-      preLoaderRoute: typeof SelfTransferRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/statement': {
-      id: '/statement'
-      path: '/statement'
-      fullPath: '/statement'
-      preLoaderRoute: typeof StatementRouteImport
+    '/travel': {
+      id: '/travel'
+      path: '/travel'
+      fullPath: '/travel'
+      preLoaderRoute: typeof TravelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/to-bank': {
@@ -389,74 +333,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToBankRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/travel': {
-      id: '/travel'
-      path: '/travel'
-      fullPath: '/travel'
-      preLoaderRoute: typeof TravelRouteImport
+    '/statement': {
+      id: '/statement'
+      path: '/statement'
+      fullPath: '/statement'
+      preLoaderRoute: typeof StatementRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/': {
-      id: '/admin/'
-      path: '/admin'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
+    '/self-transfer': {
+      id: '/self-transfer'
+      path: '/self-transfer'
+      fullPath: '/self-transfer'
+      preLoaderRoute: typeof SelfTransferRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/dashboard': {
-      id: '/admin/dashboard'
-      path: '/admin/dashboard'
-      fullPath: '/admin/dashboard'
-      preLoaderRoute: typeof AdminDashboardRouteImport
+    '/scan': {
+      id: '/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof ScanRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/beneficiaries/': {
-      id: '/beneficiaries/'
+    '/recharge': {
+      id: '/recharge'
+      path: '/recharge'
+      fullPath: '/recharge'
+      preLoaderRoute: typeof RechargeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay-anyone': {
+      id: '/pay-anyone'
+      path: '/pay-anyone'
+      fullPath: '/pay-anyone'
+      preLoaderRoute: typeof PayAnyoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/beneficiaries': {
+      id: '/beneficiaries'
+      path: '/beneficiaries'
+      fullPath: '/beneficiaries'
+      preLoaderRoute: typeof BeneficiariesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/balance': {
+      id: '/balance'
+      path: '/balance'
+      fullPath: '/balance'
+      preLoaderRoute: typeof BalanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
       path: '/'
-      fullPath: '/beneficiaries/'
-      preLoaderRoute: typeof BeneficiariesIndexRouteImport
-      parentRoute: typeof BeneficiariesRoute
-    }
-    '/beneficiaries/add': {
-      id: '/beneficiaries/add'
-      path: '/add'
-      fullPath: '/beneficiaries/add'
-      preLoaderRoute: typeof BeneficiariesAddRouteImport
-      parentRoute: typeof BeneficiariesRoute
-    }
-    '/history/': {
-      id: '/history/'
-      path: '/'
-      fullPath: '/history/'
-      preLoaderRoute: typeof HistoryIndexRouteImport
-      parentRoute: typeof HistoryRoute
-    }
-    '/history/$txnId': {
-      id: '/history/$txnId'
-      path: '/$txnId'
-      fullPath: '/history/$txnId'
-      preLoaderRoute: typeof HistoryTxnIdRouteImport
-      parentRoute: typeof HistoryRoute
-    }
-    '/manage-accounts/': {
-      id: '/manage-accounts/'
-      path: '/manage-accounts'
-      fullPath: '/manage-accounts/'
-      preLoaderRoute: typeof ManageAccountsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pay/amount': {
-      id: '/pay/amount'
-      path: '/pay/amount'
-      fullPath: '/pay/amount'
-      preLoaderRoute: typeof PayAmountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pay/pin': {
-      id: '/pay/pin'
-      path: '/pay/pin'
-      fullPath: '/pay/pin'
-      preLoaderRoute: typeof PayPinRouteImport
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/to-bank/': {
@@ -466,12 +403,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToBankIndexRouteImport
       parentRoute: typeof ToBankRoute
     }
+    '/manage-accounts/': {
+      id: '/manage-accounts/'
+      path: '/manage-accounts'
+      fullPath: '/manage-accounts/'
+      preLoaderRoute: typeof ManageAccountsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history/': {
+      id: '/history/'
+      path: '/'
+      fullPath: '/history/'
+      preLoaderRoute: typeof HistoryIndexRouteImport
+      parentRoute: typeof HistoryRoute
+    }
+    '/beneficiaries/': {
+      id: '/beneficiaries/'
+      path: '/'
+      fullPath: '/beneficiaries/'
+      preLoaderRoute: typeof BeneficiariesIndexRouteImport
+      parentRoute: typeof BeneficiariesRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/to-bank/$bankId': {
       id: '/to-bank/$bankId'
       path: '/$bankId'
       fullPath: '/to-bank/$bankId'
       preLoaderRoute: typeof ToBankBankIdRouteImport
       parentRoute: typeof ToBankRoute
+    }
+    '/pay/pin': {
+      id: '/pay/pin'
+      path: '/pay/pin'
+      fullPath: '/pay/pin'
+      preLoaderRoute: typeof PayPinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/amount': {
+      id: '/pay/amount'
+      path: '/pay/amount'
+      fullPath: '/pay/amount'
+      preLoaderRoute: typeof PayAmountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history/$txnId': {
+      id: '/history/$txnId'
+      path: '/$txnId'
+      fullPath: '/history/$txnId'
+      preLoaderRoute: typeof HistoryTxnIdRouteImport
+      parentRoute: typeof HistoryRoute
+    }
+    '/beneficiaries/add': {
+      id: '/beneficiaries/add'
+      path: '/add'
+      fullPath: '/beneficiaries/add'
+      preLoaderRoute: typeof BeneficiariesAddRouteImport
+      parentRoute: typeof BeneficiariesRoute
+    }
+    '/admin/dashboard': {
+      id: '/admin/dashboard'
+      path: '/admin/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/pay/success/$txnId': {
       id: '/pay/success/$txnId'
