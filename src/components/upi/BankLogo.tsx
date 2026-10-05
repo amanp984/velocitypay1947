@@ -20,7 +20,7 @@ export function BankLogo({
   size = "md",
   className = "",
 }: {
-  bank?: (Pick<Bank, "name" | "short" | "color" | "logoUrl"> & { id?: string }) | null;
+  bank?: (Pick<Bank, "name" | "short" | "color"> & { id?: string; logoUrl?: string | null }) | null;
   size?: Size;
   className?: string;
 }) {
