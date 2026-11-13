@@ -80,6 +80,7 @@ export function splitForSave(s: AppSettings) {
     bhInt: s.bhInt,
     receiptInt: s.receiptInt,
     sizeLayout: s.sizeLayout,
+    accountVisibility: s.accountVisibility,
   };
   return { core, extras };
 }

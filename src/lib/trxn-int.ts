@@ -8,7 +8,7 @@
  * Stored in `app_settings.extras.trxnInt` so it persists globally.
  */
 
-export type TrxnIntPresetKey = "int1" | "int2" | "int3" | "int4" | "int5";
+export type TrxnIntPresetKey = "int1" | "int2" | "int3" | "int4" | "int5" | "int6" | "int7" | "int8";
 
 export const TRXN_INT_PRESETS: {
   key: TrxnIntPresetKey;
@@ -19,8 +19,11 @@ export const TRXN_INT_PRESETS: {
   { key: "int1", label: "INT 1", hint: "Compact statement (Niyo style)", ready: true },
   { key: "int2", label: "INT 2", hint: "Status timeline details", ready: true },
   { key: "int3", label: "INT 3", hint: "BHIM success receipt", ready: true },
-  { key: "int4", label: "INT 4", hint: "Reserved", ready: false },
-  { key: "int5", label: "INT 5", hint: "Reserved", ready: false },
+  { key: "int4", label: "INT 4", hint: "Minimal (Clean)", ready: true },
+  { key: "int5", label: "INT 5", hint: "Card (Modern)", ready: true },
+  { key: "int6", label: "INT 6", hint: "Timeline (Progress)", ready: true },
+  { key: "int7", label: "INT 7", hint: "Classic (Paytm-style)", ready: true },
+  { key: "int8", label: "INT 8", hint: "Dark (Premium)", ready: true },
 ];
 
 /* ── Visibility switches ─────────────────────────────────────────────── */
@@ -139,11 +142,8 @@ export type TrxnIntConfig = {
 
 export const FONT_STACKS: { key: string; label: string; family: string }[] = [
   { key: "inherit", label: "App default", family: "inherit" },
-  { key: "inter", label: "Inter", family: "'Inter', system-ui, sans-serif" },
   { key: "jakarta", label: "Plus Jakarta Sans", family: "'Plus Jakarta Sans', system-ui, sans-serif" },
-  { key: "poppins", label: "Poppins", family: "'Poppins', system-ui, sans-serif" },
   { key: "roboto", label: "Roboto", family: "'Roboto', system-ui, sans-serif" },
-  { key: "montserrat", label: "Montserrat", family: "'Montserrat', system-ui, sans-serif" },
   { key: "mono", label: "Monospace", family: "ui-monospace, SFMono-Regular, Menlo, monospace" },
   { key: "serif", label: "Serif", family: "Georgia, 'Times New Roman', serif" },
 ];
@@ -269,14 +269,32 @@ export const DEFAULT_TRXN_INT: TrxnIntConfig = {
       },
       visibility: ALL_VISIBLE({ promoBanner: false }),
     },
-    int4: { style: { ...BASE_STYLE }, visibility: ALL_VISIBLE() },
-    int5: { style: { ...BASE_STYLE }, visibility: ALL_VISIBLE() },
+    int4: {
+      style: { ...BASE_STYLE, bg: "#ffffff", headerBg: "#ffffff", cardBg: "#ffffff", accent: "#15803d", amountSize: 34, radius: 4, shadow: "none", spacing: 12, padding: 14, margin: 16, buttonStyle: "outline" },
+      visibility: ALL_VISIBLE({ promoBanner: false, splitExpense: false, poweredBy: false }),
+    },
+    int5: {
+      style: { ...BASE_STYLE, bg: "#f1f5f9", headerBg: "#07834e", cardBg: "#ffffff", textColor: "#111827", accent: "#0756c9", amountSize: 38, radius: 20, shadow: "md", spacing: 16, padding: 18, margin: 14, buttonStyle: "pill", buttonColor: "#0756c9" },
+      visibility: ALL_VISIBLE({ promoBanner: false }),
+    },
+    int6: {
+      style: { ...BASE_STYLE, bg: "#f8fafc", headerBg: "#ffffff", cardBg: "#eef8f2", accent: "#07834e", amountSize: 32, radius: 12, shadow: "none", spacing: 18, padding: 16, margin: 16, moreDetailsDefaultOpen: true },
+      visibility: ALL_VISIBLE({ promoBanner: false, splitExpense: false }),
+    },
+    int7: {
+      style: { ...BASE_STYLE, bg: "#ffffff", headerBg: "#16823d", cardBg: "#ffffff", accent: "#174ea6", buttonColor: "#ffffff", buttonTextColor: "#174ea6", amountSize: 36, radius: 6, shadow: "none", spacing: 16, padding: 18, margin: 16, buttonStyle: "outline" },
+      visibility: ALL_VISIBLE({ promoBanner: false, splitExpense: false }),
+    },
+    int8: {
+      style: { ...BASE_STYLE, bg: "#101112", headerBg: "#101112", cardBg: "#1b1d1f", textColor: "#f5f5f5", mutedColor: "#a7adb2", accent: "#21c982", buttonColor: "#0877ee", amountSize: 38, radius: 16, shadow: "md", spacing: 16, padding: 16, margin: 14, buttonStyle: "pill" },
+      visibility: ALL_VISIBLE({ promoBanner: false }),
+    },
   },
 };
 
 export function normalizeTrxnInt(input?: Partial<TrxnIntConfig> | null): TrxnIntConfig {
   if (!input) return DEFAULT_TRXN_INT;
-  const keys: TrxnIntPresetKey[] = ["int1", "int2", "int3", "int4", "int5"];
+  const keys: TrxnIntPresetKey[] = ["int1", "int2", "int3", "int4", "int5", "int6", "int7", "int8"];
   const presets = {} as Record<TrxnIntPresetKey, TrxnIntPreset>;
   for (const k of keys) {
     const d = DEFAULT_TRXN_INT.presets[k];

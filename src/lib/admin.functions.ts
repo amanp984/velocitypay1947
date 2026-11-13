@@ -181,6 +181,7 @@ const ACCOUNT_FIELDS = [
   "holder_name",
   "account_number",
   "ifsc",
+  "branch_name",
   "available_balance",
   "account_type",
   "is_active",
@@ -219,6 +220,7 @@ type AccountDraftInput = {
   holderName: string;
   accountNumber: string;
   ifsc?: string;
+  branchName?: string;
   balance: number;
   accountType: string;
   isActive: boolean;
@@ -271,6 +273,7 @@ export const adminSaveAccounts = createServerFn({ method: "POST" })
         holder_name: account.holderName.trim(),
         account_number: account.accountNumber.trim(),
         ifsc: account.ifsc?.trim() || null,
+        branch_name: account.branchName?.trim() || null,
         available_balance: Math.max(0, Number(account.balance) || 0),
         account_type: account.accountType,
         is_active: account.isActive,

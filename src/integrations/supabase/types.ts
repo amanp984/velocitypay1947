@@ -20,6 +20,7 @@ export type Database = {
           account_type: string
           available_balance: number
           bank_id: string
+          branch_name: string | null
           created_at: string
           holder_name: string
           id: string
@@ -33,6 +34,7 @@ export type Database = {
           account_type?: string
           available_balance?: number
           bank_id: string
+          branch_name?: string | null
           created_at?: string
           holder_name: string
           id?: string
@@ -46,6 +48,7 @@ export type Database = {
           account_type?: string
           available_balance?: number
           bank_id?: string
+          branch_name?: string | null
           created_at?: string
           holder_name?: string
           id?: string

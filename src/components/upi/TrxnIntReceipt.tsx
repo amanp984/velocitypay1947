@@ -157,11 +157,13 @@ export function TrxnIntReceipt({
   settings,
   presetKey,
   previewMode = false,
+  extraSlot,
 }: {
   txn: Transaction;
   settings: AppSettings;
   presetKey?: string;
   previewMode?: boolean;
+  extraSlot?: ReactNode;
 }) {
   const nav = useNavigate();
   const cfg = settings.trxnInt;
@@ -193,8 +195,14 @@ export function TrxnIntReceipt({
     onShare: () => !previewMode && void shareReceipt(txn),
   };
 
-  const body =
-    key === "int3" ? <Int3 {...ctx} /> : key === "int2" ? <Int2 {...ctx} /> : <Int1 {...ctx} />;
+  const body = key === "int3" ? <Int3 {...ctx} />
+    : key === "int2" ? <Int2 {...ctx} />
+      : key === "int4" ? <Int4 {...ctx} />
+        : key === "int5" ? <Int5 {...ctx} />
+          : key === "int6" ? <Int6 {...ctx} />
+            : key === "int7" ? <Int7 {...ctx} />
+              : key === "int8" ? <Int8 {...ctx} />
+                : <Int1 {...ctx} />;
 
   return (
     <div
@@ -206,7 +214,7 @@ export function TrxnIntReceipt({
         fontFamily: fontFamily(st.titleFont),
       }}
     >
-      <div className={previewMode ? "w-full pb-6" : "w-full max-w-md pb-10"}>{body}</div>
+      <div className={previewMode ? "w-full pb-6" : "w-full max-w-md pb-10"}>{body}{extraSlot && <div className="px-4 pb-5">{extraSlot}</div>}</div>
     </div>
   );
 }
@@ -786,4 +794,162 @@ function Int3(ctx: Ctx) {
       </div>
     </div>
   );
+}
+
+function ReceiptIdentity({ ctx, sender = false }: { ctx: Ctx; sender?: boolean }) {
+  const { st, txn, show, toBank, fromBank } = ctx;
+  const bank = sender ? fromBank : toBank;
+  const name = sender ? (txn.fromBankName ?? "Bank") : txn.beneficiaryName;
+  const identity = sender ? txn.fromAccountMasked : (txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI"));
+  const visible = sender ? show("senderBank") || show("senderAccount") : show("receiverName") || show("receiverBank") || show("receiverAccount");
+  if (!visible) return null;
+  return (
+    <div className="flex min-w-0 items-center gap-3" style={{ padding: st.padding, background: st.cardBg, borderRadius: st.radius, boxShadow: SHADOWS[st.shadow] }}>
+      {(sender ? show("senderLogo") : show("receiverLogo")) && <BankLogo bank={bank} size="md" />}
+      <div className="min-w-0 flex-1">
+        {!sender && show("receiverName") && <div className="truncate font-semibold" style={{ fontSize: st.titleSize }}>{name}</div>}
+        {(sender ? show("senderBank") : show("receiverBank")) && <div className="truncate font-semibold">{sender ? name : txn.bankName}</div>}
+        {(sender ? show("senderAccount") : show("receiverAccount")) && <div className="break-all" style={{ color: st.mutedColor }}>{identity || "—"}</div>}
+      </div>
+      {sender && show("senderAccount") && <span className="shrink-0 text-xs" style={{ color: st.mutedColor }}>From</span>}
+    </div>
+  );
+}
+
+function ReceiptFacts({ ctx }: { ctx: Ctx }) {
+  const { txn, st, show, date, time, mode, settings } = ctx;
+  return (
+    <div style={{ ...cardStyle(st), display: "grid", gap: st.spacing * 0.8 }}>
+      {show("date") && <Row st={st} label="Date" value={`${date}${show("time") ? `, ${time}` : ""}`} />}
+      {!show("date") && show("time") && <Row st={st} label="Time" value={time} />}
+      {show("paymentMode") && <Row st={st} label="Payment Mode" value={mode} />}
+      {show("status") && <Row st={st} label="Status" value={statusMeta(txn.status).label} />}
+      {show("utr") && <Row st={st} label="UPI Ref No." value={txn.utr || "—"} copyable onCopy={() => ctx.copy("UTR", txn.utr)} />}
+      {show("remarks") && <Row st={st} label="Remarks" value={txn.note || "Payment completed"} />}
+      <Row st={st} label={`${settings.appName} Transaction ID`} value={txn.txnId} />
+    </div>
+  );
+}
+
+function ReceiptSummary({ ctx, compact = false }: { ctx: Ctx; compact?: boolean }) {
+  const { txn, st, show } = ctx;
+  return (
+    <div className="grid justify-items-center text-center" style={{ gap: st.spacing * 0.35 }}>
+      {show("status") && <div className="font-bold" style={{ color: txn.status === "failed" ? "#dc2626" : st.accent, fontSize: st.titleSize }}>{statusMeta(txn.status).label}</div>}
+      {show("amount") && <div className="font-bold tabular-nums" style={{ fontSize: compact ? st.amountSize * 0.86 : st.amountSize, fontFamily: fontFamily(st.amountFont) }}>{formatINR(txn.amount)}</div>}
+      {show("amountInWords") && <div style={{ color: st.mutedColor }}>{rupeesInWords(txn.amount)}</div>}
+      {show("date") || show("time") ? <div style={{ color: st.mutedColor }}>{show("date") ? ctx.date : ""}{show("date") && show("time") ? " · " : ""}{show("time") ? ctx.time : ""}</div> : null}
+    </div>
+  );
+}
+
+function ReceiptActions({ ctx }: { ctx: Ctx }) {
+  const { st, show } = ctx;
+  const items = [
+    ...(show("shareButton") ? [{ label: "Share receipt", onClick: ctx.onShare, icon: true }] : []),
+    { label: "Done", onClick: ctx.onHome, icon: false },
+  ];
+  return (
+    <div className={`grid gap-2 ${items.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+      {items.map((item) => <button key={item.label} onClick={item.onClick} className="inline-flex min-w-0 items-center justify-center gap-2 px-3 py-3 font-semibold" style={{ background: item.icon ? "transparent" : st.buttonColor, color: item.icon ? st.buttonColor : st.buttonTextColor, border: `1px solid ${st.buttonColor}`, borderRadius: st.buttonStyle === "pill" ? 999 : st.radius }}>{item.icon && <Share2 className="h-4 w-4 shrink-0" />}{item.label}</button>)}
+    </div>
+  );
+}
+
+function Int4(ctx: Ctx) {
+  const { st } = ctx;
+  return <div>
+    <TopBar st={st} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+    <div style={{ padding: `0 ${st.margin}px`, display: "grid", gap: st.spacing }}>
+      <ReceiptSummary ctx={ctx} />
+      <ReceiptIdentity ctx={ctx} />
+      <ReceiptIdentity ctx={ctx} sender />
+      <ReceiptFacts ctx={ctx} />
+      <ReceiptActions ctx={ctx} />
+      <Footer {...ctx} />
+    </div>
+  </div>;
+}
+
+function Int5(ctx: Ctx) {
+  const { st, txn, show } = ctx;
+  return <div>
+    <div style={{ background: st.headerBg, color: "#fff", padding: `${st.padding * 1.2}px ${st.margin}px`, borderBottomLeftRadius: st.radius * 1.3, borderBottomRightRadius: st.radius * 1.3 }}>
+      <TopBar st={{ ...st, headerBg: "transparent" }} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+      <ReceiptSummary ctx={ctx} />
+    </div>
+    <div style={{ padding: `${st.spacing}px ${st.margin}px`, display: "grid", gap: st.spacing }}>
+      <ReceiptIdentity ctx={ctx} />
+      <ReceiptIdentity ctx={ctx} sender />
+      <ReceiptFacts ctx={ctx} />
+      {show("remarks") && <div style={{ ...cardStyle(st), color: st.mutedColor }}>{txn.note || "Payment completed"}</div>}
+      <ReceiptActions ctx={ctx} />
+      <Footer {...ctx} />
+    </div>
+  </div>;
+}
+
+function Int6(ctx: Ctx) {
+  const { st, txn } = ctx;
+  const failed = txn.status === "failed";
+  const steps = ["Payment initiated", "Processing payment", failed ? "Payment failed" : statusMeta(txn.status).label];
+  return <div>
+    <TopBar st={st} onBack={ctx.onHome} title="Transaction Details" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+    <div style={{ padding: `0 ${st.margin}px`, display: "grid", gap: st.spacing }}>
+      <ReceiptSummary ctx={ctx} compact />
+      <div style={{ ...cardStyle(st), display: "grid", gap: st.spacing }}>
+        {steps.map((step, index) => <div key={`${step}-${index}`} className="flex items-center gap-3">
+          <StatusIcon status={index === steps.length - 1 ? txn.status : "success"} style={st} size={14} />
+          <span className="font-semibold">{step}</span>
+        </div>)}
+      </div>
+      <ReceiptIdentity ctx={ctx} />
+      <ReceiptIdentity ctx={ctx} sender />
+      <ReceiptFacts ctx={ctx} />
+      <MoreDetails {...ctx} />
+      <ReceiptActions ctx={ctx} />
+      <Footer {...ctx} />
+    </div>
+  </div>;
+}
+
+function Int7(ctx: Ctx) {
+  const { st, txn } = ctx;
+  return <div>
+    <header style={{ background: st.headerBg, color: "#fff", padding: `${st.padding}px ${st.margin}px` }}>
+      <TopBar st={{ ...st, headerBg: "transparent" }} onBack={ctx.onHome} title={statusMeta(txn.status).label} right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+    </header>
+    <div style={{ padding: `${st.spacing}px ${st.margin}px`, display: "grid", gap: st.spacing }}>
+      <section style={{ ...cardStyle(st), border: `1px solid ${st.mutedColor}33`, display: "grid", gap: st.spacing }}>
+        <ReceiptSummary ctx={ctx} compact />
+        {ctx.show("remarks") && <div style={{ color: st.mutedColor, borderBottom: `1px solid ${st.mutedColor}33`, paddingBottom: st.spacing }}>Notes: {txn.note || "Paid via UPI"}</div>}
+        <div style={{ display: "grid", gap: st.spacing * 0.65 }}>
+          <div style={{ color: st.mutedColor }}>Paid to</div><ReceiptIdentity ctx={ctx} />
+          <div style={{ color: st.mutedColor }}>Debited from</div><ReceiptIdentity ctx={ctx} sender />
+        </div>
+        <ReceiptFacts ctx={ctx} />
+        <ReceiptActions ctx={ctx} />
+      </section>
+      <Footer {...ctx} />
+    </div>
+  </div>;
+}
+
+function Int8(ctx: Ctx) {
+  const { st } = ctx;
+  return <div>
+    <TopBar st={st} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" style={{ color: st.accent }} /></button>} />
+    <div style={{ padding: `0 ${st.margin}px`, display: "grid", gap: st.spacing }}>
+      <div style={{ ...cardStyle(st), display: "grid", justifyItems: "center", gap: st.spacing }}>
+        <StatusIcon status={ctx.txn.status} style={st} size={30} />
+        <ReceiptSummary ctx={ctx} />
+      </div>
+      <ReceiptIdentity ctx={ctx} />
+      <ReceiptIdentity ctx={ctx} sender />
+      <ReceiptFacts ctx={ctx} />
+      <MoreDetails {...ctx} />
+      <ReceiptActions ctx={ctx} />
+      <Footer {...ctx} />
+    </div>
+  </div>;
 }

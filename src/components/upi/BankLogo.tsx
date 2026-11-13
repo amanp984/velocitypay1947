@@ -12,8 +12,7 @@ const SIZES: Record<Size, { box: string; text: string; icon: string }> = {
 
 /**
  * Renders the bank's official logo when `logoUrl` is set, otherwise a
- * generic bank icon on the bank's brand color. Never falls back to random
- * imagery or AI placeholders.
+ * neutral bank icon. Never falls back to substitute imagery.
  */
 export function BankLogo({
   bank: suppliedBank,

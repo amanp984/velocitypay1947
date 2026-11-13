@@ -51,6 +51,7 @@ export type MyAccount = {
   bankName: string;
   accountNumber: string;
   ifsc?: string;
+  branchName?: string;
   holderName: string;
   balance: number;
   isPrimary?: boolean;
@@ -141,6 +142,7 @@ type DBAcc = {
   holder_name: string;
   account_number: string;
   ifsc: string | null;
+  branch_name: string | null;
   available_balance: number | string;
   is_primary: boolean;
   account_type?: string | null;
@@ -190,6 +192,7 @@ function mapAcc(r: DBAcc): MyAccount {
     bankName: bankNameFor(r.bank_id),
     accountNumber: r.account_number,
     ifsc: r.ifsc ?? undefined,
+    branchName: r.branch_name ?? undefined,
     holderName: r.holder_name,
     balance: Number(r.available_balance),
     isPrimary: r.is_primary,
@@ -867,7 +870,7 @@ if (isBrowser) void startRealtime();
 /* ================= Admin edit helpers ================= */
 export async function updateAccountFull(
   id: string,
-  patch: Partial<Pick<MyAccount, "bankId" | "holderName" | "accountNumber" | "ifsc" | "balance" | "accountType" | "isActive" | "isPrimary">>,
+  patch: Partial<Pick<MyAccount, "bankId" | "holderName" | "accountNumber" | "ifsc" | "branchName" | "balance" | "accountType" | "isActive" | "isPrimary">>,
 ) {
   const owner = await ensureAuth();
   const dbPatch: Record<string, unknown> = {};
@@ -875,6 +878,7 @@ export async function updateAccountFull(
   if (patch.holderName !== undefined) dbPatch.holder_name = patch.holderName;
   if (patch.accountNumber !== undefined) dbPatch.account_number = patch.accountNumber;
   if (patch.ifsc !== undefined) dbPatch.ifsc = patch.ifsc ?? null;
+  if (patch.branchName !== undefined) dbPatch.branch_name = patch.branchName ?? null;
   if (patch.balance !== undefined) dbPatch.available_balance = patch.balance;
   if (patch.accountType !== undefined) dbPatch.account_type = patch.accountType;
   if (patch.isActive !== undefined) dbPatch.is_active = patch.isActive;
@@ -886,7 +890,7 @@ export async function updateAccountFull(
 }
 
 export async function saveAccountDrafts(
-  accounts: Array<Pick<MyAccount, "id" | "bankId" | "holderName" | "accountNumber" | "ifsc" | "balance" | "accountType" | "isActive" | "isPrimary">>,
+  accounts: Array<Pick<MyAccount, "id" | "bankId" | "holderName" | "accountNumber" | "ifsc" | "balance" | "accountType" | "isActive" | "isPrimary"> & Pick<Partial<MyAccount>, "branchName">>,
   deletedIds: string[],
 ) {
   const owner = await ensureAuth();
@@ -897,6 +901,7 @@ export async function saveAccountDrafts(
       id: isValidUuid(account.id) ? account.id : undefined,
       bankId: await resolveBankId(account.bankId),
       accountType: account.accountType ?? "Savings",
+      branchName: account.branchName ?? "",
       isActive: account.isActive ?? true,
       isPrimary: account.isPrimary ?? false,
     });

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794548666783,
+      "tag": "0000_add_account_branch_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794549145654,
+      "tag": "0001_protect_admin_account_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794549280934,
+      "tag": "0002_allow_owner_primary_account_choice",
+      "breakpoints": true
+    }
+  ]
+}

@@ -27,6 +27,7 @@ import { Route as BeneficiariesAddRouteImport } from './routes/beneficiaries.add
 import { Route as HistoryIndexRouteImport } from './routes/history.index'
 import { Route as HistoryTxnIdRouteImport } from './routes/history.$txnId'
 import { Route as ManageAccountsIndexRouteImport } from './routes/manage-accounts.index'
+import { Route as ManageAccountsAccountIdRouteImport } from './routes/manage-accounts.$accountId'
 import { Route as PayAmountRouteImport } from './routes/pay.amount'
 import { Route as PayPinRouteImport } from './routes/pay.pin'
 import { Route as ToBankIndexRouteImport } from './routes/to-bank.index'
@@ -123,6 +124,11 @@ const ManageAccountsIndexRoute = ManageAccountsIndexRouteImport.update({
   path: '/manage-accounts/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManageAccountsAccountIdRoute = ManageAccountsAccountIdRouteImport.update({
+  id: '/manage-accounts/$accountId',
+  path: '/manage-accounts/$accountId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PayAmountRoute = PayAmountRouteImport.update({
   id: '/pay/amount',
   path: '/pay/amount',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
+  '/manage-accounts/$accountId': typeof ManageAccountsAccountIdRoute
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
+  '/manage-accounts/$accountId': typeof ManageAccountsAccountIdRoute
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
+  '/manage-accounts/$accountId': typeof ManageAccountsAccountIdRoute
   '/pay/amount': typeof PayAmountRoute
   '/pay/pin': typeof PayPinRoute
   '/to-bank/$bankId': typeof ToBankBankIdRoute
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
+    | '/manage-accounts/$accountId'
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
+    | '/manage-accounts/$accountId'
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
+    | '/manage-accounts/$accountId'
     | '/pay/amount'
     | '/pay/pin'
     | '/to-bank/$bankId'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   ToBankRoute: typeof ToBankRouteWithChildren
   TravelRoute: typeof TravelRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
+  ManageAccountsAccountIdRoute: typeof ManageAccountsAccountIdRoute
   PayAmountRoute: typeof PayAmountRoute
   PayPinRoute: typeof PayPinRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -445,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManageAccountsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manage-accounts/$accountId': {
+      id: '/manage-accounts/$accountId'
+      path: '/manage-accounts/$accountId'
+      fullPath: '/manage-accounts/$accountId'
+      preLoaderRoute: typeof ManageAccountsAccountIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pay/amount': {
       id: '/pay/amount'
       path: '/pay/amount'
@@ -536,6 +556,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToBankRoute: ToBankRouteWithChildren,
   TravelRoute: TravelRoute,
   AdminDashboardRoute: AdminDashboardRoute,
+  ManageAccountsAccountIdRoute: ManageAccountsAccountIdRoute,
   PayAmountRoute: PayAmountRoute,
   PayPinRoute: PayPinRoute,
   AdminIndexRoute: AdminIndexRoute,

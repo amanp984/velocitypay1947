@@ -26,6 +26,7 @@ import { DEFAULT_HOME_INT, normalizeHomeInt, type HomeIntConfig } from "./home-i
 import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
 import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
 import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, type SizeLayoutConfig } from "./size-layout";
+import { DEFAULT_ACCOUNT_VISIBILITY, normalizeAccountVisibility, type AccountVisibility } from "./account-config";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -188,6 +189,7 @@ export type AppSettings = {
 
   // Size & Layout — global sizing/spacing system
   sizeLayout: SizeLayoutConfig;
+  accountVisibility: AccountVisibility;
 };
 
 
@@ -266,6 +268,7 @@ const DEFAULTS: AppSettings = {
   bhInt: DEFAULT_BH_INT,
   receiptInt: DEFAULT_RECEIPT_INT,
   sizeLayout: DEFAULT_SIZE_LAYOUT,
+  accountVisibility: DEFAULT_ACCOUNT_VISIBILITY,
 };
 
 
@@ -341,6 +344,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.bhInt = normalizeBhInt(merged.bhInt);
   merged.receiptInt = normalizeReceiptInt(merged.receiptInt);
   merged.sizeLayout = normalizeSizeLayout(merged.sizeLayout);
+  merged.accountVisibility = normalizeAccountVisibility(merged.accountVisibility);
   return merged;
 }
 
