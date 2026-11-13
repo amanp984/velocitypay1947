@@ -36,6 +36,8 @@ export function splitForSave(s: AppSettings) {
     footerName: s.footerName,
     appLogoUrl: s.appLogoUrl,
     uiPreset: s.uiPreset,
+    naaaviiPresetAvailable: s.naaaviiPresetAvailable,
+    naaaviiConfig: s.naaaviiConfig,
     fontKey: s.fontKey,
     buttonStyle: s.buttonStyle,
     animationsEnabled: s.animationsEnabled,
@@ -117,6 +119,10 @@ export function AppearanceManager() {
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
+  useEffect(() => {
+    applyTheme(draft);
+  }, [draft]);
+
 
 
 
@@ -193,7 +199,7 @@ export function AppearanceManager() {
       <Card>
         <p className="mb-2 text-sm font-medium">UI Style Preset</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
-          {Object.entries(UI_PRESETS).map(([key, p]) => {
+          {Object.entries(UI_PRESETS).filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable).map(([key, p]) => {
             const on = draft.uiPreset === key;
             return (
               <button
@@ -207,7 +213,34 @@ export function AppearanceManager() {
             );
           })}
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="text-sm font-medium">NAAAVII in preset list</span>
+          <button
+            type="button"
+            aria-pressed={draft.naaaviiPresetAvailable}
+            onClick={() => setDraft((current) => ({ ...current, naaaviiPresetAvailable: !current.naaaviiPresetAvailable, uiPreset: current.naaaviiPresetAvailable && current.uiPreset === "naaavii" ? "classic" : current.uiPreset }))}
+            className={`rounded-xl border px-3 py-2 text-sm font-medium ${draft.naaaviiPresetAvailable ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}
+          >
+            {draft.naaaviiPresetAvailable ? "Available" : "Hidden"}
+          </button>
+        </div>
       </Card>
+
+      {draft.uiPreset === "naaavii" && (
+        <Card>
+          <SectionTitle title="NAAAVII style" subtitle="These settings stay with NAAAVII when you switch presets." />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <ColorField label="Primary green" value={draft.naaaviiConfig.primary} onChange={(primary) => set("naaaviiConfig", { ...draft.naaaviiConfig, primary })} />
+            <ColorField label="Background" value={draft.naaaviiConfig.background} onChange={(background) => set("naaaviiConfig", { ...draft.naaaviiConfig, background })} />
+            <Field label="Card radius"><TextInput value={draft.naaaviiConfig.cardRadius} onChange={(event) => set("naaaviiConfig", { ...draft.naaaviiConfig, cardRadius: event.target.value })} /></Field>
+            <Field label="Button radius"><TextInput value={draft.naaaviiConfig.buttonRadius} onChange={(event) => set("naaaviiConfig", { ...draft.naaaviiConfig, buttonRadius: event.target.value })} /></Field>
+            <ChoiceRow label="Font" value={draft.naaaviiConfig.fontKey} options={Object.entries(FONTS).map(([key, font]) => `${key}|${font.label}`)} onPick={(selection) => set("naaaviiConfig", { ...draft.naaaviiConfig, fontKey: selection.split("|")[0] ?? draft.naaaviiConfig.fontKey })} />
+            <ChoiceRow label="Text size" value={draft.naaaviiConfig.textScale} options={["small", "normal", "large"]} onPick={(textScale) => set("naaaviiConfig", { ...draft.naaaviiConfig, textScale: textScale as AppSettings["naaaviiConfig"]["textScale"] })} />
+            <ChoiceRow label="Navigation" value={draft.naaaviiConfig.bottomNavStyle} options={["labels", "icons"]} onPick={(bottomNavStyle) => set("naaaviiConfig", { ...draft.naaaviiConfig, bottomNavStyle: bottomNavStyle as AppSettings["naaaviiConfig"]["bottomNavStyle"] })} />
+            <ChoiceRow label="Animation speed" value={draft.naaaviiConfig.animationSpeed} options={["fast", "medium", "slow"]} onPick={(animationSpeed) => set("naaaviiConfig", { ...draft.naaaviiConfig, animationSpeed: animationSpeed as AppSettings["naaaviiConfig"]["animationSpeed"] })} />
+          </div>
+        </Card>
+      )}
 
       {/* ── Font ──────────────────────────────────────────────── */}
       <Card>
@@ -464,14 +497,15 @@ function ChoiceRow({ label, value, options, onPick }: { label: string; value: st
     <Field label={label}>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => {
-          const on = value === o;
+          const [optionValue, optionLabel = o] = o.split("|");
+          const on = value === optionValue;
           return (
             <button
-              key={o}
-              onClick={() => onPick(o)}
+              key={optionValue}
+              onClick={() => onPick(optionValue)}
               className={`rounded-lg border px-2.5 py-1.5 text-xs capitalize ${on ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
             >
-              {o}
+              {optionLabel}
             </button>
           );
         })}

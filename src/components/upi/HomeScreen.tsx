@@ -33,6 +33,10 @@ export function HomeScreenRenderer({
 
   const chips = cfg.showPromoChips ? cfg.promoChips : [];
 
+  if (s.uiPreset === "naaavii" && !previewMode) {
+    return <NaaaviiHome settings={s} groups={groups} chips={chips} />;
+  }
+
   return (
     <div className={`w-full bg-muted/40 flex justify-center ${previewMode ? "" : "min-h-screen"}`}>
       <div
@@ -64,11 +68,11 @@ export function HomeScreenRenderer({
         {active === "int5" && <IntPremium groups={groups} chips={chips} />}
         {active === "int6" && <IntListDashboard groups={groups} chips={chips} />}
 
-        {!previewMode && active !== "int3" && <ScanFab />}
+        {!previewMode && active !== "int3" && <ScanFab naaavii={s.uiPreset === "naaavii"} />}
         {!previewMode && active === "int3" && (
           <Link
             to="/scan"
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-[0.85em] font-semibold"
+            className={`fixed left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-[0.85em] font-semibold ${s.uiPreset === "naaavii" ? "bottom-24" : "bottom-5"}`}
             style={{ borderColor: "var(--h-border)", background: "var(--h-card)", color: "var(--h-primary)" }}
           >
             <QrCode style={{ height: "var(--h-icon-size)", width: "var(--h-icon-size)" }} />
@@ -80,11 +84,11 @@ export function HomeScreenRenderer({
   );
 }
 
-function ScanFab() {
+function ScanFab({ naaavii = false }: { naaavii?: boolean }) {
   return (
     <Link
       to="/scan"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-primary-foreground font-semibold text-base"
+      className={`fixed left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-primary-foreground font-semibold text-base ${naaavii ? "bottom-24" : "bottom-6"}`}
       style={{
         background: "linear-gradient(180deg, var(--h-primary), color-mix(in oklab, var(--h-primary) 80%, black))",
         boxShadow: "var(--shadow-fab)",
@@ -93,6 +97,54 @@ function ScanFab() {
       <QrCode className="h-5 w-5" />
       Scan QR
     </Link>
+  );
+}
+
+function NaaaviiHome({ settings, groups, chips }: { settings: AppSettings; groups: HomeGroup[]; chips: string[] }) {
+  return (
+    <div className="min-h-screen w-full bg-muted/40 text-foreground flex justify-center">
+      <div className="app-screen naaavii-page min-h-screen w-full max-w-md bg-background pb-28">
+        <header className="flex items-center justify-between gap-3 px-5 pb-4 pt-6">
+          <div className="flex min-w-0 items-center gap-3">
+            {settings.appLogoUrl ? <img src={settings.appLogoUrl} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold">{settings.shortName.slice(0, 2)}</span>}
+            <div className="min-w-0"><p className="truncate text-lg font-bold">{settings.appName}</p><p className="text-xs text-muted-foreground">UPI payments · demo</p></div>
+          </div>
+          <Link to="/history" aria-label="Transaction history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Bell className="h-5 w-5" /></Link>
+        </header>
+        <div className="mx-5 rounded-[var(--radius-card)] bg-primary p-5 text-primary-foreground">
+          <p className="text-sm font-medium text-primary-foreground/80">Available balance</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">₹ ••••••</p>
+          <p className="mt-2 text-xs text-primary-foreground/80">Demo balance · no actual bank balance</p>
+        </div>
+        <div className="mx-5 mt-4 grid grid-cols-4 gap-2">
+          {[
+            { label: "Scan & Pay", to: "/scan", icon: QrCode },
+            { label: "Pay anyone", to: "/pay-anyone", icon: ChevronRight },
+            { label: "Recharge", to: "/recharge", icon: Search },
+            { label: "History", to: "/history", icon: Bell },
+          ].map(({ label, to, icon: Icon }) => <Link key={label} to={to} className="naaavii-transition flex min-w-0 flex-col items-center gap-2 rounded-[var(--radius-card)] bg-muted/60 p-3 text-center hover:bg-primary/10">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-background text-primary"><Icon className="h-5 w-5" /></span><span className="text-[11px] font-semibold leading-tight">{label}</span>
+          </Link>)}
+        </div>
+        {groups.map((group) => {
+          const items = group.items.filter((item) => item.enabled);
+          if (!items.length) return null;
+          return <section key={group.id} className="mt-6 px-5">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-bold">{group.label}</h2>{group.actionLabel && group.actionTo && <Link to={group.actionTo} className="text-sm font-semibold text-primary">{group.actionLabel}</Link>}</div>
+            <div className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-card px-4">
+              {items.map((item) => {
+                const Icon = iconFor(item.icon);
+                return <Link key={item.id} to={item.to} className="naaavii-transition flex items-center gap-3 py-3.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span><span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>;
+              })}
+            </div>
+          </section>;
+        })}
+        {chips.length > 0 && <div className="mt-6 flex gap-2 overflow-x-auto px-5 no-scrollbar">{chips.map((chip) => <span key={chip} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">{chip}</span>)}</div>}
+        <p className="px-5 pb-4 pt-6 text-center text-[11px] text-muted-foreground">Simulated demo · no actual bank transfers</p>
+      </div>
+    </div>
   );
 }
 

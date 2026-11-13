@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BalanceRouteImport } from './routes/balance'
 import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
+import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as InsuranceRouteImport } from './routes/insurance'
 import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
 import { Route as RechargeRouteImport } from './routes/recharge'
 import { Route as ScanRouteImport } from './routes/scan'
@@ -49,9 +51,19 @@ const BeneficiariesRoute = BeneficiariesRouteImport.update({
   path: '/beneficiaries',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsuranceRoute = InsuranceRouteImport.update({
+  id: '/insurance',
+  path: '/insurance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PayAnyoneRoute = PayAnyoneRouteImport.update({
@@ -159,7 +171,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
+  '/explore': typeof ExploreRoute
   '/history': typeof HistoryRouteWithChildren
+  '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -184,6 +198,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
+  '/explore': typeof ExploreRoute
+  '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -209,7 +225,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
+  '/explore': typeof ExploreRoute
   '/history': typeof HistoryRouteWithChildren
+  '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -237,7 +255,9 @@ export interface FileRouteTypes {
     | '/'
     | '/balance'
     | '/beneficiaries'
+    | '/explore'
     | '/history'
+    | '/insurance'
     | '/pay-anyone'
     | '/recharge'
     | '/scan'
@@ -262,6 +282,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/balance'
+    | '/explore'
+    | '/insurance'
     | '/pay-anyone'
     | '/recharge'
     | '/scan'
@@ -286,7 +308,9 @@ export interface FileRouteTypes {
     | '/'
     | '/balance'
     | '/beneficiaries'
+    | '/explore'
     | '/history'
+    | '/insurance'
     | '/pay-anyone'
     | '/recharge'
     | '/scan'
@@ -313,7 +337,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BalanceRoute: typeof BalanceRoute
   BeneficiariesRoute: typeof BeneficiariesRouteWithChildren
+  ExploreRoute: typeof ExploreRoute
   HistoryRoute: typeof HistoryRouteWithChildren
+  InsuranceRoute: typeof InsuranceRoute
   PayAnyoneRoute: typeof PayAnyoneRoute
   RechargeRoute: typeof RechargeRoute
   ScanRoute: typeof ScanRoute
@@ -353,11 +379,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BeneficiariesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/history': {
       id: '/history'
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insurance': {
+      id: '/insurance'
+      path: '/insurance'
+      fullPath: '/insurance'
+      preLoaderRoute: typeof InsuranceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pay-anyone': {
@@ -547,7 +587,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BalanceRoute: BalanceRoute,
   BeneficiariesRoute: BeneficiariesRouteWithChildren,
+  ExploreRoute: ExploreRoute,
   HistoryRoute: HistoryRouteWithChildren,
+  InsuranceRoute: InsuranceRoute,
   PayAnyoneRoute: PayAnyoneRoute,
   RechargeRoute: RechargeRoute,
   ScanRoute: ScanRoute,

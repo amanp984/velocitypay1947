@@ -21,6 +21,7 @@ import { statusMeta } from "@/lib/screen-config";
 import { statusUi } from "@/lib/txn-status";
 import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
+import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -49,6 +50,7 @@ function Details() {
       </div>
     );
   }
+  if (settings.uiPreset === "naaavii") return <NaaaviiTransactionView txn={txn} mode="details" />;
   if (settings.trxnInt.enabled) {
     return <TrxnIntReceipt txn={txn} settings={settings} />;
   }

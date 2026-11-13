@@ -71,7 +71,41 @@ export const UI_PRESETS: Record<string, UiPreset> = {
   rounded:      { label: "Rounded",      radius: "1.25rem", cardRadius: "2rem",    buttonRadius: "2rem",    density: "1.1rem",  shadow: "0 4px 14px rgba(0,0,0,.07)" },
   compact:      { label: "Compact",      radius: "0.5rem",  cardRadius: "0.9rem",  buttonRadius: "0.5rem",  density: "0.75rem", shadow: "0 2px 6px rgba(0,0,0,.05)" },
   rock:         { label: "Rock",         radius: "0.15rem", cardRadius: "0.35rem", buttonRadius: "0.15rem", density: "1rem",    shadow: "0 3px 10px rgba(0,0,0,.15)" },
+  naaavii:      { label: "NAAAVII",      radius: "0.75rem", cardRadius: "1rem",    buttonRadius: "0.8rem",  density: "1rem",    shadow: "0 2px 10px rgba(24, 46, 33, .08)" },
 };
+
+export type NaaaviiConfig = {
+  primary: string;
+  background: string;
+  cardRadius: string;
+  buttonRadius: string;
+  fontKey: string;
+  textScale: "small" | "normal" | "large";
+  bottomNavStyle: "labels" | "icons";
+  animationSpeed: "fast" | "medium" | "slow";
+};
+
+export const DEFAULT_NAAAVII_CONFIG: NaaaviiConfig = {
+  primary: "#11834f",
+  background: "#ffffff",
+  cardRadius: "1rem",
+  buttonRadius: "0.8rem",
+  fontKey: "manrope",
+  textScale: "normal",
+  bottomNavStyle: "labels",
+  animationSpeed: "medium",
+};
+
+export function normalizeNaaaviiConfig(input?: Partial<NaaaviiConfig> | null): NaaaviiConfig {
+  const merged = { ...DEFAULT_NAAAVII_CONFIG, ...(input ?? {}) };
+  return {
+    ...merged,
+    fontKey: FONTS[merged.fontKey] ? merged.fontKey : DEFAULT_NAAAVII_CONFIG.fontKey,
+    textScale: (["small", "normal", "large"] as const).includes(merged.textScale) ? merged.textScale : "normal",
+    bottomNavStyle: merged.bottomNavStyle === "icons" ? "icons" : "labels",
+    animationSpeed: (["fast", "medium", "slow"] as const).includes(merged.animationSpeed) ? merged.animationSpeed : "medium",
+  };
+}
 
 // ─── Fonts ────────────────────────────────────────────────────────────────
 export const FONTS: Record<string, { label: string; family: string; googleCss?: string }> = {
@@ -122,6 +156,8 @@ export type AppSettings = {
   appLogoUrl: string;
 
   uiPreset: string;
+  naaaviiPresetAvailable: boolean;
+  naaaviiConfig: NaaaviiConfig;
   fontKey: string;
   buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
 
@@ -208,6 +244,8 @@ const DEFAULTS: AppSettings = {
   appLogoUrl: "",
 
   uiPreset: "classic",
+  naaaviiPresetAvailable: true,
+  naaaviiConfig: DEFAULT_NAAAVII_CONFIG,
   fontKey: "jakarta",
   buttonStyle: "rounded",
 
@@ -345,6 +383,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.receiptInt = normalizeReceiptInt(merged.receiptInt);
   merged.sizeLayout = normalizeSizeLayout(merged.sizeLayout);
   merged.accountVisibility = normalizeAccountVisibility(merged.accountVisibility);
+  merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   return merged;
 }
 
@@ -371,25 +410,48 @@ const SPEED_MULT: Record<AppSettings["animationSpeed"], string> = {
 export function applyTheme(s: AppSettings) {
   if (!isBrowser) return;
   const root = document.documentElement;
-  root.classList.toggle("dark", s.themeMode === "dark");
+  const naaavii = s.uiPreset === "naaavii";
+  const naaaviiConfig = normalizeNaaaviiConfig(s.naaaviiConfig);
+  root.dataset.uiPreset = s.uiPreset;
+  root.classList.toggle("dark", !naaavii && s.themeMode === "dark");
 
   const accent = ACCENTS[s.accent] ?? ACCENTS.green;
-  const primary = s.primaryOverride || accent.primary;
+  const primary = naaavii ? naaaviiConfig.primary : s.primaryOverride || accent.primary;
   root.style.setProperty("--primary", primary);
   root.style.setProperty("--bank", primary);
   root.style.setProperty("--ring", primary);
-  root.style.setProperty("--bank-surface", accent.surface);
+  root.style.setProperty("--bank-surface", naaavii ? `color-mix(in oklab, ${primary} 10%, white)` : accent.surface);
   root.style.setProperty("--sidebar-primary", primary);
   root.style.setProperty("--accent", primary);
 
-  if (s.backgroundOverride) root.style.setProperty("--background", s.backgroundOverride);
-  if (s.cardOverride) root.style.setProperty("--card", s.cardOverride);
-  if (s.errorColor) root.style.setProperty("--destructive", s.errorColor);
+  if (naaavii) {
+    root.style.setProperty("--background", naaaviiConfig.background);
+    root.style.setProperty("--foreground", "oklch(0.19 0.015 155)");
+    root.style.setProperty("--card", "oklch(1 0 0)");
+    root.style.setProperty("--card-foreground", "oklch(0.19 0.015 155)");
+    root.style.setProperty("--secondary", "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted", "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted-foreground", "oklch(0.52 0.015 155)");
+    root.style.setProperty("--border", "oklch(0.92 0.008 155)");
+    root.style.setProperty("--input", "oklch(0.92 0.008 155)");
+    root.style.setProperty("--success", primary);
+    root.style.setProperty("--success-surface", `color-mix(in oklab, ${primary} 12%, white)`);
+    root.style.setProperty("--radius", "0.75rem");
+    root.style.setProperty("--radius-card", s.cardRadiusOverride || naaaviiConfig.cardRadius);
+    root.style.setProperty("--radius-button", s.buttonRadiusOverride || naaaviiConfig.buttonRadius);
+    document.body.style.fontSize = naaaviiConfig.textScale === "small" ? "14px" : naaaviiConfig.textScale === "large" ? "17px" : "16px";
+  } else {
+    for (const variable of ["--background", "--foreground", "--card", "--card-foreground", "--secondary", "--muted", "--muted-foreground", "--border", "--input", "--success", "--success-surface"]) root.style.removeProperty(variable);
+    document.body.style.removeProperty("font-size");
+    if (s.backgroundOverride) root.style.setProperty("--background", s.backgroundOverride); else root.style.removeProperty("--background");
+    if (s.cardOverride) root.style.setProperty("--card", s.cardOverride); else root.style.removeProperty("--card");
+    if (s.errorColor) root.style.setProperty("--destructive", s.errorColor); else root.style.removeProperty("--destructive");
+  }
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
   root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", s.cardRadiusOverride || preset.cardRadius);
-  root.style.setProperty("--radius-button", s.buttonRadiusOverride || preset.buttonRadius);
+  root.style.setProperty("--radius-card", naaavii ? s.cardRadiusOverride || naaaviiConfig.cardRadius : s.cardRadiusOverride || preset.cardRadius);
+  root.style.setProperty("--radius-button", naaavii ? s.buttonRadiusOverride || naaaviiConfig.buttonRadius : s.buttonRadiusOverride || preset.buttonRadius);
   const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
   root.style.setProperty(
     "--ui-density",
@@ -402,12 +464,12 @@ export function applyTheme(s: AppSettings) {
     lg: "0 10px 28px rgba(0,0,0,.12)",
     xl: "0 20px 40px rgba(0,0,0,.16)",
   };
-  root.style.setProperty("--shadow-card", shadowMap[s.shadowStrength] || preset.shadow);
+  root.style.setProperty("--shadow-card", naaavii ? preset.shadow : shadowMap[s.shadowStrength] || preset.shadow);
 
   // Data attributes for CSS hooks (used by header/nav/anim components if desired)
   root.dataset.iconStyle = s.iconStyle;
   root.dataset.headerStyle = s.headerStyle;
-  root.dataset.bottomNavStyle = s.bottomNavStyle;
+  root.dataset.bottomNavStyle = naaavii ? naaaviiConfig.bottomNavStyle : s.bottomNavStyle;
   root.dataset.successAnim = s.successAnimationStyle;
   root.dataset.glass = s.glassEffect ? "on" : "off";
   root.dataset.elevation = s.cardElevation;
@@ -415,14 +477,17 @@ export function applyTheme(s: AppSettings) {
 
 
   // Font
-  const font = FONTS[s.fontKey] ?? FONTS.jakarta;
-  ensureFontLoaded(s.fontKey);
+  const fontKey = naaavii ? naaaviiConfig.fontKey : s.fontKey;
+  const font = FONTS[fontKey] ?? FONTS.jakarta;
+  ensureFontLoaded(fontKey);
   root.style.setProperty("--font-sans", font.family);
   root.style.setProperty("--font-display", font.family);
   document.body.style.fontFamily = font.family;
 
   // Animations
-  root.style.setProperty("--motion-speed", s.animationsEnabled ? SPEED_MULT[s.animationSpeed] : "0");
+  const animationSpeed = naaavii ? naaaviiConfig.animationSpeed : s.animationSpeed;
+  root.style.setProperty("--motion-speed", s.animationsEnabled ? SPEED_MULT[animationSpeed] : "0");
+  root.style.setProperty("--naaavii-motion", s.animationsEnabled ? animationSpeed === "fast" ? "160ms" : animationSpeed === "slow" ? "360ms" : "240ms" : "0ms");
   root.dataset.animations = s.animationsEnabled ? "on" : "off";
 
   // Document title always reflects current app name — user asked for live update.

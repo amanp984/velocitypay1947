@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { PromoBanner } from "@/components/upi/PromoBanner";
-import { formatINR, useTransactions, type Transaction } from "@/lib/upi-store";
+import { formatINR, maskAccount, useTransactions, type Transaction } from "@/lib/upi-store";
 import { getBankByName } from "@/lib/banks";
+import { useBankRecord } from "@/hooks/use-bank-record";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
 
@@ -25,6 +27,23 @@ export const Route = createFileRoute("/history/")({
 
 const FILTERS = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"] as const;
 
+function exportTransactions(transactions: Transaction[]) {
+  const headers = ["Date", "Name", "Description", "Type", "Status", "Amount", "Transaction ID", "Reference"];
+  const rows = transactions.map((txn) => [
+    new Date(txn.createdAt).toISOString(), txn.beneficiaryName,
+    txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName),
+    txn.type, txn.status, txn.amount.toFixed(2), txn.txnId, txn.utr,
+  ]);
+  const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "payflow-demo-transactions.csv";
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function History() {
   const settings = useAppSettings();
   const txns = useTransactions();
@@ -43,19 +62,25 @@ export function HistoryScreenRenderer({
 }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const sc = settings.screens;
   const L = sc.labels;
   const tpl = sc.historyTemplate;
   const on = (id: string) => sc.historySections.find((s) => s.id === id)?.enabled ?? true;
 
   const filtered = txns.filter((t) => {
-    if (q && !t.beneficiaryName.toLowerCase().includes(q.toLowerCase())) return false;
+    const searchable = [t.beneficiaryName, t.bankName, t.upiId, t.accountNumber, t.note, t.utr, t.txnId].filter(Boolean).join(" ").toLowerCase();
+    if (q && !searchable.includes(q.toLowerCase())) return false;
     if (active === "Sent" && t.type !== "sent") return false;
     if (active === "Received" && t.type !== "received") return false;
     if (active && ["Success", "Pending", "Processing", "Failed"].includes(active) && t.status !== active.toLowerCase())
       return false;
     return true;
   });
+
+  if (!previewMode && settings.uiPreset === "naaavii") {
+    return <NaaaviiHistory txns={txns} filtered={filtered} query={q} setQuery={setQ} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} />;
+  }
 
   const search = (
     <div className="relative">
@@ -192,5 +217,90 @@ export function HistoryScreenRenderer({
       <TopBar title={L.historyTitle} />
       {body}
     </MobileShell>
+  );
+}
+
+function NaaaviiHistory({
+  txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen,
+}: {
+  txns: Transaction[];
+  filtered: Transaction[];
+  query: string;
+  setQuery: (value: string) => void;
+  active: string | null;
+  setActive: (value: string | null) => void;
+  filtersOpen: boolean;
+  setFiltersOpen: (value: boolean) => void;
+}) {
+  const groups = filtered.reduce<Record<string, Transaction[]>>((acc, txn) => {
+    const date = new Date(txn.createdAt);
+    const month = date.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+    (acc[month] ??= []).push(txn);
+    return acc;
+  }, {});
+  const orderedGroups = Object.entries(groups).sort(([, itemsA], [, itemsB]) => (itemsB[0]?.createdAt ?? 0) - (itemsA[0]?.createdAt ?? 0));
+
+  return (
+    <MobileShell>
+      <main className="naaavii-page min-h-screen pb-28">
+        <div className="px-5 pb-4 pt-7">
+          <h1 className="text-2xl font-bold">Transaction history</h1>
+          <div className="mt-5 flex items-center gap-2">
+            <label className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transactions" aria-label="Search transactions" className="h-12 w-full rounded-lg border border-border bg-background pl-10 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+            <Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="h-11 w-11 shrink-0 rounded-full bg-muted/50">
+              <SlidersHorizontal className="h-5 w-5" />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Download transaction history" onClick={() => exportTransactions(filtered)} className="h-11 w-11 shrink-0 rounded-full bg-muted/50">
+              <Download className="h-5 w-5" />
+            </Button>
+          </div>
+          {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{FILTERS.map((filter) => <button key={filter} onClick={() => setActive(active === filter ? null : filter)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${active === filter ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{filter}</button>)}</div>}
+        </div>
+
+        {txns.length > 0 && <div className="border-y border-border bg-muted/60 px-5 py-2.5 text-xs text-muted-foreground">DEMO TRANSACTIONS · No actual bank or UPI transfers</div>}
+
+        {filtered.length === 0 ? <div className="px-5 py-16 text-center text-sm text-muted-foreground">No transactions found.</div> : (
+          <div className="space-y-4 px-4 pt-4">
+            {orderedGroups.map(([month, items]) => {
+              const total = items.reduce((sum, item) => sum + item.amount, 0);
+              return <section key={month}>
+                <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                  <h2 className="text-sm font-bold">{month}</h2>
+                  <span className="shrink-0 text-sm font-bold tabular-nums">{formatINR(total)}</span>
+                </div>
+                <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-card">
+                  {items.map((txn) => <li key={txn.id}><NaaaviiHistoryRow txn={txn} /></li>)}
+                </ul>
+              </section>;
+            })}
+          </div>
+        )}
+      </main>
+    </MobileShell>
+  );
+}
+
+function NaaaviiHistoryRow({ txn }: { txn: Transaction }) {
+  const bank = getBankByName(txn.bankName);
+  const bankById = useBankRecord(txn.bankId);
+  const bankByName = useBankRecord(bank?.id);
+  const liveBank = bankById ?? bankByName;
+  const meta = statusMeta(txn.status);
+  const date = new Date(txn.createdAt);
+  const payIdentifier = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName);
+  return (
+    <Link to="/history/$txnId" params={{ txnId: txn.id }} className="naaavii-transition flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-muted/30">
+      <BankLogo bank={liveBank ?? bank} size="md" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{txn.beneficiaryName}</span>
+        <span className="mt-1 block truncate text-xs text-muted-foreground">{txn.note || payIdentifier || "UPI payment"}</span>
+        <span className="mt-2 block text-[11px] text-muted-foreground">{date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
+        <span className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold ${meta.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />{meta.label}</span>
+      </span>
+      <span className={`shrink-0 pt-0.5 text-right text-sm font-bold tabular-nums ${txn.type === "received" ? "text-success" : "text-foreground"}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span>
+    </Link>
   );
 }

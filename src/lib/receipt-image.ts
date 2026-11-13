@@ -113,6 +113,20 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillText(pillText, W / 2, py + ph / 2);
   ctx.textBaseline = "alphabetic";
 
+  if (s.uiPreset === "naaavii") {
+    const demoText = "SIMULATED DEMO · NO ACTUAL BANK TRANSFER";
+    ctx.font = font(700, 16);
+    const demoWidth = ctx.measureText(demoText).width + 28;
+    roundRect(ctx, (W - demoWidth) / 2, cardY + 493, demoWidth, 28, 14);
+    ctx.fillStyle = "#e6f3ec";
+    ctx.fill();
+    ctx.fillStyle = ACCENT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(demoText, W / 2, cardY + 507);
+    ctx.textBaseline = "alphabetic";
+  }
+
   // ── From / To side-by-side stacked blocks ─────────────────────────────
   const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : getBankByName(txn.fromBankName);
   const toBank = getBank(txn.bankId) ?? getBankByName(txn.bankName);
@@ -365,7 +379,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-export async function shareReceipt(txn: Transaction) {
+export async function shareReceipt(txn: Transaction, options: { demo?: boolean } = {}) {
   try {
     const blob = await renderReceiptImage(txn);
     const file = new File([blob], `receipt-${txn.utr}.png`, { type: "image/png" });
@@ -373,8 +387,10 @@ export async function shareReceipt(txn: Transaction) {
     if (nav.canShare?.({ files: [file] })) {
       await navigator.share({
         files: [file],
-        title: "Payment Receipt",
-        text: `Paid ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`,
+        title: options.demo ? "Demo Transaction Receipt" : "Payment Receipt",
+        text: options.demo
+          ? `Simulated demo transaction for ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. No actual bank or UPI transfer was made. Reference: ${txn.utr}`
+          : `Paid ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`,
       });
       return;
     }

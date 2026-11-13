@@ -11,3 +11,4 @@
 
 - Resolve sender-bank presentation by account bankId through useBankRecord and render BankLogo; its bank-store subscription keeps uploaded logos current without changing payment logic.
 - Keep customer account-field visibility in the shared `src/lib/account-config.ts` configuration so admin controls and account screens use one normalized policy.
+- Keep NAAAVII rendering isolated behind the persisted `uiPreset` setting, and render shared customer navigation from the root shell so switching presets does not fork route or transaction logic.

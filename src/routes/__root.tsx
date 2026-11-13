@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { useAppSettings, applyTheme } from "@/lib/app-settings";
+import { NaaaviiBottomNav } from "@/components/upi/NaaaviiBottomNav";
 
 function NotFoundComponent() {
   return (
@@ -137,7 +138,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : undefined}>
+        <Outlet />
+      </div>
+      <NaaaviiBottomNav />
       <Toaster />
     </QueryClientProvider>
   );
