@@ -70,7 +70,10 @@ export function HistoryScreenRenderer({
 
   const filtered = txns.filter((t) => {
     const searchable = [t.beneficiaryName, t.bankName, t.upiId, t.accountNumber, t.note, t.utr, t.txnId].filter(Boolean).join(" ").toLowerCase();
-    if (q && !searchable.includes(q.toLowerCase())) return false;
+    const matchesSearch = settings.uiPreset === "naaavii"
+      ? searchable.includes(q.toLowerCase())
+      : t.beneficiaryName.toLowerCase().includes(q.toLowerCase());
+    if (q && !matchesSearch) return false;
     if (active === "Sent" && t.type !== "sent") return false;
     if (active === "Received" && t.type !== "received") return false;
     if (active && ["Success", "Pending", "Processing", "Failed"].includes(active) && t.status !== active.toLowerCase())
@@ -239,6 +242,7 @@ function NaaaviiHistory({
     return acc;
   }, {});
   const orderedGroups = Object.entries(groups).sort(([, itemsA], [, itemsB]) => (itemsB[0]?.createdAt ?? 0) - (itemsA[0]?.createdAt ?? 0));
+  for (const [, items] of orderedGroups) items.sort((left, right) => right.createdAt - left.createdAt);
 
   return (
     <MobileShell>

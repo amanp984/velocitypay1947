@@ -5,7 +5,7 @@
  * Presentation only — every preset consumes the same data and routes.
  */
 import { Link } from "@tanstack/react-router";
-import { Search, Bell, QrCode, ChevronRight } from "lucide-react";
+import { Search, Bell, QrCode, ChevronRight, ArrowUpRight } from "lucide-react";
 import { type AppSettings } from "@/lib/app-settings";
 import { iconFor, type HomeConfig, type HomeGroup, type HomeItem } from "@/lib/home-config";
 import { normalizeSizeLayout, useScreenScale } from "@/lib/size-layout";
@@ -119,7 +119,7 @@ function NaaaviiHome({ settings, groups, chips }: { settings: AppSettings; group
         <div className="mx-5 mt-4 grid grid-cols-4 gap-2">
           {[
             { label: "Scan & Pay", to: "/scan", icon: QrCode },
-            { label: "Pay anyone", to: "/pay-anyone", icon: ChevronRight },
+            { label: "Pay anyone", to: "/pay-anyone", icon: ArrowUpRight },
             { label: "Recharge", to: "/recharge", icon: Search },
             { label: "History", to: "/history", icon: Bell },
           ].map(({ label, to, icon: Icon }) => <Link key={label} to={to} className="naaavii-transition flex min-w-0 flex-col items-center gap-2 rounded-[var(--radius-card)] bg-muted/60 p-3 text-center hover:bg-primary/10">

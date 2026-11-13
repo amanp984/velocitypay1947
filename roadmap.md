@@ -6,6 +6,6 @@
 - [x] Add staged, admin-only account edits and user-visible field controls
 - [x] Add five persistent, selectable TRXN INT receipt layouts based on the uploaded references
 - [ ] Verify account list data, primary selection, admin saves, and all receipt presets through authenticated app flows
-- [ ] Add the persistent NAAAVII UI preset and app-wide five-tab navigation
-- [ ] Add NAAAVII-specific transaction history and detail screens with accessible motion
-- [ ] Test NAAAVII switching, screens, tabs, persistence, and mobile/desktop layouts
+- [x] Add the persistent NAAAVII UI preset and app-wide five-tab navigation
+- [x] Add NAAAVII-specific transaction history and detail screens with accessible motion
+- [x] Test NAAAVII tabs, history controls, receipt details, reduced motion, and mobile/desktop layouts

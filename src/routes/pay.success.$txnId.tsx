@@ -30,9 +30,12 @@ export const Route = createFileRoute("/pay/success/$txnId")({
 
 function Success() {
   const { txnId } = useParams({ from: "/pay/success/$txnId" });
-  const txn = typeof window !== "undefined" ? getTransaction(txnId) : undefined;
+  const [hydrated, setHydrated] = useState(false);
+  const txn = hydrated ? getTransaction(txnId) : undefined;
   const settings = useAppSettings();
   const [showSave, setShowSave] = useState(false);
+
+  useEffect(() => setHydrated(true), []);
 
   useEffect(() => {
     if (!txn) return;

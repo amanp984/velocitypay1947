@@ -19,7 +19,7 @@ export function NaaaviiBottomNav() {
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-xl grid-cols-5 border-t border-border bg-background/95 px-1 pt-2 backdrop-blur naaavii-nav"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 border-t border-border bg-background/95 px-1 pt-2 backdrop-blur naaavii-nav"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       {TABS.map(({ to, label, icon: Icon }) => {
