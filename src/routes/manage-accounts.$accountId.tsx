@@ -44,7 +44,7 @@ function AccountDetails() {
         {row("accountStatus", "Account status", account.isActive === false ? "Inactive" : "Active")}
         {row("primaryStatus", "Primary account", account.isPrimary ? "Primary" : "Secondary")}
       </section>
-      <div className="flex items-start gap-3 rounded-2xl border border-dashed border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><span>Account information is managed by the administrator and is read-only here.</span></div>
+      <div className="flex items-start gap-3 rounded-2xl border border-dashed border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><span>End-to-end encrypted</span></div>
       <Link to="/manage-accounts" className="inline-flex items-center gap-2 text-sm font-semibold text-bank"><ArrowLeft className="h-4 w-4" />Back to My Accounts</Link>
       {visibility.primaryStatus && account.isPrimary && <div className="inline-flex items-center gap-2 rounded-full bg-success-surface px-3 py-1.5 text-xs font-semibold text-success"><Check className="h-3.5 w-3.5" />Primary account</div>}
     </div>
