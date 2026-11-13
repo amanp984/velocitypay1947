@@ -50,7 +50,7 @@ function ManageAccounts() {
       {accounts.length ? <ul className="space-y-4">{accounts.map((account) => <AccountCard key={account.id} account={account} visibility={visibility} />)}</ul> : <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">No active accounts are available.</div>}
       <div className="mt-5 flex items-start gap-3 rounded-2xl border border-dashed border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
         <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>Account details and balances are managed by the administrator. Contact the administrator to request a change.</span>
+        <span>Default Bank A/c to receive money</span>
       </div>
       <Link to="/" className="mt-6 inline-flex text-sm font-semibold text-bank">← Back to home</Link>
     </div>
