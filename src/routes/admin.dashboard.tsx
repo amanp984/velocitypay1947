@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -39,7 +39,19 @@ import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
 import { ScheduledTransactions } from "@/components/admin/ScheduledTransactions";
 
 export const Route = createFileRoute("/admin/dashboard")({
-  head: () => ({ meta: [{ title: "Admin Dashboard — FreedomPay" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Admin Dashboard — PayFlow" },
+      { name: "description", content: "Manage PayFlow demo settings, banks, accounts and transactions." },
+      { property: "og:title", content: "Admin Dashboard — PayFlow" },
+      { property: "og:description", content: "Manage PayFlow demo settings, banks, accounts and transactions." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Admin Dashboard — PayFlow" },
+      { name: "twitter:description", content: "Manage PayFlow demo settings, banks, accounts and transactions." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: AdminDashboard,
 });
 
@@ -66,25 +78,50 @@ function AdminDashboard() {
   const nav = useNavigate();
   const check = useServerFn(adminCheck);
   const logout = useServerFn(adminLogout);
-  const [ready, setReady] = useState(false);
+  const [access, setAccess] = useState<"checking" | "allowed" | "denied">("checking");
   const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("appearance");
 
   useEffect(() => {
+    let mounted = true;
     check().then((r) => {
-      if (!r.admin) nav({ to: "/admin" });
-      else setReady(true);
+      if (mounted) setAccess(r.admin ? "allowed" : "denied");
+    }).catch(() => {
+      if (mounted) setAccess("denied");
     });
-  }, []);
+    return () => {
+      mounted = false;
+    };
+  }, [check]);
 
   const doLogout = async () => {
     await logout();
-    nav({ to: "/admin" });
+    nav({ to: "/pay-anyone", replace: true });
   };
 
-  if (!ready) {
+  if (access === "checking") {
     return (
       <div className="min-h-screen grid place-items-center bg-muted/40">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (access === "denied") {
+    return (
+      <div className="min-h-screen grid place-items-center bg-muted/40 px-5">
+        <div className="w-full max-w-sm text-center">
+          <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
+          <h1 className="mt-4 text-xl font-bold">Admin access required</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            This dashboard requires an authenticated administrator session.
+          </p>
+          <Link
+            to="/pay-anyone"
+            className="mt-5 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Back to Pay Anyone
+          </Link>
+        </div>
       </div>
     );
   }

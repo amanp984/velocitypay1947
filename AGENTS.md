@@ -12,3 +12,4 @@
 - Resolve sender-bank presentation by account bankId through useBankRecord and render BankLogo; its bank-store subscription keeps uploaded logos current without changing payment logic.
 - Keep customer account-field visibility in the shared `src/lib/account-config.ts` configuration so admin controls and account screens use one normalized policy.
 - Isolate interface-preset presentation behind persisted `uiPreset` settings; keep shared customer navigation in the root shell and PURE PHONE-STYLE transaction grouping in its shared helper, so appearance changes never fork transaction logic.
+- Keep administrator access behind a server-issued session and enforce it in every privileged server function; route visibility alone is not an authorization boundary.

@@ -12,7 +12,7 @@
 - [x] Add the persistent PURE PHONE-STYLE preset with Admin controls, reset, and Home Designer preview
 - [x] Apply phone-style presentation to home, saved-transaction history/details, simulated receipts, and shared five-tab navigation
 - [x] Verify PURE PHONE-STYLE transaction navigation, receipt sharing, and desktop/mobile layouts in the running preview with a browser-local demo fixture
-- [ ] Verify PURE PHONE-STYLE Admin save in the running preview (blocked by the existing admin password gate)
+- [ ] Verify PURE PHONE-STYLE Admin save in the running preview (requires an authenticated administrator session)
 - [x] Rebuild PURE PHONE-STYLE home, History, transaction details, and receipts to match the latest reference screenshots
 - [x] Load all owner transactions through stable pages; retain search, status filters, month totals, saved IDs, and bank logos
 - [x] Verify History-to-details navigation, receipt download, demo labeling, and phone layout with a temporary browser-only transaction
