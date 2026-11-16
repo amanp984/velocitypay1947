@@ -10,6 +10,7 @@ import { getBankByName } from "@/lib/banks";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
+import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 
 export const Route = createFileRoute("/history/")({
   head: () => ({
@@ -236,6 +237,9 @@ function NaaaviiHistory({
   setFiltersOpen: (value: boolean) => void;
   preset: string;
 }) {
+  if (preset === "pure-phone-style") {
+    return <PurePhoneHistory txns={txns} filtered={filtered} query={query} setQuery={setQuery} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} />;
+  }
   const groups = filtered.reduce<Record<string, Transaction[]>>((acc, txn) => {
     const date = new Date(txn.createdAt);
     const month = date.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
@@ -289,6 +293,84 @@ function NaaaviiHistory({
       </main>
     </MobileShell>
   );
+}
+
+function PurePhoneHistory({
+  txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen,
+}: {
+  txns: Transaction[];
+  filtered: Transaction[];
+  query: string;
+  setQuery: (value: string) => void;
+  active: string | null;
+  setActive: (value: string | null) => void;
+  filtersOpen: boolean;
+  setFiltersOpen: (value: boolean) => void;
+}) {
+  const groups = groupTransactionsByMonth(filtered);
+  return (
+    <MobileShell>
+      <main className="pure-phone-page min-h-screen bg-background pb-28">
+        <header className="px-5 pb-4 pt-7">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="min-w-0 text-2xl font-bold">History</h1>
+            <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0 gap-1.5 rounded-full">
+              <Download className="h-4 w-4" aria-hidden="true" /> My Statements
+            </Button>
+          </div>
+          <div className="mt-5 flex items-center gap-2 rounded-full bg-primary/5 px-4">
+            <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" />
+            <span className="h-7 w-px shrink-0 bg-border" />
+            <Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="h-10 w-10 shrink-0 rounded-full">
+              <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          </div>
+          {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{FILTERS.map((filter) => <Button key={filter} variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0 rounded-full">{filter}</Button>)}</div>}
+        </header>
+
+        {txns.length > 0 && <div className="border-y border-border bg-muted/30 px-5 py-2 text-[10px] font-semibold tracking-wide text-muted-foreground">SIMULATED DEMO TRANSACTIONS · NOT BANK CONFIRMED</div>}
+        {filtered.length === 0 ? <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p> : (
+          <div>
+            {groups.map((group) => <section key={group.key}>
+              <div className="flex items-center justify-between gap-3 border-y border-border bg-muted/20 px-5 py-3.5">
+                <h2 className="min-w-0 truncate text-sm font-medium text-muted-foreground">{group.label}</h2>
+                <span className="shrink-0 text-right text-base font-medium tabular-nums">{formatINR(group.total)}</span>
+              </div>
+              <ul className="divide-y divide-border">
+                {group.transactions.map((txn) => <li key={txn.id}><PurePhoneHistoryRow txn={txn} /></li>)}
+              </ul>
+            </section>)}
+          </div>
+        )}
+      </main>
+    </MobileShell>
+  );
+}
+
+function PurePhoneHistoryRow({ txn }: { txn: Transaction }) {
+  const catalogBank = getBankByName(txn.bankName);
+  const bank = useBankRecord(txn.bankId) ?? useBankRecord(catalogBank?.id) ?? catalogBank;
+  const senderCatalog = getBankByName(txn.fromBankName);
+  const senderBank = useBankRecord(txn.fromBankId) ?? useBankRecord(senderCatalog?.id) ?? senderCatalog;
+  const date = new Date(txn.createdAt);
+  const status = statusMeta(txn.status);
+  const identifier = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName || "Transaction");
+
+  return <Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${status.label}`} className="pure-phone-transition grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-4 hover:bg-muted/30">
+    <BankLogo bank={bank} size="md" />
+    <span className="min-w-0">
+      <span className="block text-[11px] text-muted-foreground">{txn.type === "received" ? "Payment from" : "Paid to"}</span>
+      <span className="block truncate text-base font-medium">{txn.beneficiaryName}</span>
+      <span className="block truncate text-xs text-muted-foreground">{identifier}</span>
+      <span className="mt-1 block text-[11px] text-muted-foreground">{date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · {date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
+      {txn.type === "sent" && <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">Debited from <BankLogo bank={senderBank} size="sm" /> <span className="truncate">{txn.fromAccountMasked || senderBank?.name || "account"}</span></span>}
+    </span>
+    <span className="min-w-[5.75rem] shrink-0 text-right">
+      <span className={`block text-base font-bold tabular-nums ${txn.type === "received" ? "text-success" : "text-foreground"}`}>{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</span>
+      <span className={`mt-1 inline-flex items-center justify-end gap-1 text-[11px] font-medium ${status.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />{status.label}</span>
+    </span>
+  </Link>;
 }
 
 function NaaaviiHistoryRow({ txn }: { txn: Transaction }) {

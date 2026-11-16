@@ -1,4 +1,4 @@
-import type { Transaction } from "@/lib/upi-store";
+import { listBanks, type BankRow, type Transaction } from "@/lib/upi-store";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
@@ -47,9 +47,8 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
-  const purePhoneConfig = s.purePhoneStyleConfig;
   const fontFamily = s.uiPreset === "pure-phone-style"
-    ? FONTS[purePhoneConfig.fontKey]?.family ?? FONTS.roboto.family
+    ? FONTS[s.purePhoneStyleConfig.fontKey]?.family ?? FONTS.roboto.family
     : FONTS.jakarta.family;
   const font = (weight: number, size: number) =>
     `${weight} ${Math.round(size * (s.receiptFontScale || 1))}px ${fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
@@ -150,8 +149,15 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   }
 
   // ── From / To side-by-side stacked blocks ─────────────────────────────
-  const fromBank = txn.fromBankId ? getBank(txn.fromBankId) : getBankByName(txn.fromBankName);
-  const toBank = getBank(txn.bankId) ?? getBankByName(txn.bankName);
+  const bankRecords = listBanks();
+  const fromBank = bankRecords.find((bank) => bank.id === txn.fromBankId)
+    ?? (txn.fromBankId ? getBank(txn.fromBankId) : undefined)
+    ?? bankRecords.find((bank) => bank.name === txn.fromBankName)
+    ?? getBankByName(txn.fromBankName);
+  const toBank = bankRecords.find((bank) => bank.id === txn.bankId)
+    ?? getBank(txn.bankId)
+    ?? bankRecords.find((bank) => bank.name === txn.bankName)
+    ?? getBankByName(txn.bankName);
   const fromBankName = fromBank?.name ?? txn.fromBankName ?? "";
   const toBankName = toBank?.name ?? txn.bankName ?? "";
   const norm = (s: string) => {
@@ -210,7 +216,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   }
 
   // ── Random promotional banner ─────────────────────────────────────────
-  if (s.bannerVisible !== false && (s.uiPreset !== "pure-phone-style" || purePhoneConfig.promoBanners)) {
+  if (s.uiPreset !== "pure-phone-style" && s.bannerVisible !== false) {
     const bn = BANNERS[Math.floor(Math.random() * BANNERS.length)];
     const bannerImg = await loadImage(bn.img);
     const bx = cardX + 40;
@@ -277,7 +283,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.font = font(500, 20);
   ctx.textAlign = "center";
   const brand = s.uiPreset === "pure-phone-style"
-    ? purePhoneConfig.appName || s.appName || "PayFlow"
+    ? s.purePhoneStyleConfig.appName || s.appName || "PayFlow"
     : s.receiptBankName || s.appName || "FreedomPay";
   const footer = `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;
   ctx.fillText(footer, W / 2, cardY + cardH - 30);
@@ -296,7 +302,7 @@ function drawBankBlock(
   label: string,
   bankName: string,
   masked: string,
-  bank: Bank | undefined,
+  bank: BankRow | Bank | undefined,
   logo: HTMLImageElement | null,
   x: number,
   y: number,

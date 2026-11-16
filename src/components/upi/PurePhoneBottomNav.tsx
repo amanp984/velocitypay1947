@@ -20,7 +20,7 @@ export function PurePhoneBottomNav({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (
     settings.uiPreset !== "pure-phone-style" ||
-    (!previewMode && (pathname.startsWith("/admin") || pathname.startsWith("/pay/")))
+    (!previewMode && (pathname.startsWith("/admin") || (pathname.startsWith("/pay/") && !pathname.startsWith("/pay/success/"))))
   ) return null;
 
   return (
@@ -37,8 +37,8 @@ export function PurePhoneBottomNav({
             key={to}
             to={to}
             aria-current={active ? "page" : undefined}
-            aria-label={label}
-            title={label}
+            aria-label={scan ? "QR / Scan" : label}
+            title={scan ? "QR / Scan" : label}
             className={`pure-phone-nav-link flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center ${
               scan
                 ? "-mt-5 text-primary-foreground"

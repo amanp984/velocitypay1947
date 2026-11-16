@@ -222,6 +222,26 @@ function mapTxn(r: DBTxn): Transaction {
   };
 }
 
+async function fetchAllOwnerTransactions(ownerId: string): Promise<DBTxn[]> {
+  const pageSize = 1000;
+  const transactions: DBTxn[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("*")
+      .eq("owner_id", ownerId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw error;
+    const page = (data ?? []) as DBTxn[];
+    transactions.push(...page);
+    if (page.length < pageSize) return transactions;
+  }
+}
+
 /* -------- Hydration from Supabase -------- */
 let _hydrated = false;
 let _hydrating: Promise<void> | null = null;
@@ -244,12 +264,7 @@ export async function hydrate(): Promise<void> {
           .select("*")
           .eq("owner_id", owner)
           .order("created_at", { ascending: true }),
-        supabase
-          .from("transactions")
-          .select("*")
-          .eq("owner_id", owner)
-          .order("created_at", { ascending: false })
-          .limit(200),
+        fetchAllOwnerTransactions(owner),
         supabase.from("banks").select("id, logo_url").eq("is_active", true),
       ]);
 
@@ -284,7 +299,7 @@ export async function hydrate(): Promise<void> {
       _acc = accounts.sort(
         (a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0),
       );
-      _txn = (txns.data ?? []).map((r) => mapTxn(r as DBTxn));
+      _txn = txns.map(mapTxn);
 
       saveCache(BENF_KEY, _benf);
       saveCache(ACC_KEY, _acc);
@@ -819,7 +834,10 @@ async function refetchOwnerData(owner: string) {
   const [benfs, accs, txns] = await Promise.all([
     supabase.from("beneficiaries").select("*").eq("owner_id", owner).order("created_at", { ascending: false }),
     supabase.from("accounts").select("*").eq("owner_id", owner).order("created_at", { ascending: true }),
-    supabase.from("transactions").select("*").eq("owner_id", owner).order("created_at", { ascending: false }).limit(200),
+    fetchAllOwnerTransactions(owner).catch((error: unknown) => {
+      console.error("[upi-store] transaction refetch failed", error);
+      return null;
+    }),
   ]);
   if (benfs.data) {
     _benf = (benfs.data as DBBenf[]).map(mapBenf);
@@ -829,8 +847,8 @@ async function refetchOwnerData(owner: string) {
     _acc = (accs.data as DBAcc[]).map(mapAcc).sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
     saveCache(ACC_KEY, _acc);
   }
-  if (txns.data) {
-    _txn = (txns.data as DBTxn[]).map(mapTxn);
+  if (txns) {
+    _txn = txns.map(mapTxn);
     saveCache(TXN_KEY, _txn);
   }
   emit();
