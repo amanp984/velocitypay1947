@@ -70,7 +70,7 @@ export function HistoryScreenRenderer({
 
   const filtered = txns.filter((t) => {
     const searchable = [t.beneficiaryName, t.bankName, t.upiId, t.accountNumber, t.note, t.utr, t.txnId].filter(Boolean).join(" ").toLowerCase();
-    const matchesSearch = settings.uiPreset === "naaavii"
+    const matchesSearch = settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style"
       ? searchable.includes(q.toLowerCase())
       : t.beneficiaryName.toLowerCase().includes(q.toLowerCase());
     if (q && !matchesSearch) return false;
@@ -81,8 +81,8 @@ export function HistoryScreenRenderer({
     return true;
   });
 
-  if (!previewMode && settings.uiPreset === "naaavii") {
-    return <NaaaviiHistory txns={txns} filtered={filtered} query={q} setQuery={setQ} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} />;
+  if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") {
+    return <NaaaviiHistory txns={txns} filtered={filtered} query={q} setQuery={setQ} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} preset={settings.uiPreset} />;
   }
 
   const search = (
@@ -224,7 +224,7 @@ export function HistoryScreenRenderer({
 }
 
 function NaaaviiHistory({
-  txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen,
+  txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen, preset,
 }: {
   txns: Transaction[];
   filtered: Transaction[];
@@ -234,6 +234,7 @@ function NaaaviiHistory({
   setActive: (value: string | null) => void;
   filtersOpen: boolean;
   setFiltersOpen: (value: boolean) => void;
+  preset: string;
 }) {
   const groups = filtered.reduce<Record<string, Transaction[]>>((acc, txn) => {
     const date = new Date(txn.createdAt);
@@ -246,9 +247,12 @@ function NaaaviiHistory({
 
   return (
     <MobileShell>
-      <main className="naaavii-page min-h-screen pb-28">
+      <main className={`${preset === "pure-phone-style" ? "pure-phone-page" : "naaavii-page"} min-h-screen pb-28`}>
         <div className="px-5 pb-4 pt-7">
-          <h1 className="text-2xl font-bold">Transaction history</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold">{preset === "pure-phone-style" ? "History" : "Transaction history"}</h1>
+            {preset === "pure-phone-style" && <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0 gap-1.5 rounded-full"><Download className="h-4 w-4" /> My Statements</Button>}
+          </div>
           <div className="mt-5 flex items-center gap-2">
             <label className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -257,9 +261,9 @@ function NaaaviiHistory({
             <Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} className="h-11 w-11 shrink-0 rounded-full bg-muted/50">
               <SlidersHorizontal className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Download transaction history" onClick={() => exportTransactions(filtered)} className="h-11 w-11 shrink-0 rounded-full bg-muted/50">
+            {preset !== "pure-phone-style" && <Button variant="ghost" size="icon" aria-label="Download transaction history" onClick={() => exportTransactions(filtered)} className="h-11 w-11 shrink-0 rounded-full bg-muted/50">
               <Download className="h-5 w-5" />
-            </Button>
+            </Button>}
           </div>
           {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{FILTERS.map((filter) => <button key={filter} onClick={() => setActive(active === filter ? null : filter)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${active === filter ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{filter}</button>)}</div>}
         </div>
@@ -302,6 +306,7 @@ function NaaaviiHistoryRow({ txn }: { txn: Transaction }) {
         <span className="block truncate text-sm font-semibold">{txn.beneficiaryName}</span>
         <span className="mt-1 block truncate text-xs text-muted-foreground">{txn.note || payIdentifier || "UPI payment"}</span>
         <span className="mt-2 block text-[11px] text-muted-foreground">{date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
+        {txn.type === "sent" && (txn.fromBankName || txn.fromAccountMasked) && <span className="mt-1 block truncate text-[10px] text-muted-foreground">Debited from {txn.fromBankName || "account"}{txn.fromAccountMasked ? ` · ${txn.fromAccountMasked}` : ""}</span>}
         <span className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold ${meta.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />{meta.label}</span>
       </span>
       <span className={`shrink-0 pt-0.5 text-right text-sm font-bold tabular-nums ${txn.type === "received" ? "text-success" : "text-foreground"}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span>

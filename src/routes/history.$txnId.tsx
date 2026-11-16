@@ -50,7 +50,7 @@ function Details() {
       </div>
     );
   }
-  if (settings.uiPreset === "naaavii") return <NaaaviiTransactionView txn={txn} mode="details" />;
+  if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") return <NaaaviiTransactionView txn={txn} mode="details" purePhoneStyle={settings.uiPreset === "pure-phone-style"} />;
   if (settings.trxnInt.enabled) {
     return <TrxnIntReceipt txn={txn} settings={settings} />;
   }

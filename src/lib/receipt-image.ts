@@ -2,7 +2,8 @@ import type { Transaction } from "@/lib/upi-store";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
-import { getSettings } from "@/lib/app-settings";
+import { getSettings, FONTS } from "@/lib/app-settings";
+import { statusUi } from "@/lib/txn-status";
 
 import bannerCashback from "@/assets/receipt-banners/cashback.png";
 import bannerCreditCard from "@/assets/receipt-banners/credit-card.png";
@@ -46,12 +47,18 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
+  const purePhoneConfig = s.purePhoneStyleConfig;
+  const fontFamily = s.uiPreset === "pure-phone-style"
+    ? FONTS[purePhoneConfig.fontKey]?.family ?? FONTS.roboto.family
+    : FONTS.jakarta.family;
   const font = (weight: number, size: number) =>
-    `${weight} ${Math.round(size * (s.receiptFontScale || 1))}px 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+    `${weight} ${Math.round(size * (s.receiptFontScale || 1))}px ${fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
 
   // Palette — configurable via admin
-  const OUTER = s.receiptBg || "#1f6e57";
-  const ACCENT = s.receiptAccent || OUTER;
+  const txnStatus = statusUi(txn.status);
+  const purePhone = s.uiPreset === "pure-phone-style";
+  const OUTER = purePhone ? txnStatus.color : s.receiptBg || "#1f6e57";
+  const ACCENT = purePhone ? txnStatus.color : s.receiptAccent || OUTER;
 
   // Outer background
   ctx.fillStyle = OUTER;
@@ -63,7 +70,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillStyle = "#ffffff";
   ctx.fill();
 
-  // Success circle + check
+  // Status icon; only successful records receive a checkmark.
   const checkCx = W / 2;
   const checkCy = cardY + 120;
   ctx.fillStyle = ACCENT;
@@ -71,19 +78,34 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.arc(checkCx, checkCy, 52, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = "#ffffff";
+  ctx.fillStyle = "#ffffff";
   ctx.lineWidth = 9;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(checkCx - 22, checkCy + 2);
-  ctx.lineTo(checkCx - 4, checkCy + 20);
-  ctx.lineTo(checkCx + 26, checkCy - 14);
-  ctx.stroke();
+  if (txn.status === "success") {
+    ctx.beginPath();
+    ctx.moveTo(checkCx - 22, checkCy + 2);
+    ctx.lineTo(checkCx - 4, checkCy + 20);
+    ctx.lineTo(checkCx + 26, checkCy - 14);
+    ctx.stroke();
+  } else {
+    ctx.font = font(700, 52);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(txn.status === "failed" ? "×" : "…", checkCx, checkCy);
+    ctx.textBaseline = "alphabetic";
+  }
 
   ctx.fillStyle = ACCENT;
   ctx.font = font(700, 44);
   ctx.textAlign = "center";
-  ctx.fillText(s.successMessage || "Payment Successful", W / 2, cardY + 230);
+  ctx.fillText(
+    purePhone
+      ? txn.status === "success" ? "Payment Successful" : txnStatus.title
+      : s.successMessage || "Payment Successful",
+    W / 2,
+    cardY + 230,
+  );
 
   // Receiver name
   ctx.fillStyle = "#0f172a";
@@ -113,7 +135,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillText(pillText, W / 2, py + ph / 2);
   ctx.textBaseline = "alphabetic";
 
-  if (s.uiPreset === "naaavii") {
+  if (s.uiPreset === "naaavii" || s.uiPreset === "pure-phone-style") {
     const demoText = "SIMULATED DEMO · NO ACTUAL BANK TRANSFER";
     ctx.font = font(700, 16);
     const demoWidth = ctx.measureText(demoText).width + 28;
@@ -170,7 +192,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const rows: Array<[string, string]> = [
     ["Amount in Words", rupeesInWords(txn.amount)],
     ["Transaction ID", txn.txnId],
-    ["UTR Number", txn.utr],
+    ...(txn.utr.trim() ? [["UTR Number", txn.utr] as [string, string]] : []),
   ];
   for (const [label, val] of rows) {
     ctx.fillStyle = "#64748b";
@@ -188,7 +210,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   }
 
   // ── Random promotional banner ─────────────────────────────────────────
-  if (s.bannerVisible !== false) {
+  if (s.bannerVisible !== false && (s.uiPreset !== "pure-phone-style" || purePhoneConfig.promoBanners)) {
     const bn = BANNERS[Math.floor(Math.random() * BANNERS.length)];
     const bannerImg = await loadImage(bn.img);
     const bx = cardX + 40;
@@ -254,7 +276,9 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillStyle = "#94a3b8";
   ctx.font = font(500, 20);
   ctx.textAlign = "center";
-  const brand = s.receiptBankName || s.appName || "FreedomPay";
+  const brand = s.uiPreset === "pure-phone-style"
+    ? purePhoneConfig.appName || s.appName || "PayFlow"
+    : s.receiptBankName || s.appName || "FreedomPay";
   const footer = `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;
   ctx.fillText(footer, W / 2, cardY + cardH - 30);
 
@@ -382,22 +406,23 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 export async function shareReceipt(txn: Transaction, options: { demo?: boolean } = {}) {
   try {
     const blob = await renderReceiptImage(txn);
-    const file = new File([blob], `receipt-${txn.utr}.png`, { type: "image/png" });
+    const file = new File([blob], `receipt-${txn.txnId || "demo"}.png`, { type: "image/png" });
+    const referenceText = txn.utr.trim() ? ` Reference: ${txn.utr}` : "";
     const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
     if (nav.canShare?.({ files: [file] })) {
       await navigator.share({
         files: [file],
         title: options.demo ? "Demo Transaction Receipt" : "Payment Receipt",
         text: options.demo
-          ? `Simulated demo transaction for ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. No actual bank or UPI transfer was made. Reference: ${txn.utr}`
-          : `Paid ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. UTR: ${txn.utr}`,
+          ? `Simulated demo transaction for ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. No actual bank or UPI transfer was made.${referenceText}`
+          : `Paid ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}.${referenceText}`,
       });
       return;
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `receipt-${txn.utr}.png`;
+    a.download = `receipt-${txn.txnId || "demo"}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (e) {

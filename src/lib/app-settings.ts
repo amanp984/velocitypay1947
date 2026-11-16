@@ -52,6 +52,7 @@ export const ACCENTS: Record<string, AccentPreset> = {
 // ─── UI Style presets ─────────────────────────────────────────────────────
 export type UiPreset = {
   label: string;
+  description?: string;
   radius: string;        // --radius
   cardRadius: string;    // --radius-card
   buttonRadius: string;  // --radius-button
@@ -72,7 +73,68 @@ export const UI_PRESETS: Record<string, UiPreset> = {
   compact:      { label: "Compact",      radius: "0.5rem",  cardRadius: "0.9rem",  buttonRadius: "0.5rem",  density: "0.75rem", shadow: "0 2px 6px rgba(0,0,0,.05)" },
   rock:         { label: "Rock",         radius: "0.15rem", cardRadius: "0.35rem", buttonRadius: "0.15rem", density: "1rem",    shadow: "0 3px 10px rgba(0,0,0,.15)" },
   naaavii:      { label: "NAAAVII",      radius: "0.75rem", cardRadius: "1rem",    buttonRadius: "0.8rem",  density: "1rem",    shadow: "0 2px 10px rgba(24, 46, 33, .08)" },
+  "pure-phone-style": {
+    label: "PURE PHONE-STYLE",
+    description: "Complete mobile banking-inspired interface with redesigned home, history, navigation and transaction details.",
+    radius: "0.65rem",
+    cardRadius: "0.75rem",
+    buttonRadius: "0.65rem",
+    density: "1rem",
+    shadow: "0 2px 8px rgba(31, 27, 40, .07)",
+  },
 };
+
+export type PurePhoneStyleConfig = {
+  accentColor: string;
+  backgroundColor: string;
+  fontKey: string;
+  cardRadius: string;
+  buttonRadius: string;
+  density: "compact" | "cozy" | "comfortable";
+  promoBanners: boolean;
+  appName: string;
+  appLogoUrl: string;
+};
+
+export const DEFAULT_PURE_PHONE_STYLE_CONFIG: PurePhoneStyleConfig = {
+  accentColor: "#6739a6",
+  backgroundColor: "#ffffff",
+  fontKey: "roboto",
+  cardRadius: "0.75rem",
+  buttonRadius: "0.65rem",
+  density: "cozy",
+  promoBanners: true,
+  appName: "",
+  appLogoUrl: "",
+};
+
+function normalizeCssRadius(value: string | undefined, fallback: string) {
+  return value && /^(?:\d+(?:\.\d+)?)(?:px|rem|em|%)$/.test(value) ? value : fallback;
+}
+
+function normalizeHexColor(value: string | undefined, fallback: string) {
+  return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+}
+
+export function normalizePurePhoneStyleConfig(
+  input?: Partial<PurePhoneStyleConfig> | null,
+): PurePhoneStyleConfig {
+  const merged = { ...DEFAULT_PURE_PHONE_STYLE_CONFIG, ...(input ?? {}) };
+  return {
+    ...merged,
+    accentColor: normalizeHexColor(merged.accentColor, DEFAULT_PURE_PHONE_STYLE_CONFIG.accentColor),
+    backgroundColor: normalizeHexColor(merged.backgroundColor, DEFAULT_PURE_PHONE_STYLE_CONFIG.backgroundColor),
+    fontKey: FONTS[merged.fontKey] ? merged.fontKey : DEFAULT_PURE_PHONE_STYLE_CONFIG.fontKey,
+    cardRadius: normalizeCssRadius(merged.cardRadius, DEFAULT_PURE_PHONE_STYLE_CONFIG.cardRadius),
+    buttonRadius: normalizeCssRadius(merged.buttonRadius, DEFAULT_PURE_PHONE_STYLE_CONFIG.buttonRadius),
+    density: (["compact", "cozy", "comfortable"] as const).includes(merged.density)
+      ? merged.density
+      : DEFAULT_PURE_PHONE_STYLE_CONFIG.density,
+    promoBanners: merged.promoBanners !== false,
+    appName: typeof merged.appName === "string" ? merged.appName.slice(0, 48) : "",
+    appLogoUrl: typeof merged.appLogoUrl === "string" ? merged.appLogoUrl.slice(0, 2048) : "",
+  };
+}
 
 export type NaaaviiConfig = {
   primary: string;
@@ -158,6 +220,8 @@ export type AppSettings = {
   uiPreset: string;
   naaaviiPresetAvailable: boolean;
   naaaviiConfig: NaaaviiConfig;
+  purePhoneStylePresetAvailable: boolean;
+  purePhoneStyleConfig: PurePhoneStyleConfig;
   fontKey: string;
   buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
 
@@ -246,6 +310,8 @@ const DEFAULTS: AppSettings = {
   uiPreset: "classic",
   naaaviiPresetAvailable: true,
   naaaviiConfig: DEFAULT_NAAAVII_CONFIG,
+  purePhoneStylePresetAvailable: true,
+  purePhoneStyleConfig: DEFAULT_PURE_PHONE_STYLE_CONFIG,
   fontKey: "jakarta",
   buttonStyle: "rounded",
 
@@ -384,6 +450,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.sizeLayout = normalizeSizeLayout(merged.sizeLayout);
   merged.accountVisibility = normalizeAccountVisibility(merged.accountVisibility);
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
+  merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   return merged;
 }
 
@@ -411,35 +478,47 @@ export function applyTheme(s: AppSettings) {
   if (!isBrowser) return;
   const root = document.documentElement;
   const naaavii = s.uiPreset === "naaavii";
+  const purePhone = s.uiPreset === "pure-phone-style";
   const naaaviiConfig = normalizeNaaaviiConfig(s.naaaviiConfig);
+  const purePhoneConfig = normalizePurePhoneStyleConfig(s.purePhoneStyleConfig);
   root.dataset.uiPreset = s.uiPreset;
-  root.classList.toggle("dark", !naaavii && s.themeMode === "dark");
+  root.classList.toggle("dark", !naaavii && !purePhone && s.themeMode === "dark");
 
   const accent = ACCENTS[s.accent] ?? ACCENTS.green;
-  const primary = naaavii ? naaaviiConfig.primary : s.primaryOverride || accent.primary;
+  const primary = naaavii
+    ? naaaviiConfig.primary
+    : purePhone
+      ? purePhoneConfig.accentColor
+      : s.primaryOverride || accent.primary;
   root.style.setProperty("--primary", primary);
   root.style.setProperty("--bank", primary);
   root.style.setProperty("--ring", primary);
-  root.style.setProperty("--bank-surface", naaavii ? `color-mix(in oklab, ${primary} 10%, white)` : accent.surface);
+  root.style.setProperty("--bank-surface", naaavii || purePhone ? `color-mix(in oklab, ${primary} 10%, white)` : accent.surface);
   root.style.setProperty("--sidebar-primary", primary);
   root.style.setProperty("--accent", primary);
 
-  if (naaavii) {
-    root.style.setProperty("--background", naaaviiConfig.background);
-    root.style.setProperty("--foreground", "oklch(0.19 0.015 155)");
+  if (naaavii || purePhone) {
+    const bg = purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
+    root.style.setProperty("--background", bg);
+    root.style.setProperty("--foreground", purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)");
     root.style.setProperty("--card", "oklch(1 0 0)");
-    root.style.setProperty("--card-foreground", "oklch(0.19 0.015 155)");
-    root.style.setProperty("--secondary", "oklch(0.97 0.006 155)");
-    root.style.setProperty("--muted", "oklch(0.97 0.006 155)");
-    root.style.setProperty("--muted-foreground", "oklch(0.52 0.015 155)");
-    root.style.setProperty("--border", "oklch(0.92 0.008 155)");
-    root.style.setProperty("--input", "oklch(0.92 0.008 155)");
-    root.style.setProperty("--success", primary);
-    root.style.setProperty("--success-surface", `color-mix(in oklab, ${primary} 12%, white)`);
+    root.style.setProperty("--card-foreground", purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)");
+    root.style.setProperty("--secondary", purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted", purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted-foreground", purePhone ? "oklch(0.52 0.015 295)" : "oklch(0.52 0.015 155)");
+    root.style.setProperty("--border", purePhone ? "oklch(0.92 0.008 295)" : "oklch(0.92 0.008 155)");
+    root.style.setProperty("--input", purePhone ? "oklch(0.92 0.008 295)" : "oklch(0.92 0.008 155)");
+    const success = purePhone ? "oklch(0.36 0.07 165)" : primary;
+    root.style.setProperty("--success", success);
+    root.style.setProperty("--success-surface", `color-mix(in oklab, ${success} 12%, white)`);
     root.style.setProperty("--radius", "0.75rem");
-    root.style.setProperty("--radius-card", s.cardRadiusOverride || naaaviiConfig.cardRadius);
-    root.style.setProperty("--radius-button", s.buttonRadiusOverride || naaaviiConfig.buttonRadius);
-    document.body.style.fontSize = naaaviiConfig.textScale === "small" ? "14px" : naaaviiConfig.textScale === "large" ? "17px" : "16px";
+    const cardRadius = purePhone ? purePhoneConfig.cardRadius : naaaviiConfig.cardRadius;
+    const buttonRadius = purePhone ? purePhoneConfig.buttonRadius : naaaviiConfig.buttonRadius;
+    root.style.setProperty("--radius-card", s.cardRadiusOverride || cardRadius);
+    root.style.setProperty("--radius-button", s.buttonRadiusOverride || buttonRadius);
+    document.body.style.fontSize = naaavii
+      ? naaaviiConfig.textScale === "small" ? "14px" : naaaviiConfig.textScale === "large" ? "17px" : "16px"
+      : "16px";
   } else {
     for (const variable of ["--background", "--foreground", "--card", "--card-foreground", "--secondary", "--muted", "--muted-foreground", "--border", "--input", "--success", "--success-surface"]) root.style.removeProperty(variable);
     document.body.style.removeProperty("font-size");
@@ -450,12 +529,14 @@ export function applyTheme(s: AppSettings) {
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
   root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", naaavii ? s.cardRadiusOverride || naaaviiConfig.cardRadius : s.cardRadiusOverride || preset.cardRadius);
-  root.style.setProperty("--radius-button", naaavii ? s.buttonRadiusOverride || naaaviiConfig.buttonRadius : s.buttonRadiusOverride || preset.buttonRadius);
+  root.style.setProperty("--radius-card", naaavii ? s.cardRadiusOverride || naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : s.cardRadiusOverride || preset.cardRadius);
+  root.style.setProperty("--radius-button", naaavii ? s.buttonRadiusOverride || naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : s.buttonRadiusOverride || preset.buttonRadius);
   const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
   root.style.setProperty(
     "--ui-density",
-    s.compactMode ? "0.7rem" : densityMap[s.listDensity] || preset.density,
+    purePhone
+      ? purePhoneConfig.density === "compact" ? "0.75rem" : purePhoneConfig.density === "comfortable" ? "1.25rem" : "1rem"
+      : s.compactMode ? "0.7rem" : densityMap[s.listDensity] || preset.density,
   );
   const shadowMap: Record<string, string> = {
     none: "none",
@@ -464,7 +545,7 @@ export function applyTheme(s: AppSettings) {
     lg: "0 10px 28px rgba(0,0,0,.12)",
     xl: "0 20px 40px rgba(0,0,0,.16)",
   };
-  root.style.setProperty("--shadow-card", naaavii ? preset.shadow : shadowMap[s.shadowStrength] || preset.shadow);
+  root.style.setProperty("--shadow-card", naaavii || purePhone ? preset.shadow : shadowMap[s.shadowStrength] || preset.shadow);
 
   // Data attributes for CSS hooks (used by header/nav/anim components if desired)
   root.dataset.iconStyle = s.iconStyle;
@@ -477,7 +558,7 @@ export function applyTheme(s: AppSettings) {
 
 
   // Font
-  const fontKey = naaavii ? naaaviiConfig.fontKey : s.fontKey;
+  const fontKey = naaavii ? naaaviiConfig.fontKey : purePhone ? purePhoneConfig.fontKey : s.fontKey;
   const font = FONTS[fontKey] ?? FONTS.jakarta;
   ensureFontLoaded(fontKey);
   root.style.setProperty("--font-sans", font.family);
@@ -491,8 +572,9 @@ export function applyTheme(s: AppSettings) {
   root.dataset.animations = s.animationsEnabled ? "on" : "off";
 
   // Document title always reflects current app name — user asked for live update.
-  if (s.appName) {
-    document.title = `${s.appName} — UPI Payments`;
+  const documentAppName = purePhone ? purePhoneConfig.appName || s.appName : s.appName;
+  if (documentAppName) {
+    document.title = `${documentAppName} — UPI Payments`;
   }
 
   // Size & Layout wins over the legacy text/radius knobs (applied last).
@@ -504,6 +586,11 @@ function setLocal(s: AppSettings) {
   if (isBrowser) localStorage.setItem(CACHE_KEY, JSON.stringify(s));
   applyTheme(s);
   emit();
+}
+
+/** Publish an Admin-saved settings snapshot to this tab immediately. */
+export function applySavedSettings(s: AppSettings) {
+  setLocal(s);
 }
 
 let _hydrated = false;

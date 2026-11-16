@@ -92,8 +92,8 @@ export function SuccessScreenRenderer({
     return <PaymentResultScreen txn={txn} previewMode={previewMode} />;
   }
 
-  if (settings.uiPreset === "naaavii") {
-    return <NaaaviiTransactionView txn={txn} mode="receipt" extraSlot={showSave && !previewMode ? (
+  if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") {
+    return <NaaaviiTransactionView txn={txn} mode="receipt" purePhoneStyle={settings.uiPreset === "pure-phone-style"} extraSlot={showSave && !previewMode ? (
       <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/50 p-3">
         <span className="flex-1 text-sm font-semibold">Save as beneficiary?</span>
         <button type="button" onClick={onDismissSave} className="rounded-md border border-border px-3 py-1.5 text-sm">Skip</button>

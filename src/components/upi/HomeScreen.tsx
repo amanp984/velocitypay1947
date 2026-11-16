@@ -10,6 +10,7 @@ import { type AppSettings } from "@/lib/app-settings";
 import { iconFor, type HomeConfig, type HomeGroup, type HomeItem } from "@/lib/home-config";
 import { normalizeSizeLayout, useScreenScale } from "@/lib/size-layout";
 import { homeIntVars, normalizeHomeInt, type HomeIntKey } from "@/lib/home-int";
+import { PurePhoneHome } from "@/components/upi/PurePhoneHome";
 
 /** Exported so the admin Home designer can render a live preview. */
 export function HomeScreenRenderer({
@@ -32,6 +33,10 @@ export function HomeScreenRenderer({
   const brandRest = s.appName.slice(Math.ceil(s.appName.length / 2));
 
   const chips = cfg.showPromoChips ? cfg.promoChips : [];
+
+  if (s.uiPreset === "pure-phone-style") {
+    return <PurePhoneHome settings={s} previewMode={previewMode} />;
+  }
 
   if (s.uiPreset === "naaavii" && !previewMode) {
     return <NaaaviiHome settings={s} groups={groups} chips={chips} />;

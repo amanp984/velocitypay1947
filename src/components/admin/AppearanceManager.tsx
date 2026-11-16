@@ -9,6 +9,7 @@ import {
   ACCENTS,
   UI_PRESETS,
   FONTS,
+  DEFAULT_PURE_PHONE_STYLE_CONFIG,
   type AppSettings,
 } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
@@ -38,6 +39,8 @@ export function splitForSave(s: AppSettings) {
     uiPreset: s.uiPreset,
     naaaviiPresetAvailable: s.naaaviiPresetAvailable,
     naaaviiConfig: s.naaaviiConfig,
+    purePhoneStylePresetAvailable: s.purePhoneStylePresetAvailable,
+    purePhoneStyleConfig: s.purePhoneStyleConfig,
     fontKey: s.fontKey,
     buttonStyle: s.buttonStyle,
     animationsEnabled: s.animationsEnabled,
@@ -199,7 +202,7 @@ export function AppearanceManager() {
       <Card>
         <p className="mb-2 text-sm font-medium">UI Style Preset</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
-          {Object.entries(UI_PRESETS).filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable).map(([key, p]) => {
+          {Object.entries(UI_PRESETS).filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable).filter(([key]) => key !== "pure-phone-style" || draft.purePhoneStylePresetAvailable).map(([key, p]) => {
             const on = draft.uiPreset === key;
             return (
               <button
@@ -224,7 +227,32 @@ export function AppearanceManager() {
             {draft.naaaviiPresetAvailable ? "Available" : "Hidden"}
           </button>
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="text-sm font-medium">PURE PHONE-STYLE in preset list</span>
+          <button
+            type="button"
+            aria-pressed={draft.purePhoneStylePresetAvailable}
+            onClick={() => setDraft((current) => ({ ...current, purePhoneStylePresetAvailable: !current.purePhoneStylePresetAvailable, uiPreset: current.purePhoneStylePresetAvailable && current.uiPreset === "pure-phone-style" ? "classic" : current.uiPreset }))}
+            className={`rounded-xl border px-3 py-2 text-sm font-medium ${draft.purePhoneStylePresetAvailable ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}
+          >{draft.purePhoneStylePresetAvailable ? "Available" : "Hidden"}</button>
+        </div>
       </Card>
+
+      {draft.uiPreset === "pure-phone-style" && <Card>
+        <SectionTitle title="PURE PHONE-STYLE" subtitle="Configure the complete phone-style interface." />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ColorField label="Accent color" value={draft.purePhoneStyleConfig.accentColor} onChange={(accentColor) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, accentColor })} />
+          <ColorField label="Background color" value={draft.purePhoneStyleConfig.backgroundColor} onChange={(backgroundColor) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, backgroundColor })} />
+          <Field label="Card radius"><TextInput value={draft.purePhoneStyleConfig.cardRadius} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, cardRadius: event.target.value })} /></Field>
+          <Field label="Button radius"><TextInput value={draft.purePhoneStyleConfig.buttonRadius} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, buttonRadius: event.target.value })} /></Field>
+          <ChoiceRow label="Font" value={draft.purePhoneStyleConfig.fontKey} options={Object.entries(FONTS).map(([key, font]) => `${key}|${font.label}`)} onPick={(fontKey) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, fontKey })} />
+          <ChoiceRow label="Spacing and density" value={draft.purePhoneStyleConfig.density} options={["compact", "cozy|Comfortable", "comfortable|Roomy"]} onPick={(density) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, density: density as AppSettings["purePhoneStyleConfig"]["density"] })} />
+          <Field label="Application name"><TextInput value={draft.purePhoneStyleConfig.appName} placeholder={draft.appName} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, appName: event.target.value })} /></Field>
+          <Field label="Application logo URL"><TextInput value={draft.purePhoneStyleConfig.appLogoUrl} placeholder={draft.appLogoUrl || "https://…"} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, appLogoUrl: event.target.value })} /></Field>
+          <ToggleRow label="Promotional banners" value={draft.purePhoneStyleConfig.promoBanners} onToggle={(promoBanners) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, promoBanners })} />
+        </div>
+        <button type="button" onClick={() => set("purePhoneStyleConfig", { ...DEFAULT_PURE_PHONE_STYLE_CONFIG, appName: draft.appName, appLogoUrl: draft.appLogoUrl })} className="mt-3 rounded-xl border border-border px-3 py-2 text-sm">Reset preset</button>
+      </Card>}
 
       {draft.uiPreset === "naaavii" && (
         <Card>

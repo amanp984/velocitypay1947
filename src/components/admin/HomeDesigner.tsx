@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Save, Undo2, RotateCcw, Layers } from "lucide-react";
 import { toast } from "sonner";
-import { useAppSettings, type AppSettings } from "@/lib/app-settings";
+import { applySavedSettings, useAppSettings, type AppSettings, DEFAULT_PURE_PHONE_STYLE_CONFIG, FONTS, UI_PRESETS } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "./AppearanceManager";
 import { Card, SectionTitle, PrimaryButton } from "./ui";
@@ -28,8 +28,11 @@ export function HomeDesigner() {
   const dirty = useMemo(
     () =>
       JSON.stringify(draft.homeConfig) !== JSON.stringify(saved.homeConfig) ||
-      JSON.stringify(draft.homeInt) !== JSON.stringify(saved.homeInt),
-    [draft.homeConfig, draft.homeInt, saved.homeConfig, saved.homeInt],
+      JSON.stringify(draft.homeInt) !== JSON.stringify(saved.homeInt) ||
+      draft.uiPreset !== saved.uiPreset ||
+      draft.purePhoneStylePresetAvailable !== saved.purePhoneStylePresetAvailable ||
+      JSON.stringify(draft.purePhoneStyleConfig) !== JSON.stringify(saved.purePhoneStyleConfig),
+    [draft.homeConfig, draft.homeInt, draft.uiPreset, draft.purePhoneStylePresetAvailable, draft.purePhoneStyleConfig, saved.homeConfig, saved.homeInt, saved.uiPreset, saved.purePhoneStylePresetAvailable, saved.purePhoneStyleConfig],
   );
   useEffect(() => {
     if (!dirty) setDraft(saved);
@@ -65,6 +68,7 @@ export function HomeDesigner() {
     setSaving(true);
     try {
       await save({ data: splitForSave(draft) });
+      applySavedSettings(draft);
       toast.success("Home screen saved — live for every user");
     } catch {
       toast.error("Could not save");
@@ -123,6 +127,69 @@ export function HomeDesigner() {
             </div>
           </Card>
 
+          <Card>
+            <SectionTitle
+              title="Application Interface Preset"
+              subtitle="Choose the complete customer-facing interface. Existing account and transaction data stays unchanged."
+            />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {Object.entries(UI_PRESETS)
+                .filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable)
+                .filter(([key]) => key !== "pure-phone-style" || draft.purePhoneStylePresetAvailable)
+                .map(([key, preset]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={draft.uiPreset === key}
+                    onClick={() => setDraft((current) => ({ ...current, uiPreset: key }))}
+                    className={`rounded-md border p-3 text-left ${draft.uiPreset === key ? "border-primary bg-primary/5 text-primary" : "border-border"}`}
+                  >
+                    <span className="block text-sm font-semibold">{preset.label}</span>
+                    {preset.description && <span className="mt-1 block text-xs text-muted-foreground">{preset.description}</span>}
+                  </button>
+                ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <div><p className="text-sm font-medium">PURE PHONE-STYLE</p><p className="text-xs text-muted-foreground">Show or hide this preset in the selection list.</p></div>
+              <button
+                type="button"
+                aria-pressed={draft.purePhoneStylePresetAvailable}
+                onClick={() => setDraft((current) => ({
+                  ...current,
+                  purePhoneStylePresetAvailable: !current.purePhoneStylePresetAvailable,
+                  uiPreset: current.purePhoneStylePresetAvailable && current.uiPreset === "pure-phone-style" ? "classic" : current.uiPreset,
+                }))}
+                className={`rounded-md border px-3 py-2 text-sm font-medium ${draft.purePhoneStylePresetAvailable ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}
+              >
+                {draft.purePhoneStylePresetAvailable ? "Available" : "Hidden"}
+              </button>
+            </div>
+          </Card>
+
+          {draft.uiPreset === "pure-phone-style" && (
+            <Card>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <SectionTitle title="PURE PHONE-STYLE settings" subtitle="Changes preview immediately and apply after Save Changes." />
+                <button
+                  type="button"
+                  onClick={() => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...DEFAULT_PURE_PHONE_STYLE_CONFIG, appName: current.appName, appLogoUrl: current.appLogoUrl } }))}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"
+                ><RotateCcw className="h-3.5 w-3.5" /> Reset</button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <ColorRow label="Accent color" value={draft.purePhoneStyleConfig.accentColor} onChange={(accentColor) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, accentColor } }))} />
+                <ColorRow label="Background color" value={draft.purePhoneStyleConfig.backgroundColor} onChange={(backgroundColor) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, backgroundColor } }))} />
+                <label className="block"><span className="mb-1 block text-[11px] font-medium text-muted-foreground">Card radius</span><input value={draft.purePhoneStyleConfig.cardRadius} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, cardRadius: event.target.value } }))} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" /></label>
+                <label className="block"><span className="mb-1 block text-[11px] font-medium text-muted-foreground">Button radius</span><input value={draft.purePhoneStyleConfig.buttonRadius} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, buttonRadius: event.target.value } }))} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" /></label>
+                <label className="block"><span className="mb-1 block text-[11px] font-medium text-muted-foreground">Font</span><select value={draft.purePhoneStyleConfig.fontKey} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, fontKey: event.target.value } }))} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm">{Object.entries(FONTS).map(([key, font]) => <option key={key} value={key}>{font.label}</option>)}</select></label>
+                <label className="block"><span className="mb-1 block text-[11px] font-medium text-muted-foreground">Spacing and density</span><select value={draft.purePhoneStyleConfig.density} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, density: event.target.value as AppSettings["purePhoneStyleConfig"]["density"] } }))} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"><option value="compact">Compact</option><option value="cozy">Comfortable</option><option value="comfortable">Roomy</option></select></label>
+                <label className="block"><span className="mb-1 block text-[11px] font-medium text-muted-foreground">Application name</span><input value={draft.purePhoneStyleConfig.appName} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, appName: event.target.value } }))} placeholder={draft.appName} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" /></label>
+                <label className="block"><span className="mb-1 block text-[11px] font-medium text-muted-foreground">Application logo URL</span><input value={draft.purePhoneStyleConfig.appLogoUrl} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, appLogoUrl: event.target.value } }))} placeholder={draft.appLogoUrl || "https://…"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" /></label>
+                <label className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm sm:col-span-2"><span>Promotional banners</span><input type="checkbox" checked={draft.purePhoneStyleConfig.promoBanners} onChange={(event) => setDraft((current) => ({ ...current, purePhoneStyleConfig: { ...current.purePhoneStyleConfig, promoBanners: event.target.checked } }))} className="h-4 w-4 accent-primary" /></label>
+              </div>
+            </Card>
+          )}
+
           {/* Per-interface customization */}
           <Card>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -164,7 +231,7 @@ export function HomeDesigner() {
           />
         </div>
 
-        <PhoneFrame title={`Live preview — ${HOME_INT_META[active].label}`}>
+        <PhoneFrame title={draft.uiPreset === "pure-phone-style" ? "Live preview — PURE PHONE-STYLE" : `Live preview — ${HOME_INT_META[active].label}`}>
           <HomeScreenRenderer settings={draft} previewMode />
         </PhoneFrame>
       </div>

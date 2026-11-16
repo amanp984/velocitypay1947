@@ -4,6 +4,7 @@ import { QrCode, Image as ImageIcon, Zap, AtSign } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { buildDraftFrom, findBeneficiaryByUpi, setDraft } from "@/lib/upi-store";
 import { toast } from "sonner";
+import { useAppSettings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/scan")({
   head: () => ({ meta: [{ title: "Scan QR — FreedomPay" }] }),
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/scan")({
 
 function Scan() {
   const nav = useNavigate();
+  const settings = useAppSettings();
   const [upi, setUpi] = useState("");
   const [amt, setAmt] = useState("");
 
@@ -61,7 +63,7 @@ function Scan() {
   return (
     <MobileShell tone="primary">
       <TopBar title="Scan any QR" tone="primary" />
-      <div className="px-6 pt-2 text-primary-foreground">
+      <div className={`px-6 pt-2 text-primary-foreground ${settings.uiPreset === "pure-phone-style" ? "pb-28" : ""}`}>
         <p className="text-sm opacity-80">Align QR within the frame to pay instantly.</p>
         <div className="mt-6 aspect-square rounded-3xl bg-primary-foreground/10 border-2 border-primary-foreground/30 grid place-items-center relative overflow-hidden">
           <QrCode className="h-24 w-24 opacity-40" />

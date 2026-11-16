@@ -9,3 +9,7 @@
 - [x] Add the persistent NAAAVII UI preset and app-wide five-tab navigation
 - [x] Add NAAAVII-specific transaction history and detail screens with accessible motion
 - [x] Test NAAAVII tabs, history controls, receipt details, reduced motion, and mobile/desktop layouts
+- [x] Add the persistent PURE PHONE-STYLE preset with Admin controls, reset, and Home Designer preview
+- [x] Apply phone-style presentation to home, saved-transaction history/details, simulated receipts, and shared five-tab navigation
+- [x] Verify PURE PHONE-STYLE transaction navigation, receipt sharing, and desktop/mobile layouts in the running preview with a browser-local demo fixture
+- [ ] Verify PURE PHONE-STYLE Admin save in the running preview (blocked by the existing admin password gate)

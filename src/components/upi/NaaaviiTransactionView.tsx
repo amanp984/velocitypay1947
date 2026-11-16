@@ -15,10 +15,12 @@ export function NaaaviiTransactionView({
   txn,
   mode,
   extraSlot,
+  purePhoneStyle = false,
 }: {
   txn: Transaction;
   mode: ViewMode;
   extraSlot?: ReactNode;
+  purePhoneStyle?: boolean;
 }) {
   const nav = useNavigate();
   const senderBank = useBankRecord(txn.fromBankId);
@@ -56,9 +58,9 @@ export function NaaaviiTransactionView({
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-background text-foreground naaavii-page">
-      <div className="mx-auto w-full max-w-2xl px-4 pb-28 sm:px-6">
-        <header className="flex items-center justify-between gap-3 border-b border-border py-4">
+    <div className={`min-h-[100dvh] w-full bg-background text-foreground ${purePhoneStyle ? "pure-phone-page" : "naaavii-page"}`}>
+      <div className={`${purePhoneStyle ? "pure-phone-page" : ""} mx-auto w-full max-w-2xl px-4 pb-28 sm:px-6`}>
+        <header className={`flex items-center justify-between gap-3 border-b border-border py-4 ${purePhoneStyle && txn.status === "success" ? "-mx-4 border-0 bg-success px-4 text-success-foreground sm:-mx-6 sm:px-6" : ""}`}>
           <Link
             to={mode === "details" ? "/history" : "/"}
             className="naaavii-transition inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-muted"
@@ -68,9 +70,11 @@ export function NaaaviiTransactionView({
           </Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-bold">
-              {mode === "receipt" ? isSuccess ? "Payment successful" : status.title : "Transaction details"}
+              {mode === "receipt"
+                ? isSuccess ? "Payment successful" : status.title
+                : purePhoneStyle ? status.title : "Transaction details"}
             </h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">{dateTime}</p>
+            <p className={`mt-0.5 text-xs ${purePhoneStyle && txn.status === "success" ? "text-success-foreground/80" : "text-muted-foreground"}`}>{dateTime}</p>
           </div>
           <span className="rounded-md bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">DEMO</span>
         </header>
@@ -89,7 +93,8 @@ export function NaaaviiTransactionView({
               <BankLogo bank={receiverBank} size="lg" />
               <div className="min-w-0 flex-1">
                 <h2 className="break-words text-lg font-bold">{txn.beneficiaryName}</h2>
-                <p className="break-all text-sm text-muted-foreground">{reference || txn.bankName || "UPI"}</p>
+                {txn.accountNumber && <p className="break-all text-sm text-muted-foreground">{reference}</p>}
+                <p className="break-words text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? (txn.upiId ? "UPI recipient" : "Recipient")}</p>
               </div>
               <p className="shrink-0 text-right text-xl font-bold tabular-nums">{formatINR(txn.amount)}</p>
             </div>
@@ -100,39 +105,41 @@ export function NaaaviiTransactionView({
             <h2 className="text-sm font-bold">Payment information</h2>
             <div className="mt-3 divide-y divide-border">
               <DetailRow label="Payment method" value={txn.upiId ? "UPI" : "Bank account"} />
-              <DetailRow label="Transaction ID" value={txn.txnId} copy={() => void copy("Transaction ID", txn.txnId)} />
-              <DetailRow label="Reference number" value={txn.utr} copy={() => void copy("Reference number", txn.utr)} />
+              {txn.txnId.trim() && <DetailRow label="Transaction ID" value={txn.txnId} copy={() => void copy("Transaction ID", txn.txnId)} />}
+              {txn.utr.trim() && <DetailRow label="UTR / reference number" value={txn.utr} copy={() => void copy("Reference number", txn.utr)} />}
               <DetailRow label="Date and time" value={dateTime} />
               <DetailRow label="Demo status" value={`${status.label} · simulated`} />
             </div>
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-border bg-card p-5 shadow-card">
-            <h2 className="text-sm font-bold">Source account</h2>
+            <h2 className="text-sm font-bold">{txn.type === "received" ? "Received through" : "Debited from"}</h2>
             <div className="mt-3 flex items-center gap-3">
               {senderBank && <BankLogo bank={senderBank} size="md" />}
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold">{txn.fromBankName ?? senderBank?.name ?? "Bank account"}</p>
-                <p className="text-sm text-muted-foreground">{txn.fromAccountMasked ?? "Account details unavailable"}</p>
+              <p className="text-sm text-muted-foreground">{txn.fromAccountMasked ?? "Account details unavailable"}</p>
               </div>
               <Wallet className="ml-auto h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </div>
           </section>
 
           <p className="rounded-lg bg-muted px-4 py-3 text-center text-xs leading-relaxed text-muted-foreground">
-            This is a simulated demo transaction. No actual bank or UPI transfer was made.
+            {purePhoneStyle ? "DEMO / SIMULATED · No actual bank or UPI transfer was made." : "This is a simulated demo transaction. No actual bank or UPI transfer was made."}
           </p>
 
           {extraSlot}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Button onClick={payAgain} className="h-11 rounded-[var(--radius-button)]">
-              Pay again <ArrowRight className="h-4 w-4" />
+              {purePhoneStyle ? "Send Again" : "Pay again"} <ArrowRight className="h-4 w-4" />
             </Button>
             <Button variant="outline" onClick={() => void shareReceipt(txn, { demo: true })} className="h-11 rounded-[var(--radius-button)]">
-              Share Demo Receipt <Share2 className="h-4 w-4" />
+              {purePhoneStyle ? "Share Receipt" : "Share Demo Receipt"} <Share2 className="h-4 w-4" />
             </Button>
           </div>
+
+          {purePhoneStyle && mode === "details" && <Link to="/history" className="block text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">View History</Link>}
 
           {mode === "receipt" && (
             <Link to="/history/$txnId" params={{ txnId: txn.id }} className="block text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
