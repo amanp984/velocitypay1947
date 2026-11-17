@@ -27,6 +27,7 @@ import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
 import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
 import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, type SizeLayoutConfig } from "./size-layout";
 import { DEFAULT_ACCOUNT_VISIBILITY, normalizeAccountVisibility, type AccountVisibility } from "./account-config";
+import { DEFAULT_PHONE_PE_EDITOR, normalizePhonePeEditor, type PhonePeEditorConfig } from "./phone-pe-visual-editor";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -185,6 +186,7 @@ export type PhonePeConfig = {
   actions: PhonePeAction[];
   promos: PhonePePromo[];
   navigation: Array<{ id: string; label: string; icon: string; to: string }>;
+  editor: PhonePeEditorConfig;
   receipt: {
     headerColor: string;
     backgroundColor: string;
@@ -269,6 +271,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
   promos: [
     { id: "cashback", title: "Cashback", subtitle: "Demo rewards preview", mediaUrl: "", mediaType: "image", enabled: true },
   ],
+  editor: DEFAULT_PHONE_PE_EDITOR,
   navigation: [
     { id: "home", label: "Home", icon: "House", to: "/" },
     { id: "search", label: "Search", icon: "Search", to: "/pay-anyone" },
@@ -369,6 +372,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     })) as PhonePeConfig["copy"],
     actions,
     promos,
+    editor: normalizePhonePeEditor(source.editor),
     navigation: navigation.length === 5 ? navigation : DEFAULT_PHONE_PE_CONFIG.navigation,
     receipt: {
       headerColor: validColor(receipt.headerColor, DEFAULT_PHONE_PE_CONFIG.receipt.headerColor),

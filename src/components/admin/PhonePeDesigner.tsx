@@ -91,7 +91,7 @@ export function PhonePeDesigner() {
 
       <aside className="xl:sticky xl:top-4">
         <Card className="space-y-3">
-          <div className="flex items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PHONE PE only</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PHONE PE only</span></div>
           <div className="no-scrollbar flex gap-1 overflow-x-auto">{(["home", "history", "details", "success", "receipt"] as const).map((view) => <Button key={view} type="button" size="sm" variant={preview === view ? "default" : "ghost"} onClick={() => setPreview(view)} className="shrink-0 px-2 text-xs">{view === "details" ? "Details" : view === "success" ? "Success" : view[0].toUpperCase() + view.slice(1)}</Button>)}</div>
           <div className="mx-auto h-[min(74dvh,740px)] min-h-[500px] max-h-[740px] w-full max-w-[360px] overflow-y-auto rounded-[1.5rem] border-4 border-foreground/80 bg-background shadow-card">
             <div className="min-h-full">{renderPreview()}</div>

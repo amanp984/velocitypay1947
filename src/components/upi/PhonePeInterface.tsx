@@ -25,7 +25,7 @@ import {
   CreditCard,
   ReceiptText,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { cloneElement, createContext, isValidElement, useContext, useEffect, useMemo, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BankLogo } from "@/components/upi/BankLogo";
@@ -36,6 +36,97 @@ import { formatINR, maskAccount, setDraft, buildDraftFrom, type Transaction } fr
 import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 import { shareReceipt } from "@/lib/receipt-image";
+import { resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
+
+type EditorContextValue = {
+  config: PhonePeEditorConfig;
+  screen: PhonePeEditorScreen;
+  viewport: PhonePeEditorViewport;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onChange: (id: string, patch: Record<string, unknown>) => void;
+  onGuideChange: (guides: { x: boolean; y: boolean }) => void;
+};
+
+const EditorContext = createContext<EditorContextValue | null>(null);
+
+export function PhonePeEditorProvider({ value, children }: { value: EditorContextValue; children: ReactNode }) {
+  return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
+}
+
+function PhonePeEditorLayer({ id, children }: { id: string; children: ReactNode }) {
+  const editor = useContext(EditorContext);
+  if (!editor) return <>{children}</>;
+  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id}>{children}</EditorLayerItem>];
+  const element = resolvePhonePeEditorElement(editor.config, editor.screen, id, editor.viewport);
+  for (let index = 0; index < Math.min(5, element.duplicateCount ?? 0); index += 1) {
+    const duplicateId = `${id}--copy-${index + 1}`;
+    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId}>{children}</EditorLayerItem>);
+  }
+  return <>{rendered}</>;
+}
+
+function EditorLayerItem({ id, children }: { id: string; children: ReactNode }) {
+  const editor = useContext(EditorContext);
+  if (!editor) return <>{children}</>;
+  const element = resolvePhonePeEditorElement(editor.config, editor.screen, id, editor.viewport);
+  if (element.visible === false) return null;
+  const style: CSSProperties = {
+    position: "relative",
+    display: element.width ? "block" : undefined,
+    boxSizing: "border-box",
+    left: element.x ? `${element.x}${element.xUnit ?? "px"}` : undefined,
+    top: element.y ? `${element.y}${element.yUnit ?? "px"}` : undefined,
+    transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
+    width: element.width ? element.widthUnit === "%" ? `${element.width}%` : `${element.width}px` : undefined,
+    height: element.height ? `${element.height}px` : undefined,
+    margin: element.margin,
+    padding: element.padding,
+    textAlign: element.align === "center" ? "center" : element.align === "end" ? "right" : element.align === "start" ? "left" : undefined,
+    zIndex: element.zIndex,
+    fontSize: element.fontSize ? `${element.fontSize}px` : undefined,
+    fontWeight: element.fontWeight,
+    color: element.color,
+    backgroundColor: element.backgroundColor,
+    borderRadius: element.borderRadius ? `${element.borderRadius}px` : undefined,
+    border: element.borderColor ? `1px solid ${element.borderColor}` : undefined,
+    boxShadow: element.shadow && element.shadow !== "none" ? `var(--shadow-card)` : undefined,
+    outline: editor.selectedId === id ? "2px solid var(--primary)" : undefined,
+    outlineOffset: editor.selectedId === id ? "2px" : undefined,
+    touchAction: "none",
+    cursor: element.locked ? "not-allowed" : "grab",
+    opacity: element.locked ? 0.72 : undefined,
+  };
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (element.locked) return;
+    event.preventDefault();
+    event.stopPropagation();
+    editor.onSelect(id);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.dataset.dragX = String(event.clientX);
+    event.currentTarget.dataset.dragY = String(event.clientY);
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId) || element.locked) return;
+    const lastX = Number(event.currentTarget.dataset.dragX || event.clientX);
+    const lastY = Number(event.currentTarget.dataset.dragY || event.clientY);
+    const parentRect = event.currentTarget.parentElement?.getBoundingClientRect();
+    const nextX = (element.x ?? 0) + (element.xUnit === "%" && parentRect ? ((event.clientX - lastX) / parentRect.width) * 100 : event.clientX - lastX);
+    const nextY = (element.y ?? 0) + (element.yUnit === "%" && parentRect ? ((event.clientY - lastY) / parentRect.height) * 100 : event.clientY - lastY);
+    event.currentTarget.dataset.dragX = String(event.clientX);
+    event.currentTarget.dataset.dragY = String(event.clientY);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const snapX = Math.abs(nextX) < 6 || Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2) < 7;
+    const snapY = Math.abs(nextY) < 6;
+    editor.onGuideChange({ x: snapX, y: snapY });
+    editor.onChange(id, { x: snapX ? 0 : nextX, y: snapY ? 0 : nextY });
+  };
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    editor.onGuideChange({ x: false, y: false });
+  };
+  return <div data-phone-pe-editor-id={id} data-editor-selected={editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} style={style}>{element.content !== undefined && isValidElement(children) ? cloneElement(children, {}, element.content) : children}</div>;
+}
 
 type AppRoute = "/" | "/pay-anyone" | "/to-bank" | "/manage-accounts" | "/balance" | "/recharge" | "/explore" | "/alerts" | "/scan" | "/history";
 const ROUTES = new Set<AppRoute>(["/", "/pay-anyone", "/to-bank", "/manage-accounts", "/balance", "/recharge", "/explore", "/alerts", "/scan", "/history"]);
@@ -84,8 +175,10 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
 
 function Frame({ settings, children, previewMode = false, onClickCapture }: { settings: AppSettings; children: React.ReactNode; previewMode?: boolean; onClickCapture?: React.MouseEventHandler<HTMLDivElement> }) {
   const config = settings.phonePeConfig;
+  const editor = useContext(EditorContext);
+  const viewportWidth: Record<PhonePeEditorViewport, number> = { smallMobile: 320, standardMobile: 390, largeMobile: 430, tablet: 768, desktop: 1024 };
   const stopPreviewLinks: React.MouseEventHandler<HTMLDivElement> | undefined = previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); onClickCapture?.(event); } : onClickCapture;
-  return <div className={`phone-pe-page mx-auto min-h-screen w-full max-w-md ${previewMode ? "" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={phonePeStyle(config)}>{children}</div>;
+  return <div className={`phone-pe-page mx-auto min-h-screen w-full ${editor ? "" : "max-w-md"} ${previewMode ? "" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config), maxWidth: editor ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div>;
 }
 
 export function PhonePeHome({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
@@ -114,49 +207,49 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   const sections = config.sections;
   return <Frame settings={settings} previewMode={previewMode}>
       {sections.home && <>
-      <section className="phone-pe-hero relative flex flex-col justify-between overflow-hidden px-5 pb-5 pt-4 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, backgroundColor: config.colors.primary }}>
+      <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative flex flex-col justify-between overflow-hidden px-5 pb-5 pt-4 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, backgroundColor: config.colors.primary }}>
         {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
         <div className="relative z-10 flex items-center justify-between" style={{ minHeight: `${config.layout.headerHeight}px` }}>
-          <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold" aria-label="PayFlow demo home"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/15"><Wallet className="h-5 w-5" /></span><span className="truncate">{settings.appName || "PayFlow"} <span className="text-xs opacity-75">DEMO</span></span></Link>
-          <Link to="/alerts" aria-label="Help" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><HelpCircle className="h-5 w-5" /></Link>
+          <PhonePeEditorLayer id="home.brand"><Link to="/" className="flex min-w-0 items-center gap-2 font-semibold" aria-label="PayFlow demo home"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/15"><Wallet className="h-5 w-5" /></span><span className="truncate">{settings.appName || "PayFlow"} <span className="text-xs opacity-75">DEMO</span></span></Link></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.help"><Link to="/alerts" aria-label="Help" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><HelpCircle className="h-5 w-5" /></Link></PhonePeEditorLayer>
         </div>
         <div className="relative z-10 pb-4 text-center">
-          <p className="text-sm opacity-85">{config.copy.heroEyebrow}</p>
-          <h1 className="mt-1 text-2xl font-bold leading-tight">{config.copy.heroTitle}</h1>
-          <p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p>
-          <Link to="/balance" className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary" style={{ borderRadius: `${config.layout.buttonRadius}px` }}>{config.copy.heroButton}<ArrowRight className="h-4 w-4" /></Link>
+          <PhonePeEditorLayer id="home.eyebrow"><p className="text-sm opacity-85">{config.copy.heroEyebrow}</p></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.title"><h1 className="mt-1 text-2xl font-bold leading-tight">{config.copy.heroTitle}</h1></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary" style={{ borderRadius: `${config.layout.buttonRadius}px` }}>{config.copy.heroButton}<ArrowRight className="h-4 w-4" /></Link></PhonePeEditorLayer>
         </div>
-        <span className="relative z-10 mx-auto rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-4 py-2 text-[11px] font-bold">DEMO BALANCE · NO BANK CONNECTION</span>
-      </section>
+        <PhonePeEditorLayer id="home.balanceLabel"><span className="relative z-10 mx-auto rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-4 py-2 text-[11px] font-bold">DEMO BALANCE · NO BANK CONNECTION</span></PhonePeEditorLayer>
+      </section></PhonePeEditorLayer>
 
-      {config.homeContent.transfers && <PhoneSection settings={settings} title={config.copy.transfersTitle} actionLabel="Refer → ₹1200" actionTo="/explore">
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${config.layout.homeColumns}, minmax(0, 1fr))` }}>
+      {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} actionLabel="Refer → ₹1200" actionTo="/explore">
+        <PhonePeEditorLayer id="home.transferActions"><div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${config.layout.homeColumns}, minmax(0, 1fr))` }}>
           {config.actions.filter((action) => action.enabled).map((action) => <TransferAction key={action.id} action={action} />)}
-        </div>
-      </PhoneSection>}
+        </div></PhonePeEditorLayer>
+      </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.offers && shownPromo && <PhoneSection settings={settings} title={config.copy.offersTitle} compact>
+      {config.homeContent.offers && shownPromo && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={config.copy.offersTitle} compact>
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          <div className="flex min-w-64 shrink-0 items-center gap-3 overflow-hidden rounded-md border border-border bg-card p-2">
+          <PhonePeEditorLayer id="home.promo"><div className="flex min-w-64 shrink-0 items-center gap-3 overflow-hidden rounded-md border border-border bg-card p-2">
             {shownPromo.mediaUrl && shownPromo.mediaType === "video" ? <video src={shownPromo.mediaUrl} className="h-14 w-16 shrink-0 rounded object-cover" muted playsInline controls /> : shownPromo.mediaUrl ? <img src={shownPromo.mediaUrl} alt={shownPromo.title || "Configured promotion"} className="h-14 w-16 shrink-0 rounded object-cover" /> : <span className="grid h-14 w-16 shrink-0 place-items-center rounded bg-primary/10 text-primary"><Coins className="h-6 w-6" /></span>}
             <span className="min-w-0"><span className="block truncate text-xs font-semibold">{shownPromo.title}</span><span className="block truncate text-[10px] text-muted-foreground">{shownPromo.subtitle}</span></span>
             {!config.layout.randomPromo && promoItems.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => setPromoIndex((index) => (index + 1) % promoItems.length)}><ChevronRight className="h-4 w-4" /></Button>}
-          </div>
+          </div></PhonePeEditorLayer>
         </div>
-      </PhoneSection>}
+      </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.bills && <PhoneSection settings={settings} title={config.copy.billsTitle} actionLabel="More" actionTo="/recharge">
+      {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} actionLabel="More" actionTo="/recharge">
         <div className="grid grid-cols-4 gap-2">{billActions.map(({ label, icon: Icon, route }) => <Link key={label} to={route} className="flex min-w-0 flex-col items-center gap-2 text-center"><span className="grid h-12 w-full place-items-center rounded-md border border-border bg-muted/50 text-primary"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span><span className="text-[11px] font-medium leading-tight">{label}</span></Link>)}</div>
         <Link to="/recharge" className="mt-3 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm"><span className="min-w-0 truncate">Browse demo bill payments</span><ChevronRight className="h-4 w-4 shrink-0" /></Link>
-      </PhoneSection>}
+      </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.loans && <PhoneSection settings={settings} title={config.copy.loansTitle} actionLabel="More" actionTo="/explore">
+      {config.homeContent.loans && <PhonePeEditorLayer id="home.loans"><PhoneSection settings={settings} title={config.copy.loansTitle} actionLabel="More" actionTo="/explore">
         <div className="grid grid-cols-4 gap-2">{loanActions.map(({ label, icon: Icon }) => <Link key={label} to="/explore" className="flex min-w-0 flex-col items-center gap-2 text-center"><span className="grid h-12 w-full place-items-center rounded-md border border-border bg-muted/50 text-primary"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span><span className="text-[11px] font-medium leading-tight">{label}</span></Link>)}</div>
         <Link to="/explore" className="mt-3 flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm"><span>Explore simulated financial tools</span><ChevronRight className="h-4 w-4" /></Link>
-      </PhoneSection>}
+      </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.metals && <PhoneSection settings={settings} title={config.copy.metalsTitle} actionLabel="Explore" actionTo="/explore"><div className="no-scrollbar flex gap-2 overflow-x-auto">{["Gold", "Silver", "Platinum"].map((metal) => <Link key={metal} to="/explore" className="flex min-h-20 min-w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-md border border-border bg-card px-3 py-3 text-center"><Coins className="h-6 w-6 text-primary" /><span className="text-xs font-semibold">{metal}</span></Link>)}</div></PhoneSection>}
-      <p className="px-5 py-5 text-center text-[11px] text-muted-foreground">Demo interface · no actual bank or UPI transfers</p>
+      {config.homeContent.metals && <PhonePeEditorLayer id="home.metals"><PhoneSection settings={settings} title={config.copy.metalsTitle} actionLabel="Explore" actionTo="/explore"><div className="no-scrollbar flex gap-2 overflow-x-auto">{["Gold", "Silver", "Platinum"].map((metal) => <Link key={metal} to="/explore" className="flex min-h-20 min-w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-md border border-border bg-card px-3 py-3 text-center"><Coins className="h-6 w-6 text-primary" /><span className="text-xs font-semibold">{metal}</span></Link>)}</div></PhoneSection></PhonePeEditorLayer>}
+      <PhonePeEditorLayer id="home.disclosure"><p className="px-5 py-5 text-center text-[11px] text-muted-foreground">Demo interface · no actual bank or UPI transfers</p></PhonePeEditorLayer>
     </>}
     {previewMode && config.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}
   </Frame>;
@@ -222,12 +315,12 @@ export function PhonePeHistory({ settings, txns, previewMode = false }: { settin
   };
   const filters = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"];
   return <Frame settings={settings} previewMode={previewMode} onClickCapture={previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); } : undefined}><main className="min-h-screen pb-24">
-    <header className="px-5 pb-4 pt-7"><div className="flex min-w-0 items-center justify-between gap-3"><h1 className="min-w-0 truncate text-2xl font-bold">{settings.phonePeConfig.copy.historyTitle}</h1><Button variant="outline" size="sm" onClick={exportRows} className="shrink-0 rounded-full"><Download className="h-4 w-4" /> My Statements</Button></div>
+    <PhonePeEditorLayer id="history.heading"><header className="px-5 pb-4 pt-7"><div className="flex min-w-0 items-center justify-between gap-3"><h1 className="min-w-0 truncate text-2xl font-bold">{settings.phonePeConfig.copy.historyTitle}</h1><Button variant="outline" size="sm" onClick={exportRows} className="shrink-0 rounded-full"><Download className="h-4 w-4" /> My Statements</Button></div>
       <div className="mt-5 flex min-w-0 items-center gap-2 rounded-full bg-primary/5 px-4"><Search className="h-5 w-5 shrink-0 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /><span className="h-7 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><SlidersHorizontal className="h-5 w-5" /></Button></div>
       {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{filters.map((filter) => <Button key={filter} variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0">{filter}</Button>)}</div>}
-    </header>
-    {txns.length > 0 && <div className="border-y border-border bg-muted/30 px-5 py-2 text-[10px] font-semibold text-muted-foreground">SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div>}
-    {groups.length ? groups.map((group) => <section key={group.key}><div className="flex items-center justify-between gap-3 border-y border-border bg-muted/20 px-5 py-3.5"><h2 className="truncate text-sm font-medium text-muted-foreground">{group.label}</h2><span className="shrink-0 text-right text-base font-medium tabular-nums">{formatINR(group.total)}</span></div><ul className="divide-y divide-border">{group.transactions.map((txn) => <li key={txn.id}><PhonePeHistoryRow txn={txn} /></li>)}</ul></section>) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}
+    </header></PhonePeEditorLayer>
+    {txns.length > 0 && <PhonePeEditorLayer id="history.notice"><div className="border-y border-border bg-muted/30 px-5 py-2 text-[10px] font-semibold text-muted-foreground">SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div></PhonePeEditorLayer>}
+    <PhonePeEditorLayer id="history.transactions">{groups.length ? groups.map((group) => <section key={group.key}><div className="flex items-center justify-between gap-3 border-y border-border bg-muted/20 px-5 py-3.5"><h2 className="truncate text-sm font-medium text-muted-foreground">{group.label}</h2><span className="shrink-0 text-right text-base font-medium tabular-nums">{formatINR(group.total)}</span></div><ul className="divide-y divide-border">{group.transactions.map((txn) => <li key={txn.id}><PhonePeHistoryRow txn={txn} /></li>)}</ul></section>) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}</PhonePeEditorLayer>
   </main>{previewMode && settings.phonePeConfig.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}</Frame>;
 }
 
