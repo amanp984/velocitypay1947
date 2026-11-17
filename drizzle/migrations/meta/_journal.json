@@ -22,6 +22,13 @@
       "when": 1794549280934,
       "tag": "0002_allow_owner_primary_account_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794898256156,
+      "tag": "0003_add_admin_role_authorization",
+      "breakpoints": true
     }
   ]
 }
