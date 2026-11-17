@@ -20,6 +20,7 @@ import {
   Ruler,
   ReceiptText,
   CalendarClock,
+  Smartphone,
 } from "lucide-react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";

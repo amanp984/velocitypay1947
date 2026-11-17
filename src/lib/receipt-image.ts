@@ -61,7 +61,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   // Palette — configurable via admin
   const txnStatus = statusUi(txn.status);
   const purePhone = s.uiPreset === "pure-phone-style";
-  const OUTER = phonePe ? s.phonePeConfig.receipt.headerColor : purePhone ? txnStatus.color : s.receiptBg || "#1f6e57";
+  const OUTER = phonePe ? txn.status === "success" ? s.phonePeConfig.receipt.headerColor : txn.status === "failed" ? s.phonePeConfig.colors.error : s.phonePeConfig.colors.primary : purePhone ? txnStatus.color : s.receiptBg || "#1f6e57";
   const ACCENT = phonePe ? txn.status === "success" ? s.phonePeConfig.receipt.successIconColor : s.phonePeConfig.colors.error : purePhone ? txnStatus.color : s.receiptAccent || OUTER;
 
   // Outer background
@@ -77,34 +77,36 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   // Status icon; only successful records receive a checkmark.
   const checkCx = W / 2;
   const checkCy = cardY + 120;
-  ctx.fillStyle = ACCENT;
-  ctx.beginPath();
-  ctx.arc(checkCx, checkCy, 52, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#ffffff";
-  ctx.fillStyle = "#ffffff";
-  ctx.lineWidth = 9;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  if (txn.status === "success") {
+  if (!phonePe || s.phonePeConfig.receipt.showSuccessIcon) {
+    ctx.fillStyle = ACCENT;
     ctx.beginPath();
-    ctx.moveTo(checkCx - 22, checkCy + 2);
-    ctx.lineTo(checkCx - 4, checkCy + 20);
-    ctx.lineTo(checkCx + 26, checkCy - 14);
-    ctx.stroke();
-  } else {
-    ctx.font = font(700, 52);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(txn.status === "failed" ? "×" : "…", checkCx, checkCy);
-    ctx.textBaseline = "alphabetic";
+    ctx.arc(checkCx, checkCy, 52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.fillStyle = "#ffffff";
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (txn.status === "success") {
+      ctx.beginPath();
+      ctx.moveTo(checkCx - 22, checkCy + 2);
+      ctx.lineTo(checkCx - 4, checkCy + 20);
+      ctx.lineTo(checkCx + 26, checkCy - 14);
+      ctx.stroke();
+    } else {
+      ctx.font = font(700, 52);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(txn.status === "failed" ? "×" : "…", checkCx, checkCy);
+      ctx.textBaseline = "alphabetic";
+    }
   }
 
   ctx.fillStyle = ACCENT;
   ctx.font = font(700, 44);
   ctx.textAlign = "center";
   ctx.fillText(
-    purePhone
+    phonePe || purePhone
       ? txn.status === "success" ? "Payment Successful" : txnStatus.title
       : s.successMessage || "Payment Successful",
     W / 2,
@@ -187,8 +189,9 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const showSource = !phonePe || s.phonePeConfig.receipt.showSource;
   const showRecipient = !phonePe || s.phonePeConfig.receipt.showRecipient;
   const showTransaction = !phonePe || s.phonePeConfig.receipt.showTransaction;
-  if (showSource) drawBankBlock(ctx, "FROM", fromBankName, fromMasked, fromBank, fromLogo, leftColX, blockY, colW, blockH, font);
-  if (showRecipient) drawBankBlock(ctx, "TO", toBankName, toMasked, toBank, toLogo, rightColX, blockY, colW, blockH, font);
+  const showBankLogos = !phonePe || s.phonePeConfig.receipt.showLogo;
+  if (showSource) drawBankBlock(ctx, "FROM", fromBankName, fromMasked, fromBank, showBankLogos ? fromLogo : null, leftColX, blockY, colW, blockH, font);
+  if (showRecipient) drawBankBlock(ctx, "TO", toBankName, toMasked, toBank, showBankLogos ? toLogo : null, rightColX, blockY, colW, blockH, font);
 
   // Divider
   ctx.strokeStyle = "#e5e7eb";
@@ -306,7 +309,9 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
     : s.uiPreset === "pure-phone-style"
     ? s.purePhoneStyleConfig.appName || s.appName || "PayFlow"
     : s.receiptBankName || s.appName || "FreedomPay";
-  const footer = `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;
+  const footer = phonePe
+    ? `${brand}  •  SIMULATED TRANSACTION RECEIPT  •  ${s.phonePeConfig.receipt.footer}`
+    : `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;
   ctx.fillText(footer, W / 2, cardY + cardH - 30);
 
   return await new Promise<Blob>((resolve, reject) => {

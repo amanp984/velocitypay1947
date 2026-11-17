@@ -25,7 +25,7 @@ import {
   CreditCard,
   ReceiptText,
 } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BankLogo } from "@/components/upi/BankLogo";
@@ -82,18 +82,23 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
   } as CSSProperties;
 }
 
-function Frame({ settings, children, previewMode = false }: { settings: AppSettings; children: React.ReactNode; previewMode?: boolean }) {
+function Frame({ settings, children, previewMode = false, onClickCapture }: { settings: AppSettings; children: React.ReactNode; previewMode?: boolean; onClickCapture?: React.MouseEventHandler<HTMLDivElement> }) {
   const config = settings.phonePeConfig;
-  return <div className="phone-pe-page min-h-screen w-full" style={phonePeStyle(config)}><main className={`mx-auto w-full max-w-md ${previewMode ? "" : "min-h-screen pb-24"}`}>{children}</main></div>;
+  const stopPreviewLinks: React.MouseEventHandler<HTMLDivElement> | undefined = previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); onClickCapture?.(event); } : onClickCapture;
+  return <div className={`phone-pe-page mx-auto min-h-screen w-full max-w-md ${previewMode ? "" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={phonePeStyle(config)}>{children}</div>;
 }
 
 export function PhonePeHome({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
   const promos = config.promos.filter((promo) => promo.enabled && promo.mediaUrl);
-  const chips = settings.homeConfig.showPromoChips ? settings.homeConfig.promoChips : [];
-  const [promoIndex, setPromoIndex] = useState(() => config.layout.randomPromo && promos.length ? Math.floor(Math.random() * promos.length) : 0);
-  const safePromoIndex = promos.length ? promoIndex % promos.length : 0;
-  const shownPromo = promos[safePromoIndex] ?? null;
+  const configuredPromos = config.promos.filter((promo) => promo.enabled);
+  const promoItems = configuredPromos.length ? configuredPromos : [{ id: "cashback-default", title: "Cashback", subtitle: "", mediaUrl: "", mediaType: "image" as const, enabled: true }];
+  const [promoIndex, setPromoIndex] = useState(0);
+  useEffect(() => {
+    if (config.layout.randomPromo && promoItems.length > 1) setPromoIndex(Math.floor(Math.random() * promoItems.length));
+  }, [config.layout.randomPromo, promoItems.length]);
+  const safePromoIndex = promoItems.length ? promoIndex % promoItems.length : 0;
+  const shownPromo = promoItems[safePromoIndex] ?? null;
   const billActions = [
     { label: "Mobile Recharge", icon: Smartphone, route: "/recharge" as const },
     { label: "Rent via Credit Card", icon: House, route: "/recharge" as const },
@@ -109,18 +114,19 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   const sections = config.sections;
   return <Frame settings={settings} previewMode={previewMode}>
       {sections.home && <>
-      <section className="phone-pe-hero flex flex-col justify-between px-5 pb-5 pt-4 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, backgroundColor: config.colors.primary, backgroundImage: config.layout.heroImageUrl ? `linear-gradient(color-mix(in srgb, ${config.colors.primary} 76%, transparent), color-mix(in srgb, ${config.colors.primary} 76%, transparent)), url("${config.layout.heroImageUrl}")` : undefined, backgroundPosition: "center", backgroundSize: "cover" }}>
-        <div className="flex items-center justify-between" style={{ minHeight: `${config.layout.headerHeight}px` }}>
+      <section className="phone-pe-hero relative flex flex-col justify-between overflow-hidden px-5 pb-5 pt-4 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, backgroundColor: config.colors.primary }}>
+        {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
+        <div className="relative z-10 flex items-center justify-between" style={{ minHeight: `${config.layout.headerHeight}px` }}>
           <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold" aria-label="PayFlow demo home"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/15"><Wallet className="h-5 w-5" /></span><span className="truncate">{settings.appName || "PayFlow"} <span className="text-xs opacity-75">DEMO</span></span></Link>
           <Link to="/alerts" aria-label="Help" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><HelpCircle className="h-5 w-5" /></Link>
         </div>
-        <div className="pb-4 text-center">
+        <div className="relative z-10 pb-4 text-center">
           <p className="text-sm opacity-85">{config.copy.heroEyebrow}</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight">{config.copy.heroTitle}</h1>
           <p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p>
           <Link to="/balance" className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary" style={{ borderRadius: `${config.layout.buttonRadius}px` }}>{config.copy.heroButton}<ArrowRight className="h-4 w-4" /></Link>
         </div>
-        <span className="mx-auto rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-4 py-2 text-[11px] font-bold">DEMO BALANCE · NO BANK CONNECTION</span>
+        <span className="relative z-10 mx-auto rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-4 py-2 text-[11px] font-bold">DEMO BALANCE · NO BANK CONNECTION</span>
       </section>
 
       {config.homeContent.transfers && <PhoneSection settings={settings} title={config.copy.transfersTitle} actionLabel="Refer → ₹1200" actionTo="/explore">
@@ -129,14 +135,13 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
         </div>
       </PhoneSection>}
 
-      {config.homeContent.offers && (shownPromo || chips.length > 0) && <PhoneSection settings={settings} title={config.copy.offersTitle} compact>
+      {config.homeContent.offers && shownPromo && <PhoneSection settings={settings} title={config.copy.offersTitle} compact>
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {shownPromo ? <div className="flex min-w-64 shrink-0 items-center gap-3 overflow-hidden rounded-md border border-border bg-card p-2">
-            {shownPromo.mediaType === "video" ? <video src={shownPromo.mediaUrl} className="h-14 w-16 shrink-0 rounded object-cover" muted playsInline controls /> : shownPromo.mediaUrl ? <img src={shownPromo.mediaUrl} alt={shownPromo.title || "Configured promotion"} className="h-14 w-16 shrink-0 rounded object-cover" /> : null}
+          <div className="flex min-w-64 shrink-0 items-center gap-3 overflow-hidden rounded-md border border-border bg-card p-2">
+            {shownPromo.mediaUrl && shownPromo.mediaType === "video" ? <video src={shownPromo.mediaUrl} className="h-14 w-16 shrink-0 rounded object-cover" muted playsInline controls /> : shownPromo.mediaUrl ? <img src={shownPromo.mediaUrl} alt={shownPromo.title || "Configured promotion"} className="h-14 w-16 shrink-0 rounded object-cover" /> : <span className="grid h-14 w-16 shrink-0 place-items-center rounded bg-primary/10 text-primary"><Coins className="h-6 w-6" /></span>}
             <span className="min-w-0"><span className="block truncate text-xs font-semibold">{shownPromo.title}</span><span className="block truncate text-[10px] text-muted-foreground">{shownPromo.subtitle}</span></span>
-            {!config.layout.randomPromo && promos.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => setPromoIndex((index) => (index + 1) % promos.length)}><ChevronRight className="h-4 w-4" /></Button>}
-          </div> : null}
-          {chips.map((chip) => <Link key={chip} to="/explore" className="flex min-w-52 shrink-0 items-center gap-2 rounded-md border border-border bg-card px-3 py-2.5 text-xs font-medium"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Coins className="h-4 w-4" /></span>{chip}</Link>)}
+            {!config.layout.randomPromo && promoItems.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => setPromoIndex((index) => (index + 1) % promoItems.length)}><ChevronRight className="h-4 w-4" /></Button>}
+          </div>
         </div>
       </PhoneSection>}
 
@@ -179,7 +184,7 @@ const DEFAULT_NAV = [
 export function PhonePeBottomNav({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const config = settings.phonePeConfig;
-  if (!config.sections.navigation || (!previewMode && (pathname.startsWith("/admin") || (pathname.startsWith("/pay/") && !pathname.startsWith("/pay/success/"))))) return null;
+  if (!config.sections.navigation || (!previewMode && (pathname.startsWith("/admin") || pathname.startsWith("/pay/")))) return null;
   const tabs = config.navigation.length === 5 ? config.navigation : DEFAULT_NAV;
   return <nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: config.colors.background }}>
     {tabs.map((tab, index) => {
@@ -195,7 +200,7 @@ export function PhonePeBottomNav({ settings, previewMode = false }: { settings: 
   </nav>;
 }
 
-export function PhonePeHistory({ settings, txns }: { settings: AppSettings; txns: Transaction[] }) {
+export function PhonePeHistory({ settings, txns, previewMode = false }: { settings: AppSettings; txns: Transaction[]; previewMode?: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -216,21 +221,25 @@ export function PhonePeHistory({ settings, txns }: { settings: AppSettings; txns
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const filters = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"];
-  return <Frame settings={settings}><main className="min-h-screen pb-24">
+  return <Frame settings={settings} previewMode={previewMode} onClickCapture={previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); } : undefined}><main className="min-h-screen pb-24">
     <header className="px-5 pb-4 pt-7"><div className="flex min-w-0 items-center justify-between gap-3"><h1 className="min-w-0 truncate text-2xl font-bold">{settings.phonePeConfig.copy.historyTitle}</h1><Button variant="outline" size="sm" onClick={exportRows} className="shrink-0 rounded-full"><Download className="h-4 w-4" /> My Statements</Button></div>
       <div className="mt-5 flex min-w-0 items-center gap-2 rounded-full bg-primary/5 px-4"><Search className="h-5 w-5 shrink-0 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /><span className="h-7 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><SlidersHorizontal className="h-5 w-5" /></Button></div>
       {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{filters.map((filter) => <Button key={filter} variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0">{filter}</Button>)}</div>}
     </header>
     {txns.length > 0 && <div className="border-y border-border bg-muted/30 px-5 py-2 text-[10px] font-semibold text-muted-foreground">SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div>}
     {groups.length ? groups.map((group) => <section key={group.key}><div className="flex items-center justify-between gap-3 border-y border-border bg-muted/20 px-5 py-3.5"><h2 className="truncate text-sm font-medium text-muted-foreground">{group.label}</h2><span className="shrink-0 text-right text-base font-medium tabular-nums">{formatINR(group.total)}</span></div><ul className="divide-y divide-border">{group.transactions.map((txn) => <li key={txn.id}><PhonePeHistoryRow txn={txn} /></li>)}</ul></section>) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}
-  </main></Frame>;
+  </main>{previewMode && settings.phonePeConfig.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}</Frame>;
 }
 
 function PhonePeHistoryRow({ txn }: { txn: Transaction }) {
   const fallback = getBankByName(txn.bankName);
-  const receiverBank = useBankRecord(txn.bankId) ?? useBankRecord(fallback?.id) ?? fallback;
+  const receiverById = useBankRecord(txn.bankId);
+  const receiverByName = useBankRecord(fallback?.id);
+  const receiverBank = receiverById ?? receiverByName ?? fallback;
   const senderFallback = getBankByName(txn.fromBankName);
-  const senderBank = useBankRecord(txn.fromBankId) ?? useBankRecord(senderFallback?.id) ?? senderFallback;
+  const senderById = useBankRecord(txn.fromBankId);
+  const senderByName = useBankRecord(senderFallback?.id);
+  const senderBank = senderById ?? senderByName ?? senderFallback;
   const date = new Date(txn.createdAt);
   const meta = statusMeta(txn.status);
   return <Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${meta.label}`} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-4 hover:bg-muted/30">
@@ -240,39 +249,73 @@ function PhonePeHistoryRow({ txn }: { txn: Transaction }) {
   </Link>;
 }
 
-export function PhonePeTransactionView({ txn, settings, mode, extraSlot }: { txn: Transaction; settings: AppSettings; mode: "details" | "success"; extraSlot?: React.ReactNode }) {
+export function PhonePeTransactionView({ txn, settings, mode, extraSlot, previewMode = false }: { txn: Transaction; settings: AppSettings; mode: "details" | "success"; extraSlot?: React.ReactNode; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
   const nav = useNavigate();
   const [transferOpen, setTransferOpen] = useState(true);
   const receiverFallback = getBankByName(txn.bankName);
-  const receiverBank = useBankRecord(txn.bankId) ?? useBankRecord(receiverFallback?.id) ?? receiverFallback;
+  const receiverById = useBankRecord(txn.bankId);
+  const receiverByName = useBankRecord(receiverFallback?.id);
+  const receiverBank = receiverById ?? receiverByName ?? receiverFallback;
   const senderFallback = getBankByName(txn.fromBankName);
-  const senderBank = useBankRecord(txn.fromBankId) ?? useBankRecord(senderFallback?.id) ?? senderFallback;
+  const senderById = useBankRecord(txn.fromBankId);
+  const senderByName = useBankRecord(senderFallback?.id);
+  const senderBank = senderById ?? senderByName ?? senderFallback;
   const successful = txn.status === "success";
   const status = statusMeta(txn.status);
   const date = new Date(txn.createdAt);
   const time = `${date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })} on ${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`;
   const maskedRecipient = txn.accountNumber ? maskAccount(txn.accountNumber) : txn.upiId ?? "";
-  const payAgain = () => { setDraft(buildDraftFrom({ recipientName: txn.beneficiaryName, accountNumber: txn.accountNumber, upiId: txn.upiId, bankId: txn.bankId, bankName: txn.bankName })); nav({ to: "/pay/amount" }); };
-  const copy = async (label: string, value: string) => { try { await navigator.clipboard.writeText(value); toast.success(`${label} copied`); } catch { toast.error(`Could not copy ${label}`); } };
+  const payAgain = () => { if (previewMode) return; setDraft(buildDraftFrom({ recipientName: txn.beneficiaryName, accountNumber: txn.accountNumber, upiId: txn.upiId, bankId: txn.bankId, bankName: txn.bankName })); nav({ to: "/pay/amount" }); };
+  const copy = async (label: string, value: string) => { if (previewMode) return; try { await navigator.clipboard.writeText(value); toast.success(`${label} copied`); } catch { toast.error(`Could not copy ${label}`); } };
+  const share = () => { if (!previewMode) void shareReceipt(txn, { demo: true }); };
   const statusIcon = successful ? Check : txn.status === "failed" ? CircleAlert : Clock3;
   const StatusIcon = statusIcon;
-  return <Frame settings={settings}>
+  return <Frame settings={settings} previewMode={previewMode}>
     {mode === "success" && config.sections.success && <div className="px-5 py-4 text-primary-foreground" style={{ backgroundColor: successful ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : config.colors.primary }}>{config.receipt.showSuccessIcon && <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-foreground" style={{ color: successful ? config.receipt.successIconColor : config.colors.error }}><StatusIcon className="h-8 w-8" /></div>}<h1 className="mt-3 text-center text-xl font-bold">{successful ? "Payment Successful" : status.label}</h1><p className="mt-1 text-center text-sm">{time}</p></div>}
     {(mode === "details" || !config.sections.success) && <header className="flex min-h-16 items-center gap-3 px-4 text-primary-foreground" style={{ backgroundColor: successful ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : config.colors.primary }}><Link to="/history" aria-label="Back to history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><ArrowLeft className="h-5 w-5" /></Link><div className="min-w-0 flex-1"><h1 className="truncate font-bold">{successful ? "Transaction Successful" : status.label}</h1><p className="truncate text-xs opacity-85">{time}</p></div><span className="shrink-0 rounded-sm border border-primary-foreground/40 px-1.5 py-1 text-[9px] font-bold">DEMO</span></header>}
     <main className="space-y-3 px-2 pb-6 pt-3">
       <section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-sm" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
-        {config.receipt.showRecipient && <><h2 className="text-lg font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2><div className="mt-4 grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-3"><BankLogo bank={receiverBank} size="md" /><div className="min-w-0"><p className="break-words font-medium">{txn.beneficiaryName}</p>{maskedRecipient && <p className="mt-0.5 break-all text-sm text-muted-foreground">{maskedRecipient}</p>}<p className="mt-0.5 break-words text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank account"}</p></div><p className="shrink-0 text-right text-lg font-bold tabular-nums">{formatINR(txn.amount)}</p></div><div className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">Banking Name · {txn.accountNumber ? `Bank Account ${maskAccount(txn.accountNumber)}` : txn.upiId ?? "UPI recipient"}</div></>}
+        {config.receipt.showRecipient && <><h2 className="text-lg font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2><div className="mt-4 grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-3"><BankLogo bank={receiverBank} size="md" /><div className="min-w-0"><p className="break-words font-medium">{txn.beneficiaryName}</p>{maskedRecipient && <p className="mt-0.5 break-all text-sm text-muted-foreground">{maskedRecipient}</p>}<p className="mt-0.5 break-words text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank account"}</p></div><p className="shrink-0 text-right text-lg font-bold tabular-nums">{formatINR(txn.amount)}</p></div>{txn.accountNumber && <div className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">Bank account · {maskAccount(txn.accountNumber)}</div>}</>}
         {config.sections.details && config.receipt.showTransaction && <><Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} className="mt-1 h-auto w-full justify-between px-0 py-4"><span className="inline-flex items-center gap-2"><ReceiptText className="h-4 w-4" />Transfer Details</span><ChevronDown className={`h-4 w-4 transition-transform ${transferOpen ? "rotate-180" : ""}`} /></Button>{transferOpen && <div className="space-y-4 border-t border-border pt-3">{txn.txnId && <CopyRow label="Transaction ID" value={txn.txnId} onCopy={() => void copy("Transaction ID", txn.txnId)} />}{config.sections.details && config.receipt.showSource && <div><p className="text-xs text-muted-foreground">{txn.type === "received" ? "Received through" : "Debited from"}</p><div className="mt-2 grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3"><BankLogo bank={senderBank} size="sm" /><div className="min-w-0"><p className="truncate text-sm font-medium">{txn.fromAccountMasked || senderBank?.name || txn.fromBankName || "Bank account"}</p><p className="truncate text-xs text-muted-foreground">{senderBank?.name ?? txn.fromBankName ?? ""}</p></div><p className="shrink-0 text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p></div></div>}{txn.utr && <CopyRow label="Simulated UTR / reference number" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} />}</div>}</>}
-        <div className="mt-4 grid grid-cols-4 gap-2 border-t border-border pt-4"><ActionButton label="Send Again" icon={<ArrowRight />} onClick={payAgain} />{mode === "success" ? <Link to="/history/$txnId" params={{ txnId: txn.id }} className="flex min-w-0 flex-col items-center gap-2"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary"><Eye className="h-5 w-5" /></span><span className="block text-center text-[10px] font-medium leading-tight">View Details</span></Link> : <ActionButton label="View History" icon={<Clock3 />} to="/history" />}<ActionButton label="Split Expense" icon={<Wallet />} onClick={() => toast.info("Split Expense is a demo-only preview.")} /><ActionButton label="Share Receipt" icon={<Share2 />} onClick={() => void shareReceipt(txn, { demo: true })} /></div>
+        <div className={`mt-4 grid ${mode === "success" ? "grid-cols-5" : "grid-cols-4"} gap-2 border-t border-border pt-4`}><ActionButton label="Send Again" icon={<ArrowRight />} onClick={payAgain} /><ActionButton label="View History" icon={<Clock3 />} to="/history" />{mode === "success" && <Link to="/history/$txnId" params={{ txnId: txn.id }} className="flex min-w-0 flex-col items-center gap-2"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary"><Eye className="h-5 w-5" /></span><span className="block text-center text-[10px] font-medium leading-tight">View Details</span></Link>}<ActionButton label="Split Expense" icon={<Wallet />} onClick={() => { if (!previewMode) toast.info("Split Expense is a demo-only preview."); }} /><ActionButton label="Share Receipt" icon={<Share2 />} onClick={share} /></div>
       </section>
       {extraSlot && <section className="rounded-[var(--pe-radius)] border border-border bg-card p-4">{extraSlot}</section>}
       {mode === "success" && config.sections.success && config.receipt.showPromo && config.sections.receipt && <PromoStrip config={config} />}
       <section className="flex items-center gap-3 rounded-[var(--pe-radius)] border border-border bg-card px-4 py-4 text-sm"><HelpCircle className="h-5 w-5 shrink-0 text-muted-foreground" /><div className="min-w-0"><p className="font-medium">{settings.footerName || settings.appName || "PayFlow"} Support</p><p className="text-xs text-muted-foreground">Demo support information is not configured.</p></div><ChevronRight className="ml-auto h-4 w-4 shrink-0" /></section>
       <p className="mx-auto max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground"><span className="mb-1 block font-bold" style={{ color: config.colors.error }}>SIMULATED PAYMENT · NOT BANK CONFIRMED</span>No actual bank or UPI transfer was made. {config.receipt.footer}</p>
-      {mode === "success" && <div className="px-5 pb-5"><Button type="button" variant="outline" onClick={() => nav({ to: "/" })} className="w-full">Done</Button></div>}
-    </main>
+      {mode === "success" && <div className="px-5 pb-5"><Button type="button" variant="outline" onClick={() => { if (!previewMode) nav({ to: "/" }); }} className="w-full">Done</Button></div>}
+  </main>
   </Frame>;
+}
+
+export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { txn: Transaction; settings: AppSettings; previewMode?: boolean }) {
+  const config = settings.phonePeConfig;
+  const receiverFallback = getBankByName(txn.bankName);
+  const receiverById = useBankRecord(txn.bankId);
+  const receiverByName = useBankRecord(receiverFallback?.id);
+  const receiverBank = receiverById ?? receiverByName ?? receiverFallback;
+  const senderFallback = getBankByName(txn.fromBankName);
+  const senderById = useBankRecord(txn.fromBankId);
+  const senderByName = useBankRecord(senderFallback?.id);
+  const senderBank = senderById ?? senderByName ?? senderFallback;
+  const date = new Date(txn.createdAt);
+  return <Frame settings={settings} previewMode><div className="min-h-screen p-3" style={{ backgroundColor: config.receipt.headerColor }}>
+    <article className="mx-auto flex w-full max-w-[340px] flex-col overflow-hidden border border-border shadow-card" style={{ aspectRatio: `${config.receipt.width} / ${config.receipt.height}`, borderRadius: `${config.layout.cardRadius}px`, backgroundColor: config.receipt.backgroundColor, color: config.colors.text, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
+      <div className="px-3 pt-3 text-center">
+        {config.receipt.showSuccessIcon && <span className="mx-auto grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: config.receipt.successIconColor, color: "white" }}><Check className="h-5 w-5" /></span>}
+        <p className="mt-2 text-[10px] font-bold" style={{ color: config.receipt.headerColor }}>{txn.status === "success" ? "SIMULATED PAYMENT SUCCESSFUL" : `SIMULATED ${statusMeta(txn.status).label.toUpperCase()}`}</p>
+        <p className="mt-1 truncate text-xs font-bold">{txn.beneficiaryName}</p>
+        <p className="text-xl font-bold tabular-nums">{formatINR(txn.amount)}</p>
+        <p className="text-[9px] text-muted-foreground">{date.toLocaleDateString("en-IN")} · {date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</p>
+      </div>
+      {config.receipt.showRecipient && <div className="mx-3 mt-2 flex items-center gap-2 border-t border-border pt-2"><BankLogo bank={receiverBank} size="sm" /><div className="min-w-0"><p className="text-[8px] font-semibold text-muted-foreground">PAID TO · DEMO</p><p className="truncate text-[9px] font-medium">{txn.beneficiaryName}</p><p className="truncate text-[8px] text-muted-foreground">{receiverBank?.name ?? txn.bankName} · {txn.accountNumber ? maskAccount(txn.accountNumber) : txn.upiId ?? ""}</p></div></div>}
+      {config.receipt.showSource && <div className="mx-3 mt-2 flex items-center gap-2 border-t border-border pt-2"><BankLogo bank={senderBank} size="sm" /><div className="min-w-0"><p className="text-[8px] font-semibold text-muted-foreground">DEBITED FROM · DEMO</p><p className="truncate text-[9px] font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source account"}</p><p className="truncate text-[8px] text-muted-foreground">{txn.fromAccountMasked ?? "Account number not available"}</p></div></div>}
+      {config.receipt.showTransaction && <div className="mx-3 mt-2 space-y-1 border-t border-border pt-2 text-[8px]"><div className="flex justify-between gap-1"><span className="text-muted-foreground">Transaction ID</span><span className="truncate">{txn.txnId || "Not provided"}</span></div><div className="flex justify-between gap-1"><span className="text-muted-foreground">Simulated reference</span><span className="truncate">{txn.utr || "Not provided"}</span></div></div>}
+      <div className="mt-auto px-3 pb-3 pt-2 text-center text-[8px] font-bold leading-tight" style={{ color: config.colors.error }}>SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED<br /><span className="font-normal">{config.receipt.footer}</span></div>
+    </article>
+    {!previewMode && <div className="mx-auto mt-3 max-w-[340px]"><Button type="button" variant="outline" className="w-full" onClick={() => void shareReceipt(txn, { demo: true })}><Share2 className="h-4 w-4" />Share simulated receipt</Button></div>}
+  </div></Frame>;
 }
 
 function CopyRow({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
@@ -285,7 +328,12 @@ function ActionButton({ label, icon, to, onClick }: { label: string; icon: React
 }
 
 function PromoStrip({ config }: { config: PhonePeConfig }) {
-  const item = config.promos.find((promo) => promo.enabled && promo.mediaUrl);
+  const promos = config.promos.filter((promo) => promo.enabled && promo.mediaUrl);
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (config.layout.randomPromo && promos.length > 1) setIndex(Math.floor(Math.random() * promos.length));
+  }, [config.layout.randomPromo, promos.length]);
+  const item = promos.length ? promos[index % promos.length] : null;
   if (!item) return null;
-  return <section className="overflow-hidden rounded-[var(--pe-radius)] border border-border bg-card p-3"><p className="mb-2 text-xs font-semibold">{item.title || "Featured offer · Demo"}</p>{item.mediaType === "video" ? <video src={item.mediaUrl} controls playsInline className="max-h-64 w-full rounded-md object-cover" /> : <img src={item.mediaUrl} alt={item.title || "Configured demo promotion"} className="max-h-64 w-full rounded-md object-cover" />}{item.subtitle && <p className="mt-2 text-xs text-muted-foreground">{item.subtitle}</p>}</section>;
+  return <section className="overflow-hidden rounded-[var(--pe-radius)] border border-border bg-card p-3"><div className="mb-2 flex items-center justify-between gap-2"><p className="min-w-0 truncate text-xs font-semibold">{item.title || "Featured offer · Demo"}</p>{promos.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => setIndex((current) => (current + 1) % promos.length)}><ChevronRight className="h-4 w-4" /></Button>}</div>{item.mediaType === "video" ? <video src={item.mediaUrl} controls playsInline className="max-h-64 w-full rounded-md object-cover" /> : <img src={item.mediaUrl} alt={item.title || "Configured demo promotion"} className="max-h-64 w-full rounded-md object-cover" />}{item.subtitle && <p className="mt-2 text-xs text-muted-foreground">{item.subtitle}</p>}</section>;
 }

@@ -266,7 +266,9 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     { id: "wallet", label: "Wallet", icon: "Wallet", to: "/manage-accounts", enabled: true },
     { id: "balance", label: "Check Balance", icon: "Eye", to: "/balance", enabled: true },
   ],
-  promos: [],
+  promos: [
+    { id: "cashback", title: "Cashback", subtitle: "Demo rewards preview", mediaUrl: "", mediaType: "image", enabled: true },
+  ],
   navigation: [
     { id: "home", label: "Home", icon: "House", to: "/" },
     { id: "search", label: "Search", icon: "Search", to: "/pay-anyone" },
@@ -324,8 +326,8 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     id: typeof promo.id === "string" ? promo.id.slice(0, 40) : `promo-${index}`,
     title: typeof promo.title === "string" ? promo.title.slice(0, 72) : "",
     subtitle: typeof promo.subtitle === "string" ? promo.subtitle.slice(0, 140) : "",
-    mediaUrl: typeof promo.mediaUrl === "string" && (/^https:\/\//i.test(promo.mediaUrl) || /^data:image\/(?:png|jpeg|webp);base64,/i.test(promo.mediaUrl)) && promo.mediaUrl.length <= 380_000 ? promo.mediaUrl : "",
-    mediaType: promo.mediaType === "video" ? "video" as const : "image" as const,
+    mediaUrl: typeof promo.mediaUrl === "string" && (promo.mediaType === "video" ? /^https:\/\//i.test(promo.mediaUrl) : (/^https:\/\//i.test(promo.mediaUrl) || /^data:image\/(?:png|jpeg|webp);base64,/i.test(promo.mediaUrl))) && promo.mediaUrl.length <= 380_000 ? promo.mediaUrl : "",
+    mediaType: promo.mediaType === "video" && /^https:\/\//i.test(promo.mediaUrl) ? "video" as const : "image" as const,
     enabled: promo.enabled !== false,
   })).slice(0, 12) : [];
   const navigation = Array.isArray(source.navigation) ? source.navigation.map((item, index) => {

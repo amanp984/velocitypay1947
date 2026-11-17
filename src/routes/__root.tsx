@@ -136,12 +136,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : settings.uiPreset === "phone-pe" ? "phone-pe-shell pb-20" : undefined}>
+      <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled ? "phone-pe-shell pb-20" : undefined}>
         <Outlet />
       </div>
       <NaaaviiBottomNav />
       <PurePhoneBottomNav settings={settings} />
-      {settings.uiPreset === "phone-pe" && <PhonePeBottomNav settings={settings} />}
+      {settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled && <PhonePeBottomNav settings={settings} />}
       <Toaster />
     </QueryClientProvider>
   );
