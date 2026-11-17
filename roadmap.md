@@ -22,3 +22,6 @@
 - [x] Verify Admin link, dashboard refresh, and every dashboard section in the signed-in preview
 - [x] Verify theme settings save and remain selected after a preview reload
 - [ ] Verify bank-logo and transaction-setting saves in the published app (requires a published Admin session and safe existing test data)
+- [x] Replace the Admin dashboard’s empty authorization-failure screen with explicit loading, denied, retry, and render-error states
+- [x] Verify Pay Anyone → Admin and all existing dashboard sections in the signed-in preview and published site
+- [ ] Verify production setting and bank-logo saves without leaving test changes or altering existing user records

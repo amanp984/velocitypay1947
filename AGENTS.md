@@ -13,3 +13,4 @@
 - Keep customer account-field visibility in the shared `src/lib/account-config.ts` configuration so admin controls and account screens use one normalized policy.
 - Isolate interface-preset presentation behind persisted `uiPreset` settings; keep shared customer navigation in the root shell and PURE PHONE-STYLE transaction grouping in its shared helper, so appearance changes never fork transaction logic.
 - Keep administrator access tied to a trusted signed-in identity and verify its protected role in every privileged server function; route visibility alone is not an authorization boundary.
+- Guard the Admin dashboard and each section with explicit loading, authorization, and error states so failed checks or render errors never leave a blank screen.

@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  AlertTriangle,
   Landmark,
   Wallet,
   Users,
@@ -20,6 +21,8 @@ import {
   ReceiptText,
   CalendarClock,
 } from "lucide-react";
+import type { ErrorComponentProps } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import { adminCheck } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
 import { AccountManager } from "@/components/admin/AccountManager";
@@ -51,7 +54,8 @@ export const Route = createFileRoute("/admin/dashboard")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: AdminDashboard,
+  component: AdminDashboardRoute,
+  errorComponent: AdminRouteError,
 });
 
 const SECTIONS = [
@@ -73,36 +77,130 @@ const SECTIONS = [
 ] as const;
 
 
+function AdminDashboardRoute() {
+  return (
+    <AdminErrorBoundary>
+      <AdminDashboard />
+    </AdminErrorBoundary>
+  );
+}
+
+class AdminErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Admin panel failed to render", error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <AdminMessage
+          title="The Admin Dashboard couldn’t load"
+          message="A dashboard section stopped unexpectedly. You can retry or return to Pay Anyone."
+          onRetry={() => this.setState({ hasError: false })}
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AdminRouteError({ reset }: ErrorComponentProps) {
+  return (
+    <AdminMessage
+      title="The Admin Dashboard couldn’t load"
+      message="Something interrupted the dashboard. Please retry or return to Pay Anyone."
+      onRetry={reset}
+    />
+  );
+}
+
+function AdminMessage({
+  title,
+  message,
+  onRetry,
+}: {
+  title: string;
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <main className="grid min-h-screen place-items-center bg-muted/40 px-4 py-10">
+      <section className="w-full max-w-md text-center">
+        <AlertTriangle className="mx-auto h-8 w-8 text-destructive" aria-hidden="true" />
+        <h1 className="mt-4 text-lg font-semibold text-foreground">{title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+        <div className="mt-5 flex justify-center gap-3">
+          <Button onClick={onRetry}>Try again</Button>
+          <Button asChild variant="outline">
+            <Link to="/pay-anyone">Pay Anyone</Link>
+          </Button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function AdminDashboard() {
   const check = useServerFn(adminCheck);
-  const [access, setAccess] = useState<"checking" | "allowed" | "denied">("checking");
+  const [access, setAccess] = useState<"checking" | "allowed" | "denied" | "error">("checking");
+  const [retryKey, setRetryKey] = useState(0);
   const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("appearance");
 
   useEffect(() => {
     let mounted = true;
-    check().then((r) => {
-      if (mounted) setAccess(r.admin ? "allowed" : "denied");
-    }).catch(() => {
-      if (mounted) setAccess("denied");
-    });
+    setAccess("checking");
+    void check()
+      .then((r) => {
+        if (mounted) setAccess(r.admin ? "allowed" : "denied");
+      })
+      .catch((error: unknown) => {
+        console.error("Could not verify Admin authorization", error);
+        if (mounted) setAccess("error");
+      });
     return () => {
       mounted = false;
     };
-  }, [check]);
+  }, [check, retryKey]);
 
   if (access === "checking") {
     return (
       <div className="min-h-screen grid place-items-center bg-muted/40">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status" aria-live="polite">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span>Checking administrator access…</span>
+        </div>
       </div>
     );
   }
 
   if (access === "denied") {
-    return <div className="min-h-screen grid place-items-center bg-muted/40" aria-label="Admin access unavailable" />;
+    return (
+      <AdminMessage
+        title="Admin access isn’t available for this account"
+        message="The signed-in account does not have the administrator role. No Admin changes were made."
+        onRetry={() => setRetryKey((key) => key + 1)}
+      />
+    );
   }
 
-  const Active = SECTIONS.find((s) => s.id === active)!.Comp;
+  if (access === "error") {
+    return (
+      <AdminMessage
+        title="Couldn’t verify administrator access"
+        message="The access check did not complete. Check your connection and try again."
+        onRetry={() => setRetryKey((key) => key + 1)}
+      />
+    );
+  }
+
+  const activeSection = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0];
+  const Active = activeSection.Comp;
 
   return (
     <div className="min-h-screen bg-muted/40">
@@ -145,7 +243,9 @@ function AdminDashboard() {
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-5">
-        <Active />
+        <AdminErrorBoundary key={active}>
+          <Active />
+        </AdminErrorBoundary>
       </main>
     </div>
   );
