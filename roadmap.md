@@ -25,6 +25,6 @@
 - [x] Replace the Admin dashboard’s empty authorization-failure screen with explicit loading, denied, retry, and render-error states
 - [x] Verify Pay Anyone → Admin and all existing dashboard sections in the signed-in preview and published site
 - [ ] Verify production setting and bank-logo saves without leaving test changes or altering existing user records
-- [ ] Add independent PHONE PE preset configuration, Admin designer, and live preview
-- [ ] Apply PHONE PE to Home, all owner transactions in History, details, simulated success/receipt, and isolated navigation
-- [ ] Verify PHONE PE save/refresh and preset isolation; test transaction navigation and sharing on phone and desktop
+- [x] Add independent PHONE PE preset configuration, Admin designer, and live preview
+- [x] Apply PHONE PE to Home, all owner transactions in History, details, simulated success/receipt, and isolated navigation
+- [x] Verify PHONE PE save/refresh and preset isolation; test transaction navigation and sharing on phone and desktop

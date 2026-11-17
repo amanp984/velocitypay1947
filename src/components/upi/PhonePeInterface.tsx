@@ -300,7 +300,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
   const senderByName = useBankRecord(senderFallback?.id);
   const senderBank = senderById ?? senderByName ?? senderFallback;
   const date = new Date(txn.createdAt);
-  return <Frame settings={settings} previewMode><div className="min-h-screen p-3" style={{ backgroundColor: config.receipt.headerColor }}>
+  return <Frame settings={settings} previewMode={previewMode}><div className="min-h-screen p-3" style={{ backgroundColor: config.receipt.headerColor }}>
     <article className="mx-auto flex w-full max-w-[340px] flex-col overflow-hidden border border-border shadow-card" style={{ aspectRatio: `${config.receipt.width} / ${config.receipt.height}`, borderRadius: `${config.layout.cardRadius}px`, backgroundColor: config.receipt.backgroundColor, color: config.colors.text, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
       <div className="px-3 pt-3 text-center">
         {config.receipt.showSuccessIcon && <span className="mx-auto grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: config.receipt.successIconColor, color: "white" }}><Check className="h-5 w-5" /></span>}
