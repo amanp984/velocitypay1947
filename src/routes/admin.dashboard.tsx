@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -10,7 +10,6 @@ import {
   Palette,
   Coins,
   FileText,
-  LogOut,
   Loader2,
   ShieldCheck,
   Pencil,
@@ -21,7 +20,7 @@ import {
   ReceiptText,
   CalendarClock,
 } from "lucide-react";
-import { adminCheck, adminLogout } from "@/lib/admin-auth.functions";
+import { adminCheck } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
 import { AccountManager } from "@/components/admin/AccountManager";
 import { BeneficiaryManager } from "@/components/admin/BeneficiaryManager";
@@ -75,9 +74,7 @@ const SECTIONS = [
 
 
 function AdminDashboard() {
-  const nav = useNavigate();
   const check = useServerFn(adminCheck);
-  const logout = useServerFn(adminLogout);
   const [access, setAccess] = useState<"checking" | "allowed" | "denied">("checking");
   const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("appearance");
 
@@ -93,11 +90,6 @@ function AdminDashboard() {
     };
   }, [check]);
 
-  const doLogout = async () => {
-    await logout();
-    nav({ to: "/pay-anyone", replace: true });
-  };
-
   if (access === "checking") {
     return (
       <div className="min-h-screen grid place-items-center bg-muted/40">
@@ -107,23 +99,7 @@ function AdminDashboard() {
   }
 
   if (access === "denied") {
-    return (
-      <div className="min-h-screen grid place-items-center bg-muted/40 px-5">
-        <div className="w-full max-w-sm text-center">
-          <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
-          <h1 className="mt-4 text-xl font-bold">Admin access required</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This dashboard requires an authenticated administrator session.
-          </p>
-          <Link
-            to="/pay-anyone"
-            className="mt-5 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            Back to Pay Anyone
-          </Link>
-        </div>
-      </div>
-    );
+    return <div className="min-h-screen grid place-items-center bg-muted/40" aria-label="Admin access unavailable" />;
   }
 
   const Active = SECTIONS.find((s) => s.id === active)!.Comp;
@@ -141,12 +117,12 @@ function AdminDashboard() {
               <p className="text-[11px] text-muted-foreground leading-tight">Live data control</p>
             </div>
           </div>
-          <button
-            onClick={doLogout}
+          <Link
+            to="/pay-anyone"
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted"
           >
-            <LogOut className="h-4 w-4" /> Logout
-          </button>
+            <Home className="h-4 w-4" /> Pay Anyone
+          </Link>
         </div>
         <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 pb-2 no-scrollbar">
           {SECTIONS.map((s) => {

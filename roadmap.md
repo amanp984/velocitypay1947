@@ -16,4 +16,9 @@
 - [x] Rebuild PURE PHONE-STYLE home, History, transaction details, and receipts to match the latest reference screenshots
 - [x] Load all owner transactions through stable pages; retain search, status filters, month totals, saved IDs, and bank logos
 - [x] Verify History-to-details navigation, receipt download, demo labeling, and phone layout with a temporary browser-only transaction
-- [ ] Verify the signed-in user's saved transaction rows and bank logos in the running preview (no authenticated session was available)
+- [x] Confirm the designated signed-in Admin account has zero saved transactions before avoiding destructive test edits
+- [x] Replace the retired Admin password cookie with server-verified administrator-role access for the designated signed-in account
+- [x] Limit administrator-role reads to the current signed-in account; keep role assignment management server-side
+- [x] Verify Admin link, dashboard refresh, and every dashboard section in the signed-in preview
+- [x] Verify theme settings save and remain selected after a preview reload
+- [ ] Verify bank-logo and transaction-setting saves in the published app (requires a published Admin session and safe existing test data)

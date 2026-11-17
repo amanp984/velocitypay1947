@@ -300,3 +300,53 @@ export const adminSaveAccounts = createServerFn({ method: "POST" })
     if (error) throw error;
     return rows ?? [];
   });
+
+const TRANSACTION_FIELDS = [
+  "amount",
+  "type",
+  "status",
+  "utr",
+  "transaction_id",
+  "created_at",
+  "sender_bank_id",
+  "sender_bank_name",
+  "receiver_bank_id",
+  "receiver_bank",
+  "sender_account_masked",
+  "receiver_account",
+  "receiver_upi_id",
+  "receiver_name",
+  "note",
+];
+
+/** Admin-only update of an existing transaction. */
+export const adminUpdateTransaction = createServerFn({ method: "POST" })
+  .inputValidator((data: { id: string; patch: Record<string, unknown> }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = {};
+    for (const field of TRANSACTION_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(data.patch, field)) patch[field] = data.patch[field];
+    }
+    if (Object.keys(patch).length === 0) throw new Error("No transaction fields to update");
+    const { data: updated, error } = await supabaseAdmin
+      .from("transactions")
+      .update(patch as never)
+      .eq("id", data.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return updated;
+  });
+
+/** Admin-only deletion of an existing transaction. */
+export const adminDeleteTransaction = createServerFn({ method: "POST" })
+  .inputValidator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("transactions").delete().eq("id", data.id);
+    if (error) throw error;
+    return { ok: true as const };
+  });

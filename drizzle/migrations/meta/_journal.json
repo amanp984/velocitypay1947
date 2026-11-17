@@ -29,6 +29,13 @@
       "when": 1794898256156,
       "tag": "0003_add_admin_role_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794898821490,
+      "tag": "0004_scope_admin_role_checks",
+      "breakpoints": true
     }
   ]
 }

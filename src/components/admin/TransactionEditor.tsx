@@ -18,14 +18,13 @@ import { Loader2, Search, RefreshCw, Upload, Save, X, Eye } from "lucide-react";
 import { toast } from "sonner";
 import {
   useTransactions,
-  updateTransaction,
   generateUniqueUtr,
   useBanks,
   formatINR,
   type Transaction,
   type BankRow,
 } from "@/lib/upi-store";
-import { adminUpdateBank } from "@/lib/admin.functions";
+import { adminUpdateBank, adminUpdateTransaction } from "@/lib/admin.functions";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
@@ -84,6 +83,7 @@ export function TransactionEditor() {
   const settings = useAppSettings();
   const overrides = useTxnOverrides();
   const updateBank = useServerFn(adminUpdateBank);
+  const updateTxn = useServerFn(adminUpdateTransaction);
 
   const [q, setQ] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -188,20 +188,25 @@ export function TransactionEditor() {
     setSaving(true);
     try {
       const createdAt = new Date(`${form.date}T${form.time || "00:00"}`).getTime();
-      await updateTransaction(selected.id, {
-        amount: Number(form.amount) || 0,
-        status: form.status,
-        utr: form.utr,
-        createdAt,
-        fromBankId: form.fromBankId,
-        fromBankName: form.fromBankName,
-        bankId: form.bankId,
-        bankName: form.bankName,
-        fromAccountMasked: form.fromAccountMasked,
-        accountNumber: form.accountNumber,
-        upiId: form.upiId,
-        beneficiaryName: form.beneficiaryName,
-        note: form.note,
+      await updateTxn({
+        data: {
+          id: selected.id,
+          patch: {
+            amount: Number(form.amount) || 0,
+            status: form.status,
+            utr: form.utr,
+            created_at: new Date(createdAt).toISOString(),
+            sender_bank_id: form.fromBankId || null,
+            sender_bank_name: form.fromBankName,
+            receiver_bank_id: form.bankId || null,
+            receiver_bank: form.bankName,
+            sender_account_masked: form.fromAccountMasked,
+            receiver_account: form.accountNumber || null,
+            receiver_upi_id: form.upiId || null,
+            receiver_name: form.beneficiaryName,
+            note: form.note,
+          },
+        },
       });
       setTxnOverride(selected.id, { ...ov, paymentMode: form.paymentMode });
       toast.success("Transaction saved — history & receipt updated");

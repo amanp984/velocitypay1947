@@ -1,15 +1,15 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Trash2, RefreshCw, Sparkles, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import {
   useTransactions,
-  updateTransaction,
-  deleteTransaction,
   generateUniqueUtr,
   formatINR,
   type Transaction,
 } from "@/lib/upi-store";
 import { generateDemoTransactions, clearDemoTransactions } from "@/lib/demo-transactions";
+import { adminDeleteTransaction, adminUpdateTransaction } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 
 function toDateInput(ts: number) {
@@ -24,6 +24,8 @@ function toTimeInput(ts: number) {
 }
 
 function TxnRow({ txn }: { txn: Transaction }) {
+  const updateTxn = useServerFn(adminUpdateTransaction);
+  const deleteTxn = useServerFn(adminDeleteTransaction);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [f, setF] = useState({
@@ -45,18 +47,23 @@ function TxnRow({ txn }: { txn: Transaction }) {
     setSaving(true);
     try {
       const createdAt = new Date(`${f.date}T${f.time || "00:00"}`).getTime();
-      await updateTransaction(txn.id, {
-        amount: Number(f.amount) || 0,
-        type: f.type,
-        status: f.status,
-        utr: f.utr,
-        createdAt,
-        fromBankName: f.fromBankName,
-        bankName: f.bankName,
-        fromAccountMasked: f.fromAccountMasked,
-        accountNumber: f.accountNumber,
-        beneficiaryName: f.beneficiaryName,
-        note: f.note,
+      await updateTxn({
+        data: {
+          id: txn.id,
+          patch: {
+            amount: Number(f.amount) || 0,
+            type: f.type,
+            status: f.status,
+            utr: f.utr,
+            created_at: new Date(createdAt).toISOString(),
+            sender_bank_name: f.fromBankName,
+            receiver_bank: f.bankName,
+            sender_account_masked: f.fromAccountMasked,
+            receiver_account: f.accountNumber || null,
+            receiver_name: f.beneficiaryName,
+            note: f.note,
+          },
+        },
       });
       toast.success("Transaction updated");
       setOpen(false);
@@ -156,7 +163,7 @@ function TxnRow({ txn }: { txn: Transaction }) {
             </PrimaryButton>
             <button
               onClick={() => {
-                if (confirm("Delete this transaction?")) deleteTransaction(txn.id).then(() => toast.success("Deleted"));
+                if (confirm("Delete this transaction?")) deleteTxn({ data: { id: txn.id } }).then(() => toast.success("Deleted"));
               }}
               className="rounded-xl border border-border px-4 py-2 text-sm text-destructive hover:bg-destructive/10"
             >

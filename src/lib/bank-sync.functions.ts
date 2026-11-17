@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
  * Ensures a bank row exists in the database for a bank id that is present in
@@ -6,6 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
  * against the catalog, so arbitrary rows cannot be created.
  */
 export const syncBank = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const { getBank } = await import("@/lib/banks");
