@@ -136,6 +136,7 @@ export function HomeDesigner() {
               {Object.entries(UI_PRESETS)
                 .filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable)
                 .filter(([key]) => key !== "pure-phone-style" || draft.purePhoneStylePresetAvailable)
+                .filter(([key]) => key !== "phone-pe" || draft.phonePePresetAvailable)
                 .map(([key, preset]) => (
                   <button
                     key={key}

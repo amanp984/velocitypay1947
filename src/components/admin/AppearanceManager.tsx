@@ -41,6 +41,8 @@ export function splitForSave(s: AppSettings) {
     naaaviiConfig: s.naaaviiConfig,
     purePhoneStylePresetAvailable: s.purePhoneStylePresetAvailable,
     purePhoneStyleConfig: s.purePhoneStyleConfig,
+    phonePePresetAvailable: s.phonePePresetAvailable,
+    phonePeConfig: s.phonePeConfig,
     fontKey: s.fontKey,
     buttonStyle: s.buttonStyle,
     animationsEnabled: s.animationsEnabled,
@@ -202,7 +204,7 @@ export function AppearanceManager() {
       <Card>
         <p className="mb-2 text-sm font-medium">UI Style Preset</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
-          {Object.entries(UI_PRESETS).filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable).filter(([key]) => key !== "pure-phone-style" || draft.purePhoneStylePresetAvailable).map(([key, p]) => {
+          {Object.entries(UI_PRESETS).filter(([key]) => key !== "naaavii" || draft.naaaviiPresetAvailable).filter(([key]) => key !== "pure-phone-style" || draft.purePhoneStylePresetAvailable).filter(([key]) => key !== "phone-pe" || draft.phonePePresetAvailable).map(([key, p]) => {
             const on = draft.uiPreset === key;
             return (
               <button

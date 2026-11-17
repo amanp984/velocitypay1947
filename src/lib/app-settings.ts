@@ -82,6 +82,15 @@ export const UI_PRESETS: Record<string, UiPreset> = {
     density: "1rem",
     shadow: "0 2px 8px rgba(31, 27, 40, .07)",
   },
+  "phone-pe": {
+    label: "PHONE PE",
+    description: "Independent violet-and-green mobile interface; all transactions remain simulated.",
+    radius: "0.75rem",
+    cardRadius: "0.75rem",
+    buttonRadius: "1rem",
+    density: "1rem",
+    shadow: "0 2px 8px rgba(0,0,0,.06)",
+  },
 };
 
 export type PurePhoneStyleConfig = {
@@ -95,6 +104,288 @@ export type PurePhoneStyleConfig = {
   appName: string;
   appLogoUrl: string;
 };
+
+export type PhonePeSectionId =
+  | "home"
+  | "history"
+  | "details"
+  | "success"
+  | "receipt"
+  | "navigation"
+  | "appearance";
+
+export type PhonePeAction = {
+  id: string;
+  label: string;
+  icon: string;
+  to: string;
+  enabled: boolean;
+};
+
+export type PhonePeHomeContent = {
+  transfers: boolean;
+  offers: boolean;
+  bills: boolean;
+  loans: boolean;
+  metals: boolean;
+};
+
+export type PhonePePromo = {
+  id: string;
+  title: string;
+  subtitle: string;
+  mediaUrl: string;
+  mediaType: "image" | "video";
+  enabled: boolean;
+};
+
+export type PhonePeConfig = {
+  version: 1;
+  enabled: boolean;
+  sections: Record<PhonePeSectionId, boolean>;
+  homeContent: PhonePeHomeContent;
+  colors: {
+    primary: string;
+    secondary: string;
+    background: string;
+    card: string;
+    text: string;
+    success: string;
+    error: string;
+  };
+  typography: {
+    fontKey: string;
+    fontSize: number;
+    iconSize: number;
+  };
+  layout: {
+    heroHeight: number;
+    heroImageUrl: string;
+    cardRadius: number;
+    buttonRadius: number;
+    sectionSpacing: number;
+    headerHeight: number;
+    navHeight: number;
+    animationSpeed: "none" | "fast" | "normal" | "slow";
+    homeColumns: number;
+    randomPromo: boolean;
+  };
+  copy: {
+    heroEyebrow: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    heroButton: string;
+    transfersTitle: string;
+    offersTitle: string;
+    billsTitle: string;
+    loansTitle: string;
+    metalsTitle: string;
+    historyTitle: string;
+  };
+  actions: PhonePeAction[];
+  promos: PhonePePromo[];
+  navigation: Array<{ id: string; label: string; icon: string; to: string }>;
+  receipt: {
+    headerColor: string;
+    backgroundColor: string;
+    successIconColor: string;
+    showSuccessIcon: boolean;
+    showLogo: boolean;
+    showRecipient: boolean;
+    showSource: boolean;
+    showTransaction: boolean;
+    showPromo: boolean;
+    fontSizeScale: number;
+    width: number;
+    height: number;
+    shareScale: number;
+    footer: string;
+  };
+};
+
+const PHONE_PE_SECTIONS: Record<PhonePeSectionId, boolean> = {
+  home: true,
+  history: true,
+  details: true,
+  success: true,
+  receipt: true,
+  navigation: true,
+  appearance: true,
+};
+
+const PHONE_PE_HOME_CONTENT: PhonePeHomeContent = {
+  transfers: true,
+  offers: true,
+  bills: true,
+  loans: true,
+  metals: true,
+};
+
+export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
+  version: 1,
+  enabled: true,
+  sections: PHONE_PE_SECTIONS,
+  homeContent: PHONE_PE_HOME_CONTENT,
+  colors: {
+    primary: "#5f259f",
+    secondary: "#7b3fc5",
+    background: "#ffffff",
+    card: "#ffffff",
+    text: "#211d24",
+    success: "#15803d",
+    error: "#dc2626",
+  },
+  typography: { fontKey: "roboto", fontSize: 16, iconSize: 24 },
+  layout: {
+    heroHeight: 250,
+    heroImageUrl: "",
+    cardRadius: 12,
+    buttonRadius: 18,
+    sectionSpacing: 22,
+    headerHeight: 60,
+    navHeight: 64,
+    animationSpeed: "normal",
+    homeColumns: 4,
+    randomPromo: false,
+  },
+  copy: {
+    heroEyebrow: "Switch on Auto Top-up on UPI Lite",
+    heroTitle: "Never run out of balance",
+    heroSubtitle: "A demo balance for your everyday payments",
+    heroButton: "Explore demo balance",
+    transfersTitle: "Money Transfers",
+    offersTitle: "Featured offers",
+    billsTitle: "Recharge & Bills",
+    loansTitle: "Loans",
+    metalsTitle: "Gold, Silver & Platinum",
+    historyTitle: "History",
+  },
+  actions: [
+    { id: "mobile", label: "To Mobile Number", icon: "Smartphone", to: "/pay-anyone", enabled: true },
+    { id: "bank", label: "To Bank & Self A/c", icon: "Landmark", to: "/to-bank", enabled: true },
+    { id: "wallet", label: "Wallet", icon: "Wallet", to: "/manage-accounts", enabled: true },
+    { id: "balance", label: "Check Balance", icon: "Eye", to: "/balance", enabled: true },
+  ],
+  promos: [],
+  navigation: [
+    { id: "home", label: "Home", icon: "House", to: "/" },
+    { id: "search", label: "Search", icon: "Search", to: "/pay-anyone" },
+    { id: "scan", label: "QR / Scan", icon: "QrCode", to: "/scan" },
+    { id: "alerts", label: "Alerts", icon: "Bell", to: "/alerts" },
+    { id: "history", label: "History", icon: "Clock3", to: "/history" },
+  ],
+  receipt: {
+    headerColor: "#15803d",
+    backgroundColor: "#ffffff",
+    successIconColor: "#15803d",
+    showSuccessIcon: true,
+    showLogo: true,
+    showRecipient: true,
+    showSource: true,
+    showTransaction: true,
+    showPromo: false,
+    fontSizeScale: 1,
+    width: 1080,
+    height: 1750,
+    shareScale: 2,
+    footer: "Simulated payment · No actual bank transfer was made",
+  },
+};
+
+const PHONE_PE_COLOR_CHOICES = [
+  "#5f259f", "#673ab7", "#7b1fa2", "#4527a0", "#3949ab", "#1e88e5", "#00897b", "#2e7d32",
+  "#558b2f", "#c0a000", "#ef6c00", "#d84315", "#c62828", "#ad1457", "#37474f",
+];
+
+const PHONE_PE_ROUTE_IDS = new Set(["/", "/pay-anyone", "/to-bank", "/manage-accounts", "/balance", "/recharge", "/explore", "/alerts", "/scan", "/history"]);
+
+export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): PhonePeConfig {
+  const source = input && input.version === 1 ? input : {};
+  const colors = { ...DEFAULT_PHONE_PE_CONFIG.colors, ...(source.colors ?? {}) };
+  const copy = { ...DEFAULT_PHONE_PE_CONFIG.copy, ...(source.copy ?? {}) };
+  const typography = { ...DEFAULT_PHONE_PE_CONFIG.typography, ...(source.typography ?? {}) };
+  const layout = { ...DEFAULT_PHONE_PE_CONFIG.layout, ...(source.layout ?? {}) };
+  const receipt = { ...DEFAULT_PHONE_PE_CONFIG.receipt, ...(source.receipt ?? {}) };
+  const validColor = (value: string, fallback: string) => /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+  const clamp = (value: number, min: number, max: number, fallback: number) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  const sections = { ...PHONE_PE_SECTIONS, ...(source.sections ?? {}) };
+  const homeContent = { ...PHONE_PE_HOME_CONTENT, ...(source.homeContent ?? {}) };
+  const actions = Array.isArray(source.actions) ? source.actions.map((action, index) => {
+    const fallback = DEFAULT_PHONE_PE_CONFIG.actions[index % DEFAULT_PHONE_PE_CONFIG.actions.length];
+    return {
+      id: typeof action.id === "string" ? action.id.slice(0, 40) : fallback.id,
+      label: typeof action.label === "string" ? action.label.slice(0, 40) : fallback.label,
+      icon: typeof action.icon === "string" ? action.icon.slice(0, 32) : fallback.icon,
+      to: PHONE_PE_ROUTE_IDS.has(action.to) ? action.to : fallback.to,
+      enabled: action.enabled !== false,
+    };
+  }).slice(0, 12) : DEFAULT_PHONE_PE_CONFIG.actions;
+  const promos = Array.isArray(source.promos) ? source.promos.map((promo, index) => ({
+    id: typeof promo.id === "string" ? promo.id.slice(0, 40) : `promo-${index}`,
+    title: typeof promo.title === "string" ? promo.title.slice(0, 72) : "",
+    subtitle: typeof promo.subtitle === "string" ? promo.subtitle.slice(0, 140) : "",
+    mediaUrl: typeof promo.mediaUrl === "string" && (/^https:\/\//i.test(promo.mediaUrl) || /^data:image\/(?:png|jpeg|webp);base64,/i.test(promo.mediaUrl)) && promo.mediaUrl.length <= 380_000 ? promo.mediaUrl : "",
+    mediaType: promo.mediaType === "video" ? "video" as const : "image" as const,
+    enabled: promo.enabled !== false,
+  })).slice(0, 12) : [];
+  const navigation = Array.isArray(source.navigation) ? source.navigation.map((item, index) => {
+    const fallback = DEFAULT_PHONE_PE_CONFIG.navigation[index % DEFAULT_PHONE_PE_CONFIG.navigation.length];
+    return {
+      id: typeof item.id === "string" ? item.id.slice(0, 24) : fallback.id,
+      label: typeof item.label === "string" ? item.label.slice(0, 24) : fallback.label,
+      icon: typeof item.icon === "string" ? item.icon.slice(0, 32) : fallback.icon,
+      to: PHONE_PE_ROUTE_IDS.has(item.to) ? item.to : fallback.to,
+    };
+  }).slice(0, 5) : DEFAULT_PHONE_PE_CONFIG.navigation;
+
+  return {
+    version: 1,
+    enabled: source.enabled !== false,
+    sections: Object.fromEntries(Object.entries(sections).map(([key, value]) => [key, value !== false])) as Record<PhonePeSectionId, boolean>,
+    homeContent: Object.fromEntries(Object.entries(homeContent).map(([key, value]) => [key, value !== false])) as PhonePeHomeContent,
+    colors: Object.fromEntries(Object.entries(DEFAULT_PHONE_PE_CONFIG.colors).map(([key, fallback]) => [key, validColor(colors[key as keyof typeof colors], fallback)])) as PhonePeConfig["colors"],
+    typography: {
+      fontKey: FONTS[typography.fontKey] ? typography.fontKey : DEFAULT_PHONE_PE_CONFIG.typography.fontKey,
+      fontSize: clamp(typography.fontSize, 12, 22, DEFAULT_PHONE_PE_CONFIG.typography.fontSize),
+      iconSize: clamp(typography.iconSize, 14, 36, DEFAULT_PHONE_PE_CONFIG.typography.iconSize),
+    },
+    layout: {
+      heroHeight: clamp(layout.heroHeight, 140, 440, DEFAULT_PHONE_PE_CONFIG.layout.heroHeight),
+      heroImageUrl: typeof layout.heroImageUrl === "string" && (/^https:\/\//i.test(layout.heroImageUrl) || /^data:image\/(?:png|jpeg|webp);base64,/i.test(layout.heroImageUrl)) && layout.heroImageUrl.length <= 380_000 ? layout.heroImageUrl : "",
+      cardRadius: clamp(layout.cardRadius, 0, 36, DEFAULT_PHONE_PE_CONFIG.layout.cardRadius),
+      buttonRadius: clamp(layout.buttonRadius, 0, 36, DEFAULT_PHONE_PE_CONFIG.layout.buttonRadius),
+      sectionSpacing: clamp(layout.sectionSpacing, 8, 48, DEFAULT_PHONE_PE_CONFIG.layout.sectionSpacing),
+      headerHeight: clamp(layout.headerHeight, 44, 96, DEFAULT_PHONE_PE_CONFIG.layout.headerHeight),
+      navHeight: clamp(layout.navHeight, 52, 100, DEFAULT_PHONE_PE_CONFIG.layout.navHeight),
+      animationSpeed: (["none", "fast", "normal", "slow"] as const).includes(layout.animationSpeed) ? layout.animationSpeed : DEFAULT_PHONE_PE_CONFIG.layout.animationSpeed,
+      homeColumns: clamp(layout.homeColumns, 2, 5, DEFAULT_PHONE_PE_CONFIG.layout.homeColumns),
+      randomPromo: layout.randomPromo === true,
+    },
+    copy: Object.fromEntries(Object.entries(DEFAULT_PHONE_PE_CONFIG.copy).map(([key, fallback]) => {
+      const value = copy[key as keyof typeof copy];
+      return [key, typeof value === "string" ? value.slice(0, 72) : fallback];
+    })) as PhonePeConfig["copy"],
+    actions,
+    promos,
+    navigation: navigation.length === 5 ? navigation : DEFAULT_PHONE_PE_CONFIG.navigation,
+    receipt: {
+      headerColor: validColor(receipt.headerColor, DEFAULT_PHONE_PE_CONFIG.receipt.headerColor),
+      backgroundColor: validColor(receipt.backgroundColor, DEFAULT_PHONE_PE_CONFIG.receipt.backgroundColor),
+      successIconColor: validColor(receipt.successIconColor, DEFAULT_PHONE_PE_CONFIG.receipt.successIconColor),
+      showSuccessIcon: receipt.showSuccessIcon !== false,
+      showLogo: receipt.showLogo !== false,
+      showRecipient: receipt.showRecipient !== false,
+      showSource: receipt.showSource !== false,
+      showTransaction: receipt.showTransaction !== false,
+      showPromo: receipt.showPromo === true,
+      fontSizeScale: clamp(receipt.fontSizeScale, 0.75, 1.5, DEFAULT_PHONE_PE_CONFIG.receipt.fontSizeScale),
+      width: clamp(receipt.width, 360, 1600, DEFAULT_PHONE_PE_CONFIG.receipt.width),
+      height: clamp(receipt.height, 600, 2400, DEFAULT_PHONE_PE_CONFIG.receipt.height),
+      shareScale: clamp(receipt.shareScale, 1, 3, DEFAULT_PHONE_PE_CONFIG.receipt.shareScale),
+      footer: typeof receipt.footer === "string" ? receipt.footer.slice(0, 140) : DEFAULT_PHONE_PE_CONFIG.receipt.footer,
+    },
+  };
+}
 
 export const DEFAULT_PURE_PHONE_STYLE_CONFIG: PurePhoneStyleConfig = {
   accentColor: "#6739a6",
@@ -222,6 +513,8 @@ export type AppSettings = {
   naaaviiConfig: NaaaviiConfig;
   purePhoneStylePresetAvailable: boolean;
   purePhoneStyleConfig: PurePhoneStyleConfig;
+  phonePePresetAvailable: boolean;
+  phonePeConfig: PhonePeConfig;
   fontKey: string;
   buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
 
@@ -312,6 +605,8 @@ const DEFAULTS: AppSettings = {
   naaaviiConfig: DEFAULT_NAAAVII_CONFIG,
   purePhoneStylePresetAvailable: true,
   purePhoneStyleConfig: DEFAULT_PURE_PHONE_STYLE_CONFIG,
+  phonePePresetAvailable: true,
+  phonePeConfig: DEFAULT_PHONE_PE_CONFIG,
   fontKey: "jakarta",
   buttonStyle: "rounded",
 
@@ -451,6 +746,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.accountVisibility = normalizeAccountVisibility(merged.accountVisibility);
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
+  merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
   return merged;
 }
 
@@ -479,44 +775,52 @@ export function applyTheme(s: AppSettings) {
   const root = document.documentElement;
   const naaavii = s.uiPreset === "naaavii";
   const purePhone = s.uiPreset === "pure-phone-style";
+  const phonePe = s.uiPreset === "phone-pe" && s.phonePeConfig.enabled;
   const naaaviiConfig = normalizeNaaaviiConfig(s.naaaviiConfig);
   const purePhoneConfig = normalizePurePhoneStyleConfig(s.purePhoneStyleConfig);
+  const phonePeConfig = normalizePhonePeConfig(s.phonePeConfig);
   root.dataset.uiPreset = s.uiPreset;
-  root.classList.toggle("dark", !naaavii && !purePhone && s.themeMode === "dark");
+  root.classList.toggle("dark", !naaavii && !purePhone && !phonePe && s.themeMode === "dark");
 
   const accent = ACCENTS[s.accent] ?? ACCENTS.green;
   const primary = naaavii
     ? naaaviiConfig.primary
     : purePhone
       ? purePhoneConfig.accentColor
+      : phonePe
+        ? phonePeConfig.colors.primary
       : s.primaryOverride || accent.primary;
   root.style.setProperty("--primary", primary);
   root.style.setProperty("--bank", primary);
   root.style.setProperty("--ring", primary);
-  root.style.setProperty("--bank-surface", naaavii || purePhone ? `color-mix(in oklab, ${primary} 10%, white)` : accent.surface);
+  root.style.setProperty("--bank-surface", naaavii || purePhone || phonePe ? `color-mix(in oklab, ${primary} 10%, white)` : accent.surface);
   root.style.setProperty("--sidebar-primary", primary);
   root.style.setProperty("--accent", primary);
 
-  if (naaavii || purePhone) {
-    const bg = purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
+  if (naaavii || purePhone || phonePe) {
+    const bg = phonePe ? phonePeConfig.colors.background : purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
     root.style.setProperty("--background", bg);
-    root.style.setProperty("--foreground", purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)");
-    root.style.setProperty("--card", "oklch(1 0 0)");
-    root.style.setProperty("--card-foreground", purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)");
-    root.style.setProperty("--secondary", purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
-    root.style.setProperty("--muted", purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
-    root.style.setProperty("--muted-foreground", purePhone ? "oklch(0.52 0.015 295)" : "oklch(0.52 0.015 155)");
-    root.style.setProperty("--border", purePhone ? "oklch(0.92 0.008 295)" : "oklch(0.92 0.008 155)");
-    root.style.setProperty("--input", purePhone ? "oklch(0.92 0.008 295)" : "oklch(0.92 0.008 155)");
-    const success = purePhone ? "oklch(0.36 0.07 165)" : primary;
+    const neutralText = purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)";
+    const neutralBorder = purePhone ? "oklch(0.92 0.008 295)" : "oklch(0.92 0.008 155)";
+    root.style.setProperty("--foreground", phonePe ? phonePeConfig.colors.text : neutralText);
+    root.style.setProperty("--card", phonePe ? phonePeConfig.colors.card : "oklch(1 0 0)");
+    root.style.setProperty("--card-foreground", phonePe ? phonePeConfig.colors.text : neutralText);
+    root.style.setProperty("--secondary", phonePe ? phonePeConfig.colors.background : purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted", phonePe ? phonePeConfig.colors.background : purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted-foreground", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 64%, ${phonePeConfig.colors.background})` : purePhone ? "oklch(0.52 0.015 295)" : "oklch(0.52 0.015 155)");
+    root.style.setProperty("--border", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 14%, ${phonePeConfig.colors.background})` : neutralBorder);
+    root.style.setProperty("--input", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 20%, ${phonePeConfig.colors.background})` : neutralBorder);
+    const success = phonePe ? phonePeConfig.colors.success : purePhone ? "oklch(0.36 0.07 165)" : primary;
     root.style.setProperty("--success", success);
     root.style.setProperty("--success-surface", `color-mix(in oklab, ${success} 12%, white)`);
     root.style.setProperty("--radius", "0.75rem");
-    const cardRadius = purePhone ? purePhoneConfig.cardRadius : naaaviiConfig.cardRadius;
-    const buttonRadius = purePhone ? purePhoneConfig.buttonRadius : naaaviiConfig.buttonRadius;
+    const cardRadius = phonePe ? `${phonePeConfig.layout.cardRadius}px` : purePhone ? purePhoneConfig.cardRadius : naaaviiConfig.cardRadius;
+    const buttonRadius = phonePe ? `${phonePeConfig.layout.buttonRadius}px` : purePhone ? purePhoneConfig.buttonRadius : naaaviiConfig.buttonRadius;
     root.style.setProperty("--radius-card", s.cardRadiusOverride || cardRadius);
     root.style.setProperty("--radius-button", s.buttonRadiusOverride || buttonRadius);
-    document.body.style.fontSize = naaavii
+    document.body.style.fontSize = phonePe
+      ? `${phonePeConfig.typography.fontSize}px`
+      : naaavii
       ? naaaviiConfig.textScale === "small" ? "14px" : naaaviiConfig.textScale === "large" ? "17px" : "16px"
       : "16px";
   } else {
@@ -529,12 +833,14 @@ export function applyTheme(s: AppSettings) {
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
   root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", naaavii ? s.cardRadiusOverride || naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : s.cardRadiusOverride || preset.cardRadius);
-  root.style.setProperty("--radius-button", naaavii ? s.buttonRadiusOverride || naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : s.buttonRadiusOverride || preset.buttonRadius);
+  root.style.setProperty("--radius-card", phonePe ? `${phonePeConfig.layout.cardRadius}px` : naaavii ? s.cardRadiusOverride || naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : s.cardRadiusOverride || preset.cardRadius);
+  root.style.setProperty("--radius-button", phonePe ? `${phonePeConfig.layout.buttonRadius}px` : naaavii ? s.buttonRadiusOverride || naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : s.buttonRadiusOverride || preset.buttonRadius);
   const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
   root.style.setProperty(
     "--ui-density",
-    purePhone
+    phonePe
+      ? `${phonePeConfig.layout.sectionSpacing}px`
+      : purePhone
       ? purePhoneConfig.density === "compact" ? "0.75rem" : purePhoneConfig.density === "comfortable" ? "1.25rem" : "1rem"
       : s.compactMode ? "0.7rem" : densityMap[s.listDensity] || preset.density,
   );
@@ -545,12 +851,12 @@ export function applyTheme(s: AppSettings) {
     lg: "0 10px 28px rgba(0,0,0,.12)",
     xl: "0 20px 40px rgba(0,0,0,.16)",
   };
-  root.style.setProperty("--shadow-card", naaavii || purePhone ? preset.shadow : shadowMap[s.shadowStrength] || preset.shadow);
+  root.style.setProperty("--shadow-card", naaavii || purePhone || phonePe ? preset.shadow : shadowMap[s.shadowStrength] || preset.shadow);
 
   // Data attributes for CSS hooks (used by header/nav/anim components if desired)
   root.dataset.iconStyle = s.iconStyle;
   root.dataset.headerStyle = s.headerStyle;
-  root.dataset.bottomNavStyle = naaavii ? naaaviiConfig.bottomNavStyle : s.bottomNavStyle;
+  root.dataset.bottomNavStyle = naaavii ? naaaviiConfig.bottomNavStyle : phonePe ? "labels" : s.bottomNavStyle;
   root.dataset.successAnim = s.successAnimationStyle;
   root.dataset.glass = s.glassEffect ? "on" : "off";
   root.dataset.elevation = s.cardElevation;
@@ -558,7 +864,7 @@ export function applyTheme(s: AppSettings) {
 
 
   // Font
-  const fontKey = naaavii ? naaaviiConfig.fontKey : purePhone ? purePhoneConfig.fontKey : s.fontKey;
+  const fontKey = naaavii ? naaaviiConfig.fontKey : purePhone ? purePhoneConfig.fontKey : phonePe ? phonePeConfig.typography.fontKey : s.fontKey;
   const font = FONTS[fontKey] ?? FONTS.jakarta;
   ensureFontLoaded(fontKey);
   root.style.setProperty("--font-sans", font.family);
@@ -566,7 +872,7 @@ export function applyTheme(s: AppSettings) {
   document.body.style.fontFamily = font.family;
 
   // Animations
-  const animationSpeed = naaavii ? naaaviiConfig.animationSpeed : s.animationSpeed;
+  const animationSpeed = naaavii ? naaaviiConfig.animationSpeed : phonePe ? phonePeConfig.layout.animationSpeed === "normal" ? "medium" : phonePeConfig.layout.animationSpeed === "none" ? "fast" : phonePeConfig.layout.animationSpeed : s.animationSpeed;
   root.style.setProperty("--motion-speed", s.animationsEnabled ? SPEED_MULT[animationSpeed] : "0");
   root.style.setProperty("--naaavii-motion", s.animationsEnabled ? animationSpeed === "fast" ? "160ms" : animationSpeed === "slow" ? "360ms" : "240ms" : "0ms");
   root.dataset.animations = s.animationsEnabled ? "on" : "off";

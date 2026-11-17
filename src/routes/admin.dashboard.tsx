@@ -39,6 +39,7 @@ import { ReceiptDesigner } from "@/components/admin/ReceiptDesigner";
 import { HomeDesigner } from "@/components/admin/HomeDesigner";
 import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
 import { ScheduledTransactions } from "@/components/admin/ScheduledTransactions";
+import { PhonePeDesigner } from "@/components/admin/PhonePeDesigner";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({
@@ -60,6 +61,7 @@ export const Route = createFileRoute("/admin/dashboard")({
 
 const SECTIONS = [
   { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
+  { id: "phone-pe", label: "PHONE PE", icon: Smartphone, Comp: PhonePeDesigner },
   { id: "size-layout", label: "Size & Layout", icon: Ruler, Comp: SizeLayoutManager },
   { id: "home-int", label: "HOME", icon: Home, Comp: HomeDesigner },
   { id: "bh-int", label: "B&H", icon: ListOrdered, Comp: BnhDesigner },

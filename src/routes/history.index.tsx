@@ -11,6 +11,7 @@ import { useBankRecord } from "@/hooks/use-bank-record";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
+import { PhonePeHistory } from "@/components/upi/PhonePeInterface";
 
 export const Route = createFileRoute("/history/")({
   head: () => ({
@@ -48,6 +49,7 @@ function exportTransactions(transactions: Transaction[]) {
 function History() {
   const settings = useAppSettings();
   const txns = useTransactions();
+  if (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled) return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
   return <HistoryScreenRenderer settings={settings} txns={txns} />;
 }
 

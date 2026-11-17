@@ -11,6 +11,7 @@ import { iconFor, type HomeConfig, type HomeGroup, type HomeItem } from "@/lib/h
 import { normalizeSizeLayout, useScreenScale } from "@/lib/size-layout";
 import { homeIntVars, normalizeHomeInt, type HomeIntKey } from "@/lib/home-int";
 import { PurePhoneHome } from "@/components/upi/PurePhoneHome";
+import { PhonePeHome } from "@/components/upi/PhonePeInterface";
 
 /** Exported so the admin Home designer can render a live preview. */
 export function HomeScreenRenderer({
@@ -36,6 +37,10 @@ export function HomeScreenRenderer({
 
   if (s.uiPreset === "pure-phone-style") {
     return <PurePhoneHome settings={s} previewMode={previewMode} />;
+  }
+
+  if (s.uiPreset === "phone-pe" && s.phonePeConfig.enabled) {
+    return <PhonePeHome settings={s} previewMode={previewMode} />;
   }
 
   if (s.uiPreset === "naaavii" && !previewMode) {

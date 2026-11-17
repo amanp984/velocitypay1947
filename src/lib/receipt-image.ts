@@ -36,28 +36,33 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  */
 export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const s = getSettings();
-  const SCALE = 2;
+  const phonePe = s.uiPreset === "phone-pe" && s.phonePeConfig.enabled;
+  const SCALE = phonePe ? s.phonePeConfig.receipt.shareScale : 2;
   const W = 1080;
   const H = 1750;
   const canvas = document.createElement("canvas");
-  canvas.width = W * SCALE;
-  canvas.height = H * SCALE;
+  const outputWidth = phonePe ? s.phonePeConfig.receipt.width : W;
+  const outputHeight = phonePe ? s.phonePeConfig.receipt.height : H;
+  canvas.width = outputWidth * SCALE;
+  canvas.height = outputHeight * SCALE;
   const ctx = canvas.getContext("2d")!;
-  ctx.scale(SCALE, SCALE);
+  ctx.scale(SCALE * (outputWidth / W), SCALE * (outputHeight / H));
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
-  const fontFamily = s.uiPreset === "pure-phone-style"
-    ? FONTS[s.purePhoneStyleConfig.fontKey]?.family ?? FONTS.roboto.family
-    : FONTS.jakarta.family;
+  const fontFamily = phonePe
+    ? FONTS[s.phonePeConfig.typography.fontKey]?.family ?? FONTS.roboto.family
+    : s.uiPreset === "pure-phone-style"
+      ? FONTS[s.purePhoneStyleConfig.fontKey]?.family ?? FONTS.roboto.family
+      : FONTS.jakarta.family;
   const font = (weight: number, size: number) =>
-    `${weight} ${Math.round(size * (s.receiptFontScale || 1))}px ${fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+    `${weight} ${Math.round(size * (phonePe ? s.phonePeConfig.receipt.fontSizeScale : s.receiptFontScale || 1))}px ${fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
 
   // Palette — configurable via admin
   const txnStatus = statusUi(txn.status);
   const purePhone = s.uiPreset === "pure-phone-style";
-  const OUTER = purePhone ? txnStatus.color : s.receiptBg || "#1f6e57";
-  const ACCENT = purePhone ? txnStatus.color : s.receiptAccent || OUTER;
+  const OUTER = phonePe ? s.phonePeConfig.receipt.headerColor : purePhone ? txnStatus.color : s.receiptBg || "#1f6e57";
+  const ACCENT = phonePe ? txn.status === "success" ? s.phonePeConfig.receipt.successIconColor : s.phonePeConfig.colors.error : purePhone ? txnStatus.color : s.receiptAccent || OUTER;
 
   // Outer background
   ctx.fillStyle = OUTER;
@@ -66,7 +71,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   // White card
   const cardX = 54, cardY = 84, cardW = W - 108, cardH = H - 168, r = 42;
   roundRect(ctx, cardX, cardY, cardW, cardH, r);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = phonePe ? s.phonePeConfig.receipt.backgroundColor : "#ffffff";
   ctx.fill();
 
   // Status icon; only successful records receive a checkmark.
@@ -134,7 +139,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillText(pillText, W / 2, py + ph / 2);
   ctx.textBaseline = "alphabetic";
 
-  if (s.uiPreset === "naaavii" || s.uiPreset === "pure-phone-style") {
+  if (s.uiPreset === "naaavii" || s.uiPreset === "pure-phone-style" || phonePe) {
     const demoText = "SIMULATED DEMO · NO ACTUAL BANK TRANSFER";
     ctx.font = font(700, 16);
     const demoWidth = ctx.measureText(demoText).width + 28;
@@ -179,8 +184,11 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const leftColX = cardX + 40;
   const rightColX = leftColX + colW + colGap;
 
-  drawBankBlock(ctx, "FROM", fromBankName, fromMasked, fromBank, fromLogo, leftColX, blockY, colW, blockH, font);
-  drawBankBlock(ctx, "TO", toBankName, toMasked, toBank, toLogo, rightColX, blockY, colW, blockH, font);
+  const showSource = !phonePe || s.phonePeConfig.receipt.showSource;
+  const showRecipient = !phonePe || s.phonePeConfig.receipt.showRecipient;
+  const showTransaction = !phonePe || s.phonePeConfig.receipt.showTransaction;
+  if (showSource) drawBankBlock(ctx, "FROM", fromBankName, fromMasked, fromBank, fromLogo, leftColX, blockY, colW, blockH, font);
+  if (showRecipient) drawBankBlock(ctx, "TO", toBankName, toMasked, toBank, toLogo, rightColX, blockY, colW, blockH, font);
 
   // Divider
   ctx.strokeStyle = "#e5e7eb";
@@ -196,9 +204,9 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const leftX = cardX + 60;
   const rightX = cardX + cardW - 60;
   const rows: Array<[string, string]> = [
-    ["Amount in Words", rupeesInWords(txn.amount)],
-    ["Transaction ID", txn.txnId],
-    ...(txn.utr.trim() ? [["UTR Number", txn.utr] as [string, string]] : []),
+    ...(showTransaction ? [["Amount in Words", rupeesInWords(txn.amount)] as [string, string]] : []),
+    ...(showTransaction ? [["Transaction ID", txn.txnId] as [string, string]] : []),
+    ...(showTransaction && txn.utr.trim() ? [["Simulated Reference", txn.utr] as [string, string]] : []),
   ];
   for (const [label, val] of rows) {
     ctx.fillStyle = "#64748b";
@@ -216,7 +224,18 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   }
 
   // ── Random promotional banner ─────────────────────────────────────────
-  if (s.uiPreset !== "pure-phone-style" && s.bannerVisible !== false) {
+  if (phonePe && s.phonePeConfig.receipt.showPromo) {
+    const promo = s.phonePeConfig.promos.find((item) => item.enabled && item.mediaType === "image" && item.mediaUrl);
+    const promoImage = promo ? await loadImage(promo.mediaUrl) : null;
+    if (promoImage) {
+      const bx = cardX + 40, bw = cardW - 80, bh = 170, by = cardY + cardH - bh - 80;
+      const scale = Math.min(bw / promoImage.width, bh / promoImage.height);
+      const dw = promoImage.width * scale, dh = promoImage.height * scale;
+      ctx.drawImage(promoImage, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
+    }
+  }
+
+  if (!phonePe && s.uiPreset !== "pure-phone-style" && s.bannerVisible !== false) {
     const bn = BANNERS[Math.floor(Math.random() * BANNERS.length)];
     const bannerImg = await loadImage(bn.img);
     const bx = cardX + 40;
@@ -282,7 +301,9 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillStyle = "#94a3b8";
   ctx.font = font(500, 20);
   ctx.textAlign = "center";
-  const brand = s.uiPreset === "pure-phone-style"
+  const brand = phonePe
+    ? s.appName || "PayFlow"
+    : s.uiPreset === "pure-phone-style"
     ? s.purePhoneStyleConfig.appName || s.appName || "PayFlow"
     : s.receiptBankName || s.appName || "FreedomPay";
   const footer = `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;

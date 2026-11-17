@@ -22,6 +22,7 @@ import { statusUi } from "@/lib/txn-status";
 import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
+import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -51,6 +52,7 @@ function Details() {
     );
   }
   if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") return <NaaaviiTransactionView txn={txn} mode="details" purePhoneStyle={settings.uiPreset === "pure-phone-style"} />;
+  if (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled) return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;
   if (settings.trxnInt.enabled) {
     return <TrxnIntReceipt txn={txn} settings={settings} />;
   }
