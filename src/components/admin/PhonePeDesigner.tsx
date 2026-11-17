@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { RotateCcw, Save, Loader2, Upload, MoveUp, MoveDown, Smartphone } from "lucide-react";
+import { RotateCcw, Save, Loader2, Upload, MoveUp, MoveDown, Smartphone, Undo2, Redo2, Lock, Eye, Copy, Trash2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { PhonePeBottomNav, PhonePeEditorProvider, PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { useTransactions } from "@/lib/upi-store";
 import { applySavedSettings, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "@/components/admin/AppearanceManager";
 import { Card, SectionTitle } from "@/components/admin/ui";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
+import { PHONE_PE_EDITOR_LAYERS, PHONE_PE_EDITOR_VIEWPORTS, setPhonePeEditorElement, type PhonePeEditorElement, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
 
 const PANES: Array<{ id: PhonePeSectionId | "colors" | "assets" | "advanced"; label: string }> = [
   { id: "home", label: "Home" }, { id: "history", label: "History" }, { id: "details", label: "Details" },
@@ -25,7 +26,12 @@ export function PhonePeDesigner() {
   const save = useServerFn(adminSaveAllSettings);
   const [draft, setDraft] = useState(saved);
   const [pane, setPane] = useState<typeof PANES[number]["id"]>("home");
-  const [preview, setPreview] = useState<"home" | "history" | "details" | "success" | "receipt">("home");
+  const [preview, setPreview] = useState<PhonePeEditorScreen>("home");
+  const [viewport, setViewport] = useState<PhonePeEditorViewport>("standardMobile");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [undoStack, setUndoStack] = useState<PhonePeConfig["editor"][]>([]);
+  const [redoStack, setRedoStack] = useState<PhonePeConfig["editor"][]>([]);
+  const [guide, setGuide] = useState({ x: false, y: false });
   const [saving, setSaving] = useState(false);
   const config = draft.phonePeConfig;
   const dirty = useMemo(() => JSON.stringify(draft.phonePeConfig) !== JSON.stringify(saved.phonePeConfig) || draft.phonePePresetAvailable !== saved.phonePePresetAvailable || draft.uiPreset !== saved.uiPreset, [draft.phonePeConfig, draft.phonePePresetAvailable, draft.uiPreset, saved.phonePeConfig, saved.phonePePresetAvailable, saved.uiPreset]);
@@ -40,6 +46,40 @@ export function PhonePeDesigner() {
   const patchNested = <K extends "sections" | "homeContent" | "colors" | "typography" | "layout" | "copy" | "receipt">(key: K, patch: Partial<PhonePeConfig[K]>) => setDraft((current) => ({ ...current, phonePeConfig: { ...current.phonePeConfig, [key]: { ...(current.phonePeConfig[key] as object), ...patch } } }));
   const updateAction = (id: string, patch: Partial<PhonePeAction>) => patchConfig({ actions: config.actions.map((action) => action.id === id ? { ...action, ...patch } : action) });
   const updatePromo = (id: string, patch: Partial<PhonePePromo>) => patchConfig({ promos: config.promos.map((promo) => promo.id === id ? { ...promo, ...patch } : promo) });
+  const updateEditorElement = (id: string, patch: Partial<PhonePeEditorElement>) => {
+    setUndoStack((stack) => [...stack.slice(-39), config.editor]);
+    setRedoStack([]);
+    setDraft((current) => ({ ...current, phonePeConfig: { ...current.phonePeConfig, editor: setPhonePeEditorElement(current.phonePeConfig.editor, preview, id, patch, viewport) } }));
+  };
+  const layerEntries = PHONE_PE_EDITOR_LAYERS[preview].flatMap((layer) => {
+    const count = config.editor.elements[preview][layer.id]?.duplicateCount ?? 0;
+    return [layer, ...Array.from({ length: Math.min(5, count) }, (_, index) => ({ id: `${layer.id}--copy-${index + 1}`, label: `${layer.label} copy ${index + 1}`, kind: layer.kind }))];
+  });
+  const selectedElement = selectedId ? config.editor.overrides[viewport]?.[preview]?.[selectedId] ?? config.editor.elements[preview][selectedId] ?? {} : {};
+  const undo = () => {
+    const prior = undoStack.at(-1);
+    if (!prior) return;
+    setUndoStack((stack) => stack.slice(0, -1));
+    setRedoStack((stack) => [...stack, config.editor]);
+    patchConfig({ editor: prior });
+  };
+  const redo = () => {
+    const next = redoStack.at(-1);
+    if (!next) return;
+    setRedoStack((stack) => stack.slice(0, -1));
+    setUndoStack((stack) => [...stack, config.editor]);
+    patchConfig({ editor: next });
+  };
+  const resetCurrentScreen = () => setDraft((current) => {
+    const editor = current.phonePeConfig.editor;
+    const overrides = { ...editor.overrides };
+    if (overrides[viewport]) {
+      const viewportMap = { ...overrides[viewport] };
+      delete viewportMap[preview];
+      overrides[viewport] = viewportMap;
+    }
+    return { ...current, phonePeConfig: { ...current.phonePeConfig, editor: { ...editor, elements: { ...editor.elements, [preview]: {} }, overrides } } };
+  });
 
   const saveChanges = async () => {
     setSaving(true);
@@ -66,8 +106,10 @@ export function PhonePeDesigner() {
     if (preview === "home") return <PhonePeHome settings={draft} previewMode />;
     if (preview === "history") return <PhonePeHistory settings={draft} txns={transactions} previewMode />;
     if (preview === "receipt") return <PhonePeReceiptPreview settings={draft} txn={activeTxn} previewMode />;
+    if (preview === "navigation") return <PhonePeBottomNav settings={draft} previewMode />;
     return <PhonePeTransactionView settings={draft} txn={activeTxn} mode={preview === "details" ? "details" : "success"} previewMode />;
   };
+  const editorValue = { config: config.editor, screen: preview, viewport, selectedId, onSelect: setSelectedId, onChange: updateEditorElement, onGuideChange: setGuide };
 
   return <div className="space-y-4 pb-10">
     <Card>
@@ -87,14 +129,29 @@ export function PhonePeDesigner() {
       <div className="min-w-0 space-y-4">
         <nav aria-label="PHONE PE designer sections" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">{PANES.map((item) => <Button key={item.id} type="button" size="sm" variant={pane === item.id ? "default" : "outline"} onClick={() => setPane(item.id)} className="shrink-0">{item.label}</Button>)}</nav>
         <div className="space-y-4">{renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}</div>
+        <Card className="space-y-3">
+          <SectionTitle title="Selected layer" subtitle="Select a preview item or layer to edit its appearance." />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(["x", "y", "width", "height", "margin", "padding", "rotation", "zIndex", "fontSize", "borderRadius"] as const).map((key) => <label key={key} className="block text-xs capitalize text-muted-foreground">{key}<input aria-label={key} type="number" value={selectedElement[key] ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { [key]: event.target.value === "" ? undefined : Number(event.target.value) })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>)}</div>
+          <label className="block text-xs text-muted-foreground">Layer text<input aria-label="Layer text" value={selectedElement.content ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { content: event.target.value })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { locked: !selectedElement.locked })}><Lock className="h-4 w-4" />{selectedElement.locked ? "Unlock" : "Lock"}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { visible: selectedElement.visible === false })}><Eye className="h-4 w-4" />{selectedElement.visible === false ? "Show" : "Hide"}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId || selectedId.includes("--copy-")} onClick={() => selectedId && updateEditorElement(selectedId, { duplicateCount: Math.min(5, (config.editor.elements[preview][selectedId]?.duplicateCount ?? 0) + 1) })}><Copy className="h-4 w-4" />Duplicate</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId || !selectedId.includes("--copy-")} onClick={() => { if (!selectedId) return; const baseId = selectedId.replace(/--copy-\d+$/, ""); updateEditorElement(baseId, { duplicateCount: Math.max(0, (config.editor.elements[preview][baseId]?.duplicateCount ?? 0) - 1) }); setSelectedId(baseId); }}><Trash2 className="h-4 w-4" />Remove copy</Button>
+          </div>
+        </Card>
       </div>
 
       <aside className="xl:sticky xl:top-4">
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PHONE PE only</span></div>
-          <div className="no-scrollbar flex gap-1 overflow-x-auto">{(["home", "history", "details", "success", "receipt"] as const).map((view) => <Button key={view} type="button" size="sm" variant={preview === view ? "default" : "ghost"} onClick={() => setPreview(view)} className="shrink-0 px-2 text-xs">{view === "details" ? "Details" : view === "success" ? "Success" : view[0].toUpperCase() + view.slice(1)}</Button>)}</div>
-          <div className="mx-auto h-[min(74dvh,740px)] min-h-[500px] max-h-[740px] w-full max-w-[360px] overflow-y-auto rounded-[1.5rem] border-4 border-foreground/80 bg-background shadow-card">
-            <div className="min-h-full">{renderPreview()}</div>
+          <div className="flex gap-1 overflow-x-auto">{PHONE_PE_EDITOR_VIEWPORTS.map((size) => <Button key={size} type="button" size="sm" variant={viewport === size ? "default" : "ghost"} onClick={() => setViewport(size)} className="shrink-0 px-2 text-xs">{size.replace(/([A-Z])/g, " $1")}</Button>)}</div>
+          <div className="no-scrollbar flex gap-1 overflow-x-auto">{(["home", "history", "details", "success", "receipt", "navigation"] as const).map((view) => <Button key={view} type="button" size="sm" variant={preview === view ? "default" : "ghost"} onClick={() => { setPreview(view); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{view === "details" ? "Details" : view === "success" ? "Success" : view[0].toUpperCase() + view.slice(1)}</Button>)}</div>
+          <div className="flex gap-2"><Button type="button" variant="outline" size="icon" aria-label="Undo editor change" disabled={!undoStack.length} onClick={undo}><Undo2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" aria-label="Redo editor change" disabled={!redoStack.length} onClick={redo}><Redo2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="sm" onClick={resetCurrentScreen}><RotateCcw className="h-4 w-4" />Reset screen</Button></div>
+          <div className="max-h-40 space-y-1 overflow-y-auto border-y border-border py-2" aria-label="PHONE PE layer list">{layerEntries.map((layer) => <button key={layer.id} type="button" onClick={() => setSelectedId(layer.id)} className={`flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs ${selectedId === layer.id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}><span className="truncate">{config.editor.elements[preview][layer.id]?.label ?? layer.label}</span><span className="text-muted-foreground">{config.editor.elements[preview][layer.id]?.visible === false ? "Hidden" : ""}</span></button>)}</div>
+          <div className="relative mx-auto h-[min(74dvh,740px)] min-h-[500px] max-h-[740px] w-full overflow-auto rounded-[1.5rem] border-4 border-foreground/80 bg-background shadow-card">
+            <PhonePeEditorProvider value={editorValue}><div className="min-h-full">{renderPreview()}</div></PhonePeEditorProvider>
+            {(guide.x || guide.y) && <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${guide.x ? "border-x-2 border-dashed border-primary" : ""} ${guide.y ? "border-y-2 border-dashed border-primary" : ""}`} />}
           </div>
           <p className="text-center text-[11px] text-muted-foreground">{transactions.length ? "Preview uses the latest saved customer transaction." : "Preview only · no customer transaction data is changed."}</p>
         </Card>

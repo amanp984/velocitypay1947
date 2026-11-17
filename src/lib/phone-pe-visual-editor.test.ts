@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
 import {
   DEFAULT_PHONE_PE_EDITOR,
   normalizePhonePeEditor,
@@ -7,23 +8,27 @@ import {
 } from "./phone-pe-visual-editor";
 
 describe("PHONE PE visual editor layout", () => {
-  test("clamps geometry and drops unsafe color values", () => {
+  it("clamps geometry and drops unsafe color values", () => {
     const normalized = normalizePhonePeEditor({
       elements: { home: { "home.hero": { x: 9000, y: -9000, width: 0, fontSize: 200, color: "url(javascript:alert(1))" } } },
     });
-    expect(normalized.elements.home["home.hero"]).toMatchObject({ x: 2000, y: -2000, width: 1, fontSize: 64 });
-    expect(normalized.elements.home["home.hero"].color).toBeUndefined();
+    const hero = normalized.elements.home["home.hero"];
+    assert.equal(hero.x, 2000);
+    assert.equal(hero.y, -2000);
+    assert.equal(hero.width, 1);
+    assert.equal(hero.fontSize, 64);
+    assert.equal(hero.color, undefined);
   });
 
-  test("viewport overrides do not overwrite the shared default layout", () => {
+  it("viewport overrides do not overwrite the shared default layout", () => {
     const mobile = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "home", "home.hero", { x: 24 }, "smallMobile");
-    expect(resolvePhonePeEditorElement(mobile, "home", "home.hero").x).toBeUndefined();
-    expect(resolvePhonePeEditorElement(mobile, "home", "home.hero", "smallMobile").x).toBe(24);
-    expect(resolvePhonePeEditorElement(mobile, "home", "home.hero", "desktop").x).toBeUndefined();
+    assert.equal(resolvePhonePeEditorElement(mobile, "home", "home.hero").x, undefined);
+    assert.equal(resolvePhonePeEditorElement(mobile, "home", "home.hero", "smallMobile").x, 24);
+    assert.equal(resolvePhonePeEditorElement(mobile, "home", "home.hero", "desktop").x, undefined);
   });
 
-  test("only registered element ids can be changed", () => {
+  it("only registered element ids can be changed", () => {
     const unchanged = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "home", "transactions.amount", { color: "#ff0000" });
-    expect(unchanged).toBe(DEFAULT_PHONE_PE_EDITOR);
+    assert.equal(unchanged, DEFAULT_PHONE_PE_EDITOR);
   });
 });
