@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 
 async function assertAdmin() {
-  const { isAdmin } = await import("./admin-session.server");
-  if (!(await isAdmin())) throw new Error("Unauthorized");
+  const { hasValidAdminSession } = await import("./admin-session.server");
+  if (!(await hasValidAdminSession())) throw new Error("Unauthorized");
 }
 
 const BANK_FIELDS = ["logo_url", "bank_name", "short", "color", "category", "is_active"];

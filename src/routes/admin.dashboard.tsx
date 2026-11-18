@@ -21,10 +21,12 @@ import {
   ReceiptText,
   CalendarClock,
   Smartphone,
+  LogOut,
 } from "lucide-react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { adminCheck } from "@/lib/admin-auth.functions";
+import { adminLogin, adminLogout } from "@/lib/admin-auth.functions";
 import { BankManager } from "@/components/admin/BankManager";
 import { AccountManager } from "@/components/admin/AccountManager";
 import { BeneficiaryManager } from "@/components/admin/BeneficiaryManager";
@@ -151,7 +153,9 @@ function AdminMessage({
 
 function AdminDashboard() {
   const check = useServerFn(adminCheck);
-  const [access, setAccess] = useState<"checking" | "allowed" | "denied" | "error">("checking");
+  const login = useServerFn(adminLogin);
+  const logout = useServerFn(adminLogout);
+  const [access, setAccess] = useState<"checking" | "password" | "allowed" | "denied" | "error">("checking");
   const [retryKey, setRetryKey] = useState(0);
   const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("appearance");
 
@@ -160,7 +164,7 @@ function AdminDashboard() {
     setAccess("checking");
     void check()
       .then((r) => {
-        if (mounted) setAccess(r.admin ? "allowed" : "denied");
+        if (mounted) setAccess(r.admin ? "allowed" : r.role ? "password" : "denied");
       })
       .catch((error: unknown) => {
         console.error("Could not verify Admin authorization", error);
@@ -192,6 +196,15 @@ function AdminDashboard() {
     );
   }
 
+  if (access === "password") {
+    return <AdminPasswordGate onSubmit={async (password) => {
+      const result = await login({ data: { password } });
+      if (!result.authenticated) return false;
+      setRetryKey((key) => key + 1);
+      return true;
+    }} />;
+  }
+
   if (access === "error") {
     return (
       <AdminMessage
@@ -218,12 +231,14 @@ function AdminDashboard() {
               <p className="text-[11px] text-muted-foreground leading-tight">Live data control</p>
             </div>
           </div>
-          <Link
-            to="/pay-anyone"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted"
-          >
-            <Home className="h-4 w-4" /> Pay Anyone
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void logout().then(() => setAccess("password"))}>
+              <LogOut className="h-4 w-4" /> Sign out
+            </Button>
+            <Link to="/pay-anyone" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted">
+              <Home className="h-4 w-4" /> Pay Anyone
+            </Link>
+          </div>
         </div>
         <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 pb-2 no-scrollbar">
           {SECTIONS.map((s) => {
@@ -252,4 +267,32 @@ function AdminDashboard() {
       </main>
     </div>
   );
+}
+
+function AdminPasswordGate({ onSubmit }: { onSubmit: (password: string) => Promise<boolean> }) {
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  return <main className="grid min-h-screen place-items-center bg-muted/40 px-4 py-10">
+    <form className="w-full max-w-sm space-y-4" onSubmit={async (event) => {
+      event.preventDefault();
+      setSubmitting(true);
+      setError("");
+      try {
+        if (!(await onSubmit(password))) setError("Incorrect Admin password.");
+      } catch {
+        setError("Could not verify the password. Please try again.");
+      } finally {
+        setSubmitting(false);
+        setPassword("");
+      }
+    }}>
+      <div className="text-center"><ShieldCheck className="mx-auto h-9 w-9 text-primary" /><h1 className="mt-3 text-xl font-bold">Admin password</h1><p className="mt-1 text-sm text-muted-foreground">Enter the password to continue.</p></div>
+      <label className="block text-sm font-medium" htmlFor="admin-password">Password</label>
+      <input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={256} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" />
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" className="w-full" disabled={submitting || !password}>{submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Continue</Button>
+      <Link to="/pay-anyone" className="block text-center text-sm text-muted-foreground hover:text-foreground">Return to Pay Anyone</Link>
+    </form>
+  </main>;
 }

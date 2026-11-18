@@ -12,7 +12,7 @@
 - Resolve sender-bank presentation by account bankId through useBankRecord and render BankLogo; its bank-store subscription keeps uploaded logos current without changing payment logic.
 - Keep customer account-field visibility in the shared `src/lib/account-config.ts` configuration so admin controls and account screens use one normalized policy.
 - Isolate interface-preset presentation behind persisted `uiPreset` settings; keep shared customer navigation in the root shell and PURE PHONE-STYLE transaction grouping in its shared helper, so appearance changes never fork transaction logic.
-- Keep administrator access tied to a trusted signed-in identity and verify its protected role in every privileged server function; route visibility alone is not an authorization boundary.
+- Keep administrator access tied to a trusted signed-in identity, require the server-held password for an expiring signed Admin session, and recheck the protected role in every privileged server function; route visibility alone is not an authorization boundary.
 - Guard the Admin dashboard and each section with explicit loading, authorization, and error states so failed checks or render errors never leave a blank screen.
 - Store each independently selectable interface's configuration in its own normalized settings object and route presenter; shared screens consume the active preset without mutating sibling presets or transaction data.
 - Keep PHONE PE visual-editor state as a versioned, normalized subdocument of `phonePeConfig`; render only registered presentation layers through shared edit wrappers, with the existing admin-protected global-settings save path and no transaction/payment-field editing.
