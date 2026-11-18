@@ -293,7 +293,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     width: 1080,
     height: 1750,
     shareScale: 2,
-    footer: "Simulated payment · No actual bank transfer was made",
+    footer: "",
   },
 };
 
