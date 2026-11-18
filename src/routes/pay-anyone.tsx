@@ -108,11 +108,6 @@ function PayAnyone() {
           </Link>
         </div>
 
-        <Link to="/auth" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm hover:bg-muted/40">
-          <span><span className="block font-medium">Keep your account across devices</span><span className="block text-xs text-muted-foreground">Add email sign-in without changing your saved data</span></span>
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </Link>
-
         <div className="mt-5 relative">
           <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input

@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlertsRouteImport } from './routes/alerts'
-import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BalanceRouteImport } from './routes/balance'
 import { Route as BeneficiariesRouteImport } from './routes/beneficiaries'
 import { Route as ExploreRouteImport } from './routes/explore'
@@ -46,11 +45,6 @@ const IndexRoute = IndexRouteImport.update({
 const AlertsRoute = AlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BalanceRoute = BalanceRouteImport.update({
@@ -182,7 +176,6 @@ const PaySuccessTxnIdRoute = PaySuccessTxnIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alerts': typeof AlertsRoute
-  '/auth': typeof AuthRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
   '/explore': typeof ExploreRoute
@@ -212,7 +205,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alerts': typeof AlertsRoute
-  '/auth': typeof AuthRoute
   '/balance': typeof BalanceRoute
   '/explore': typeof ExploreRoute
   '/insurance': typeof InsuranceRoute
@@ -240,7 +232,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/alerts': typeof AlertsRoute
-  '/auth': typeof AuthRoute
   '/balance': typeof BalanceRoute
   '/beneficiaries': typeof BeneficiariesRouteWithChildren
   '/explore': typeof ExploreRoute
@@ -272,7 +263,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/alerts'
-    | '/auth'
     | '/balance'
     | '/beneficiaries'
     | '/explore'
@@ -302,7 +292,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/alerts'
-    | '/auth'
     | '/balance'
     | '/explore'
     | '/insurance'
@@ -329,7 +318,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/alerts'
-    | '/auth'
     | '/balance'
     | '/beneficiaries'
     | '/explore'
@@ -360,7 +348,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlertsRoute: typeof AlertsRoute
-  AuthRoute: typeof AuthRoute
   BalanceRoute: typeof BalanceRoute
   BeneficiariesRoute: typeof BeneficiariesRouteWithChildren
   ExploreRoute: typeof ExploreRoute
@@ -396,13 +383,6 @@ declare module '@tanstack/react-router' {
       path: '/alerts'
       fullPath: '/alerts'
       preLoaderRoute: typeof AlertsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/balance': {
@@ -626,7 +606,6 @@ const ToBankRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlertsRoute: AlertsRoute,
-  AuthRoute: AuthRoute,
   BalanceRoute: BalanceRoute,
   BeneficiariesRoute: BeneficiariesRouteWithChildren,
   ExploreRoute: ExploreRoute,

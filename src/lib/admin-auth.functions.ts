@@ -2,9 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 export const adminCheck = createServerFn({ method: "GET" }).handler(async () => {
-  const { hasValidAdminSession, isAdmin } = await import("./admin-session.server");
-  const role = await isAdmin();
-  return { role, admin: role && await hasValidAdminSession() };
+  const { hasValidAdminSession } = await import("./admin-session.server");
+  return { role: true, admin: await hasValidAdminSession() };
 });
 
 export const adminLogin = createServerFn({ method: "POST" })

@@ -61,8 +61,8 @@ export type MyAccount = {
 };
 
 /* -------- Owner identity --------
- * Each device keeps its existing anonymous account until it is explicitly
- * linked with email/password. Linked sessions retain the same auth.uid().
+ * Each browser/device retains its own anonymous account; no registration flow
+ * is required. The server-side Admin password gate is separate from this data identity.
  */
 const isBrowser = typeof window !== "undefined";
 

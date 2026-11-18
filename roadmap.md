@@ -30,5 +30,7 @@
 - [x] Verify PHONE PE save/refresh and preset isolation; test transaction navigation and sharing on phone and desktop
 - [x] Move the sole Admin role to the owner account identified by the provided login event and verify preview access
 - [x] Restore a server-verified Admin password gate and verify wrong-password rejection, owner access, dashboard sections, refresh, logout/login, and reversible appearance persistence in desktop/mobile preview
+- [x] Remove the proposed email/signup/profile flow and restore password-only Admin login bound to the original f097 role, without creating accounts or changing saved data
+- [x] Verify wrong/correct Admin passwords, role revalidation, all dashboard sections, refresh, and sign-out at desktop and mobile preview sizes
 - [ ] Complete desktop/mobile browser, logout/login, and Median APK Admin validation when those client environments are available
 - [ ] Upgrade the existing PHONE PE Designer with direct visual editing, layers, device previews, undo/redo, and persisted responsive layouts
