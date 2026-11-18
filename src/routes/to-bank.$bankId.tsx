@@ -7,6 +7,9 @@ import { getBank } from "@/lib/banks";
 import { buildDraftFrom, saveBeneficiary, setDraft, useBeneficiaries } from "@/lib/upi-store";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 import { toast } from "sonner";
+import { useBottomNavOffset } from "@/hooks/use-bottom-nav-offset";
+
+const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export const Route = createFileRoute("/to-bank/$bankId")({
   head: () => ({ meta: [{ title: "Enter Account — FreedomPay" }] }),
@@ -36,6 +39,8 @@ function Page() {
   const [acc, setAcc] = useState("");
   const [name, setName] = useState("");
   const [ifsc, setIfsc] = useState("");
+  const [confirmAcc, setConfirmAcc] = useState("");
+  const navOffset = useBottomNavOffset();
   const [verified, setVerified] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,8 +71,21 @@ function Page() {
     !verified &&
     !matched &&
     account.length >= 8 &&
+    confirmAcc === account &&
     name.trim().length >= 2 &&
-    ifsc.trim().length >= 4;
+    IFSC_RE.test(ifsc.trim());
+
+  const validationMessage = verified || matched
+    ? null
+    : account.length < 8
+      ? "Enter a valid account number (at least 8 digits)."
+      : confirmAcc !== account
+        ? "Confirm account number must match."
+        : name.trim().length < 2
+          ? "Enter the account holder name."
+          : !IFSC_RE.test(ifsc.trim())
+            ? "Enter a valid 11-character IFSC code."
+            : "Verify the account to continue.";
 
   const verify = () => {
     if (!canVerify || verifying) return;
@@ -123,7 +141,7 @@ function Page() {
   return (
     <MobileShell>
       <TopBar title="Enter account details" showHelp />
-      <div className="px-5 pb-32">
+      <div className="px-5" style={{ paddingBottom: `${navOffset + 140}px` }}>
         <PrimaryAccountBar label="Sending from" />
 
         {/* Selected / transferring-to bank */}
@@ -191,6 +209,16 @@ function Page() {
           ) : isNewAccount ? (
             <>
               {/* New account — manual entry */}
+              <Field label="Confirm Account Number" error={confirmAcc && confirmAcc !== account ? "Account numbers do not match" : undefined}>
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={confirmAcc}
+                  onChange={(e) => setConfirmAcc(e.target.value.replace(/\D/g, "").slice(0, 18))}
+                  placeholder="Re-enter account number"
+                  className="w-full bg-transparent text-base font-medium tracking-wide outline-none"
+                />
+              </Field>
               <Field label="Account Holder Name">
                 <input
                   value={name}
@@ -227,14 +255,20 @@ function Page() {
         </div>
       </div>
 
-      {/* Fixed Proceed To Pay */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-background border-t border-border px-5 py-4">
+      {/* Fixed Continue bar — sits above the main navigation, never under it */}
+      <div
+        className="fixed left-1/2 z-50 -translate-x-1/2 w-full max-w-md bg-background border-t border-border px-5 pt-3"
+        style={{ bottom: `${navOffset}px`, paddingBottom: navOffset ? "0.75rem" : "max(0.75rem, env(safe-area-inset-bottom))" }}
+      >
+        {!verified && validationMessage && (
+          <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{validationMessage}</p>
+        )}
         <button
           disabled={!verified || saving}
           onClick={proceed}
-          className="w-full rounded-2xl bg-success text-success-foreground font-semibold py-4 disabled:opacity-40"
+          className="w-full rounded-2xl bg-primary text-primary-foreground font-semibold py-4 disabled:opacity-40"
         >
-          {saving ? "Processing…" : "Proceed To Pay"}
+          {saving ? "Processing…" : "Continue"}
         </button>
       </div>
     </MobileShell>
