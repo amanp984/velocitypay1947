@@ -37,6 +37,7 @@ import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 import { shareReceipt } from "@/lib/receipt-image";
 import { resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
+import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 
 type EditorContextValue = {
   config: PhonePeEditorConfig;
@@ -377,7 +378,7 @@ export function PhonePeTransactionView({ txn, settings, mode, extraSlot, preview
       {extraSlot && <section className="rounded-[var(--pe-radius)] border border-border bg-card p-4">{extraSlot}</section>}
       {mode === "success" && config.sections.success && config.receipt.showPromo && config.sections.receipt && <PromoStrip config={config} />}
       <section className="flex items-center gap-3 rounded-[var(--pe-radius)] border border-border bg-card px-4 py-4 text-sm"><HelpCircle className="h-5 w-5 shrink-0 text-muted-foreground" /><div className="min-w-0"><p className="font-medium">{settings.footerName || settings.appName || "PayFlow"} Support</p><p className="text-xs text-muted-foreground">Demo support information is not configured.</p></div><ChevronRight className="ml-auto h-4 w-4 shrink-0" /></section>
-      <p className="mx-auto max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground"><span className="mb-1 block font-bold" style={{ color: config.colors.error }}>{"\n"}</span>{"\n\nPowered by\n\n\n"}{config.receipt.footer}</p>
+      <p className="mx-auto max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground"><span className="block">Powered by&nbsp;</span><img src={upiPoweredStrip.url} alt="UPI · YES BANK" className="mx-auto mt-1 h-6 w-auto max-w-36 object-contain" />{config.receipt.footer && <span className="mt-1 block">{config.receipt.footer}</span>}</p>
       {mode === "success" && <div className="px-5 pb-5"><Button type="button" variant="outline" onClick={() => { if (!previewMode) nav({ to: "/" }); }} className="w-full">Done</Button></div>}
   </main>
   </Frame>;
