@@ -121,6 +121,10 @@ export async function hasValidAdminSession(): Promise<boolean> {
   }
 }
 
+export async function isSignedIn(): Promise<boolean> {
+  return (await getAdminUserId()) !== null;
+}
+
 export async function clearAdminSession(): Promise<void> {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Set-Cookie", "payflow_admin_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict");

@@ -60,10 +60,9 @@ export type MyAccount = {
   createdAt: number;
 };
 
-/* -------- Owner identity (anonymous auth) --------
- * Each device authenticates anonymously so every row is owned by a real
- * auth.uid(). RLS policies scope all reads/writes to owner_id = auth.uid(),
- * so no user can ever read or modify another user's data.
+/* -------- Owner identity --------
+ * Each device keeps its existing anonymous account until it is explicitly
+ * linked with email/password. Linked sessions retain the same auth.uid().
  */
 const isBrowser = typeof window !== "undefined";
 
@@ -82,6 +81,13 @@ async function ensureAuth(): Promise<string> {
       user = data.user;
     }
     _ownerId = user?.id ?? "";
+    if (isBrowser && user?.id) {
+      const cachedOwner = localStorage.getItem(CACHE_OWNER_KEY);
+      if (cachedOwner === null) localStorage.setItem(CACHE_OWNER_KEY, user.id);
+      else if (cachedOwner !== user.id) clearOwnerCache();
+      localStorage.setItem(CACHE_OWNER_KEY, user.id);
+    }
+    installAuthStateListener();
     return _ownerId;
   })();
   return _authPromise;
@@ -91,6 +97,7 @@ async function ensureAuth(): Promise<string> {
 const BENF_KEY = "upi.beneficiaries.v2";
 const TXN_KEY = "upi.transactions.v2";
 const ACC_KEY = "upi.accounts.v2";
+const CACHE_OWNER_KEY = "upi.cache.owner.v1";
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -104,6 +111,11 @@ const subscribe = (l: () => void) => {
 let _benf: Beneficiary[] = [];
 let _txn: Transaction[] = [];
 let _acc: MyAccount[] = [];
+let _hydrated = false;
+let _hydrating: Promise<void> | null = null;
+let _ownerRealtimeId: string | null = null;
+let _ownerRealtimeChannel: ReturnType<typeof supabase.channel> | null = null;
+let _bankRealtimeStarted = false;
 
 function loadCache<T>(key: string): T[] {
   if (!isBrowser) return [];
@@ -123,6 +135,47 @@ if (isBrowser) {
   _benf = loadCache<Beneficiary>(BENF_KEY);
   _txn = loadCache<Transaction>(TXN_KEY);
   _acc = loadCache<MyAccount>(ACC_KEY);
+}
+
+function clearOwnerCache() {
+  _benf = [];
+  _txn = [];
+  _acc = [];
+  if (isBrowser) {
+    localStorage.removeItem(BENF_KEY);
+    localStorage.removeItem(TXN_KEY);
+    localStorage.removeItem(ACC_KEY);
+    localStorage.removeItem(CACHE_OWNER_KEY);
+  }
+  emit();
+}
+
+let authStateListenerInstalled = false;
+function installAuthStateListener() {
+  if (!isBrowser || authStateListenerInstalled) return;
+  authStateListenerInstalled = true;
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") {
+      _ownerId = null;
+      _authPromise = null;
+      _hydrated = false;
+      _hydrating = null;
+      clearOwnerCache();
+      return;
+    }
+    if (!session?.user || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") return;
+    const nextOwner = session.user.id;
+    if (_ownerId === nextOwner) return;
+    const previousOwner = _ownerId;
+    _ownerId = nextOwner;
+    _authPromise = Promise.resolve(nextOwner);
+    _hydrated = false;
+    _hydrating = null;
+    if (previousOwner && previousOwner !== nextOwner) clearOwnerCache();
+    if (isBrowser) localStorage.setItem(CACHE_OWNER_KEY, nextOwner);
+    void hydrate();
+    void startOwnerRealtime(nextOwner);
+  });
 }
 
 /* -------- DB row mappers -------- */
@@ -243,8 +296,6 @@ async function fetchAllOwnerTransactions(ownerId: string): Promise<DBTxn[]> {
 }
 
 /* -------- Hydration from Supabase -------- */
-let _hydrated = false;
-let _hydrating: Promise<void> | null = null;
 
 export async function hydrate(): Promise<void> {
   if (!isBrowser) return;
@@ -854,19 +905,24 @@ async function refetchOwnerData(owner: string) {
   emit();
 }
 
-let _realtimeStarted = false;
-export async function startRealtime() {
-  if (!isBrowser || _realtimeStarted) return;
-  _realtimeStarted = true;
-  const owner = await ensureAuth();
-
-  supabase
-    .channel("owner_data_rt")
+async function startOwnerRealtime(owner: string) {
+  if (!isBrowser || _ownerRealtimeId === owner) return;
+  if (_ownerRealtimeChannel) await supabase.removeChannel(_ownerRealtimeChannel);
+  _ownerRealtimeId = owner;
+  _ownerRealtimeChannel = supabase
+    .channel(`owner_data_rt_${owner}`)
     .on("postgres_changes", { event: "*", schema: "public", table: "accounts", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
     .on("postgres_changes", { event: "*", schema: "public", table: "beneficiaries", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
     .on("postgres_changes", { event: "*", schema: "public", table: "transactions", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
     .subscribe();
+}
 
+export async function startRealtime() {
+  if (!isBrowser) return;
+  const owner = await ensureAuth();
+  await startOwnerRealtime(owner);
+  if (_bankRealtimeStarted) return;
+  _bankRealtimeStarted = true;
   supabase
     .channel("banks_rt")
     .on("postgres_changes", { event: "*", schema: "public", table: "banks" }, (payload) => {

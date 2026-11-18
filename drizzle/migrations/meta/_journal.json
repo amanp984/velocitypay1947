@@ -36,6 +36,13 @@
       "when": 1794898821490,
       "tag": "0004_scope_admin_role_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794993097253,
+      "tag": "0005_add_private_user_profiles",
+      "breakpoints": true
     }
   ]
 }
