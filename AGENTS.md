@@ -16,3 +16,4 @@
 - Guard the Admin dashboard and each section with explicit loading, authorization, and error states so failed checks or render errors never leave a blank screen.
 - Store each independently selectable interface's configuration in its own normalized settings object and route presenter; shared screens consume the active preset without mutating sibling presets or transaction data.
 - Keep PHONE PE visual-editor state as a versioned, normalized subdocument of `phonePeConfig`; render only registered presentation layers through shared edit wrappers, with the existing admin-protected global-settings save path and no transaction/payment-field editing.
+- Keep PHONE PE account-display masking in the shared `src/lib/pure-phone-history.ts` helper so History, details, and receipts present consistent masks without mutating stored transaction records.

@@ -1,5 +1,12 @@
 import type { Transaction } from "@/lib/upi-store";
 
+export function maskPhonePeAccount(account?: string | null): string {
+  if (!account) return "";
+  const digits = account.replace(/\D/g, "");
+  const lastFour = digits.slice(-4);
+  return lastFour ? `XXXXXXX${lastFour}` : "";
+}
+
 export type TransactionMonthGroup = {
   key: string;
   label: string;

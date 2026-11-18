@@ -196,12 +196,40 @@ export type PhonePeConfig = {
     showRecipient: boolean;
     showSource: boolean;
     showTransaction: boolean;
+    showBankingInfo: boolean;
+    showDateTime: boolean;
+    showPaymentMethod: boolean;
+    showStatus: boolean;
+    actionsVisible: {
+      sendAgain: boolean;
+      viewHistory: boolean;
+      splitExpense: boolean;
+      shareReceipt: boolean;
+    };
     showPromo: boolean;
     fontSizeScale: number;
     width: number;
     height: number;
     shareScale: number;
     footer: string;
+    labels: {
+      bankingName: string;
+      bankAccount: string;
+      verification: string;
+      transactionId: string;
+      reference: string;
+      debitedFrom: string;
+      paymentMethod: string;
+      status: string;
+      dateTime: string;
+      poweredBy: string;
+      transferDetails: string;
+      sendAgain: string;
+      viewHistory: string;
+      splitExpense: string;
+      shareReceipt: string;
+    };
+    footerBrand: string;
   };
 };
 
@@ -288,12 +316,35 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     showRecipient: true,
     showSource: true,
     showTransaction: true,
+    showBankingInfo: true,
+    showDateTime: true,
+    showPaymentMethod: true,
+    showStatus: true,
+    actionsVisible: { sendAgain: true, viewHistory: true, splitExpense: true, shareReceipt: true },
     showPromo: false,
     fontSizeScale: 1,
     width: 1080,
     height: 1750,
     shareScale: 2,
     footer: "",
+    labels: {
+      bankingName: "Banking Name",
+      bankAccount: "Bank Account",
+      verification: "Demo information · not bank verified",
+      transactionId: "Demo Transaction ID",
+      reference: "Simulated UTR / reference number",
+      debitedFrom: "Debited from",
+      paymentMethod: "Payment method",
+      status: "Transaction status",
+      dateTime: "Transaction date & time",
+      poweredBy: "Powered by",
+      transferDetails: "Transfer Details",
+      sendAgain: "Send Again",
+      viewHistory: "View History",
+      splitExpense: "Split Expense",
+      shareReceipt: "Share Receipt",
+    },
+    footerBrand: "",
   },
 };
 
@@ -311,6 +362,10 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
   const typography = { ...DEFAULT_PHONE_PE_CONFIG.typography, ...(source.typography ?? {}) };
   const layout = { ...DEFAULT_PHONE_PE_CONFIG.layout, ...(source.layout ?? {}) };
   const receipt = { ...DEFAULT_PHONE_PE_CONFIG.receipt, ...(source.receipt ?? {}) };
+  const receiptLabels = {
+    ...DEFAULT_PHONE_PE_CONFIG.receipt.labels,
+    ...(receipt.labels && typeof receipt.labels === "object" ? receipt.labels : {}),
+  };
   const validColor = (value: string, fallback: string) => /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
   const clamp = (value: number, min: number, max: number, fallback: number) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
   const sections = { ...PHONE_PE_SECTIONS, ...(source.sections ?? {}) };
@@ -383,12 +438,27 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
       showRecipient: receipt.showRecipient !== false,
       showSource: receipt.showSource !== false,
       showTransaction: receipt.showTransaction !== false,
+      showBankingInfo: receipt.showBankingInfo !== false,
+      showDateTime: receipt.showDateTime !== false,
+      showPaymentMethod: receipt.showPaymentMethod !== false,
+      showStatus: receipt.showStatus !== false,
+      actionsVisible: {
+        sendAgain: receipt.actionsVisible?.sendAgain !== false,
+        viewHistory: receipt.actionsVisible?.viewHistory !== false,
+        splitExpense: receipt.actionsVisible?.splitExpense !== false,
+        shareReceipt: receipt.actionsVisible?.shareReceipt !== false,
+      },
       showPromo: receipt.showPromo === true,
       fontSizeScale: clamp(receipt.fontSizeScale, 0.75, 1.5, DEFAULT_PHONE_PE_CONFIG.receipt.fontSizeScale),
       width: clamp(receipt.width, 360, 1600, DEFAULT_PHONE_PE_CONFIG.receipt.width),
       height: clamp(receipt.height, 600, 2400, DEFAULT_PHONE_PE_CONFIG.receipt.height),
       shareScale: clamp(receipt.shareScale, 1, 3, DEFAULT_PHONE_PE_CONFIG.receipt.shareScale),
       footer: typeof receipt.footer === "string" ? receipt.footer.slice(0, 140) : DEFAULT_PHONE_PE_CONFIG.receipt.footer,
+      footerBrand: typeof receipt.footerBrand === "string" ? receipt.footerBrand.slice(0, 48) : DEFAULT_PHONE_PE_CONFIG.receipt.footerBrand,
+      labels: Object.fromEntries(Object.entries(DEFAULT_PHONE_PE_CONFIG.receipt.labels).map(([key, fallback]) => {
+        const value = receiptLabels[key as keyof typeof receiptLabels];
+        return [key, typeof value === "string" ? value.slice(0, 64) : fallback];
+      })) as PhonePeConfig["receipt"]["labels"],
     },
   };
 }

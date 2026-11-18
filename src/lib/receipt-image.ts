@@ -4,6 +4,8 @@ import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { getSettings, FONTS } from "@/lib/app-settings";
 import { statusUi } from "@/lib/txn-status";
+import { maskPhonePeAccount } from "@/lib/pure-phone-history";
+import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 
 import bannerCashback from "@/assets/receipt-banners/cashback.png";
 import bannerCreditCard from "@/assets/receipt-banners/credit-card.png";
@@ -167,12 +169,8 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
     ?? getBankByName(txn.bankName);
   const fromBankName = fromBank?.name ?? txn.fromBankName ?? "";
   const toBankName = toBank?.name ?? txn.bankName ?? "";
-  const norm = (s: string) => {
-    const last = (s || "").replace(/\D/g, "").slice(-4);
-    return last ? `XXXX${last}` : (s || "");
-  };
-  const fromMasked = norm(txn.fromAccountMasked ?? "");
-  const toMasked = txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ?? "");
+  const fromMasked = phonePe ? maskPhonePeAccount(txn.fromAccountMasked) : (txn.fromAccountMasked ?? "");
+  const toMasked = phonePe ? (txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : (txn.upiId ?? "")) : (txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ?? ""));
 
   const [fromLogo, toLogo] = await Promise.all([
     fromBank?.logoUrl ? loadImage(fromBank.logoUrl) : Promise.resolve(null),
@@ -208,8 +206,12 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const rightX = cardX + cardW - 60;
   const rows: Array<[string, string]> = [
     ...(showTransaction ? [["Amount in Words", rupeesInWords(txn.amount)] as [string, string]] : []),
-    ...(showTransaction ? [["Transaction ID", txn.txnId] as [string, string]] : []),
-    ...(showTransaction && txn.utr.trim() ? [["Simulated Reference", txn.utr] as [string, string]] : []),
+    ...(phonePe && s.phonePeConfig.receipt.showBankingInfo && txn.accountNumber ? [[s.phonePeConfig.receipt.labels.bankingName, txn.beneficiaryName] as [string, string], [s.phonePeConfig.receipt.labels.bankAccount, maskPhonePeAccount(txn.accountNumber)] as [string, string], [s.phonePeConfig.receipt.labels.verification, "Demo only · not bank verified"] as [string, string]] : []),
+    ...(showTransaction ? [[phonePe ? s.phonePeConfig.receipt.labels.transactionId : "Transaction ID", txn.txnId] as [string, string]] : []),
+    ...(showTransaction && txn.utr.trim() ? [[phonePe ? s.phonePeConfig.receipt.labels.reference : "Simulated Reference", txn.utr] as [string, string]] : []),
+    ...(phonePe && s.phonePeConfig.receipt.showDateTime ? [[s.phonePeConfig.receipt.labels.dateTime, `${date} · ${time}`] as [string, string]] : []),
+    ...(phonePe && s.phonePeConfig.receipt.showPaymentMethod ? [[s.phonePeConfig.receipt.labels.paymentMethod, txn.upiId ? "UPI · simulated" : "Bank account · simulated"] as [string, string]] : []),
+    ...(phonePe && s.phonePeConfig.receipt.showStatus ? [[s.phonePeConfig.receipt.labels.status, `${txnStatus.title} · simulated`] as [string, string]] : []),
   ];
   for (const [label, val] of rows) {
     ctx.fillStyle = "#64748b";
@@ -305,14 +307,28 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.font = font(500, 20);
   ctx.textAlign = "center";
   const brand = phonePe
-    ? s.appName || "PayFlow"
+    ? s.phonePeConfig.receipt.footerBrand || s.appName || "PayFlow"
     : s.uiPreset === "pure-phone-style"
     ? s.purePhoneStyleConfig.appName || s.appName || "PayFlow"
     : s.receiptBankName || s.appName || "FreedomPay";
   const footer = phonePe
-    ? `${brand}  •  SIMULATED TRANSACTION RECEIPT  •  ${s.phonePeConfig.receipt.footer}`
+    ? `${brand}  •  SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED  •  ${s.phonePeConfig.receipt.footer}`
     : `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;
-  ctx.fillText(footer, W / 2, cardY + cardH - 30);
+  ctx.fillText(footer, W / 2, cardY + cardH - (phonePe ? 92 : 30));
+  if (phonePe) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = font(500, 20);
+    ctx.fillText(s.phonePeConfig.receipt.labels.poweredBy, W / 2, cardY + cardH - 60);
+    const poweredImage = await loadImage(upiPoweredStrip.url);
+    if (poweredImage) {
+      const maxWidth = 180;
+      const maxHeight = 30;
+      const scale = Math.min(maxWidth / poweredImage.width, maxHeight / poweredImage.height);
+      const width = poweredImage.width * scale;
+      const height = poweredImage.height * scale;
+      ctx.drawImage(poweredImage, (W - width) / 2, cardY + cardH - 48, width, height);
+    }
+  }
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 1);
