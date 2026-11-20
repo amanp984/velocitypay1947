@@ -23,6 +23,7 @@ import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
 import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { resolveTransactionInterface } from "@/lib/transaction-interface";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -51,10 +52,11 @@ function Details() {
       </div>
     );
   }
-  if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") return <NaaaviiTransactionView txn={txn} mode="details" purePhoneStyle={settings.uiPreset === "pure-phone-style"} />;
-  if (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled) return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;
-  if (settings.trxnInt.enabled) {
-    return <TrxnIntReceipt txn={txn} settings={settings} />;
+  const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (settings.trxnInt.enabled && target.kind === "phone-pe") return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;
+  if (settings.trxnInt.enabled && target.kind === "naaavii") return <NaaaviiTransactionView txn={txn} mode="details" purePhoneStyle={target.purePhoneStyle} />;
+  if (settings.trxnInt.enabled && target.kind === "trxn-int") {
+    return <TrxnIntReceipt txn={txn} settings={settings} presetKey={target.presetKey} />;
   }
   return <DetailsScreenRenderer txn={txn} settings={settings} override={overrides[txnId]} />;
 }

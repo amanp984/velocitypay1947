@@ -18,6 +18,7 @@ import { PaymentResultScreen } from "@/components/upi/PaymentResultScreen";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
 import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { Button } from "@/components/ui/button";
 import type { SuccessConfig } from "@/lib/success-config";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
@@ -89,7 +90,8 @@ export function SuccessScreenRenderer({
   onDismissSave?: () => void;
   previewMode?: boolean;
 }) {
-  if (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled) {
+  const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (settings.trxnInt.enabled && target.kind === "phone-pe") {
     return <PhonePeTransactionView txn={txn} settings={settings} mode="success" extraSlot={showSave && !previewMode ? (
       <div className="flex items-center gap-3 rounded-md border border-border bg-muted/50 p-3">
         <span className="flex-1 text-sm font-semibold">Save as beneficiary?</span>
@@ -104,8 +106,8 @@ export function SuccessScreenRenderer({
     return <PaymentResultScreen txn={txn} previewMode={previewMode} />;
   }
 
-  if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") {
-    return <NaaaviiTransactionView txn={txn} mode="receipt" purePhoneStyle={settings.uiPreset === "pure-phone-style"} extraSlot={showSave && !previewMode ? (
+  if (settings.trxnInt.enabled && target.kind === "naaavii") {
+    return <NaaaviiTransactionView txn={txn} mode="receipt" purePhoneStyle={target.purePhoneStyle} extraSlot={showSave && !previewMode ? (
       <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/50 p-3">
         <span className="flex-1 text-sm font-semibold">Save as beneficiary?</span>
         <button type="button" onClick={onDismissSave} className="rounded-md border border-border px-3 py-1.5 text-sm">Skip</button>
@@ -114,11 +116,12 @@ export function SuccessScreenRenderer({
     ) : null} />;
   }
 
-  if (settings.trxnInt.enabled) {
+  if (settings.trxnInt.enabled && target.kind === "trxn-int") {
     return (
       <TrxnIntReceipt
         txn={txn}
         settings={settings}
+        presetKey={target.presetKey}
         previewMode={previewMode}
         extraSlot={
           showSave && !previewMode ? (

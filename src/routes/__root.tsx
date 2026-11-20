@@ -13,10 +13,11 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { useAppSettings, applyTheme } from "@/lib/app-settings";
+import { useAppSettings, useAppSettingsLoadState, applyTheme, hydrateSettings } from "@/lib/app-settings";
 import { NaaaviiBottomNav } from "@/components/upi/NaaaviiBottomNav";
 import { PurePhoneBottomNav } from "@/components/upi/PurePhoneBottomNav";
 import { PhonePeBottomNav } from "@/components/upi/PhonePeInterface";
+import { Button } from "@/components/ui/button";
 
 function NotFoundComponent() {
   return (
@@ -129,20 +130,36 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const settings = useAppSettings();
+  const settingsLoad = useAppSettingsLoadState();
 
   useEffect(() => {
+    if (settingsLoad.status !== "ready") return;
     applyTheme(settings);
-  }, [settings]);
+  }, [settings, settingsLoad.status]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled ? "phone-pe-shell pb-20" : undefined}>
-        <Outlet />
-      </div>
-      <NaaaviiBottomNav />
-      <PurePhoneBottomNav settings={settings} />
-      {settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled && <PhonePeBottomNav settings={settings} />}
+      {settingsLoad.status === "ready" ? <>
+        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled ? "phone-pe-shell pb-20" : undefined}>
+          <Outlet />
+        </div>
+        <NaaaviiBottomNav />
+        <PurePhoneBottomNav settings={settings} />
+        {(settings.transactionInterface === "phone-pe" || (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled)) && <PhonePeBottomNav settings={settings} />}
+      </> : <SettingsGate status={settingsLoad.status} error={settingsLoad.error} />}
       <Toaster />
     </QueryClientProvider>
   );
+}
+
+function SettingsGate({ status, error }: { status: "loading" | "error"; error: string }) {
+  return <main className="grid min-h-[100dvh] place-items-center bg-background px-5 text-foreground" aria-live="polite">
+    <div className="max-w-sm text-center">
+      <p className="text-base font-semibold">{status === "loading" ? "Loading saved settings…" : "App settings unavailable"}</p>
+      {status === "error" && <>
+        <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+        <Button type="button" onClick={() => void hydrateSettings(true)} className="mt-4">Try again</Button>
+      </>}
+    </div>
+  </main>;
 }

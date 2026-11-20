@@ -161,6 +161,33 @@
 /* Admin-controlled gap between a page header/app bar and the first content block */
 .header-gap { margin-bottom: var(--header-gap, 16px); }
 
+html[data-header-style="solid"] .header-gap { background-color: var(--card) !important; }
+html[data-header-style="gradient"] .header-gap {
+  background: linear-gradient(100deg, var(--primary), color-mix(in oklab, var(--primary) 78%, var(--background))) !important;
+  color: var(--primary-foreground) !important;
+}
+html[data-header-style="minimal"] .header-gap { background: transparent !important; box-shadow: none !important; }
+
+html[data-elevation="flat"] .shadow-card { box-shadow: none !important; }
+html[data-glass="on"] .app-screen [class*="bg-card"],
+html[data-glass="on"] .app-screen [data-slot="card"] {
+  background-color: color-mix(in oklab, var(--card) 86%, transparent);
+  backdrop-filter: blur(12px);
+}
+html[data-icon-style="filled"] .app-screen button svg,
+html[data-icon-style="filled"] nav[aria-label="Main navigation"] svg { fill: currentColor; }
+html[data-icon-style="duotone"] .app-screen button svg path:nth-of-type(even),
+html[data-icon-style="duotone"] nav[aria-label="Main navigation"] svg path:nth-of-type(even) { opacity: 0.45; }
+html[data-bottom-nav-style="icons"] nav[aria-label="Main navigation"] a > span:last-child { display: none; }
+html[data-bottom-nav-style="hidden"] nav[aria-label="Main navigation"] { display: none !important; }
+.transaction-list-row { padding-block: var(--ui-density, 1rem); }
+html[data-list-density="compact"] .transaction-list-row,
+html[data-compact="on"] .transaction-list-row { padding-block: 0.5rem !important; }
+html[data-list-density="comfortable"] .transaction-list-row { padding-block: 1.25rem !important; }
+
+html [data-slot="button"] { border-radius: var(--radius-button) !important; }
+html [data-slot="card"] { border-radius: var(--radius-card) !important; box-shadow: var(--shadow-card); }
+
 /* Safe-area helper for phone bottom bars */
 .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 

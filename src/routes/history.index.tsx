@@ -12,6 +12,8 @@ import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 import { PhonePeHistory } from "@/components/upi/PhonePeInterface";
+import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { fontFamily, SHADOWS, type TrxnIntPreset, type TrxnIntPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
 
 export const Route = createFileRoute("/history/")({
   head: () => ({
@@ -49,9 +51,88 @@ function exportTransactions(transactions: Transaction[]) {
 function History() {
   const settings = useAppSettings();
   const txns = useTransactions();
-  if (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled) return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
-  return <HistoryScreenRenderer settings={settings} txns={txns} />;
+  const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (settings.trxnInt.enabled) {
+    if (target.kind === "phone-pe") return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
+    if (target.kind === "naaavii") return <HistoryScreenRenderer settings={{ ...settings, uiPreset: target.purePhoneStyle ? "pure-phone-style" : "naaavii" }} txns={txns} />;
+    return <TrxnIntHistory settings={settings} txns={txns} presetKey={target.presetKey} />;
+  }
+  return <HistoryScreenRenderer settings={{ ...settings, uiPreset: "classic" }} txns={txns} />;
 }
+
+function TrxnIntHistory({ settings, txns, presetKey }: { settings: AppSettings; txns: Transaction[]; presetKey: TrxnIntPresetKey }) {
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const selected = settings.trxnInt.presets[presetKey];
+  const style = selected.style;
+  const filtered = txns.filter((txn) => {
+    const searchable = [txn.beneficiaryName, txn.bankName, txn.upiId, txn.accountNumber, txn.note, txn.utr, txn.txnId, txn.fromBankName, txn.fromAccountMasked].filter(Boolean).join(" ").toLowerCase();
+    if (query && !searchable.includes(query.toLowerCase())) return false;
+    if (active === "Sent" && txn.type !== "sent") return false;
+    if (active === "Received" && txn.type !== "received") return false;
+    if (["Success", "Pending", "Processing", "Failed"].includes(active ?? "") && txn.status !== active?.toLowerCase()) return false;
+    return true;
+  });
+  const groups = groupTransactionsByMonth(filtered);
+
+  return <div className="min-h-screen w-full flex justify-center" style={{ backgroundColor: style.bg, color: style.textColor }}>
+    <main className="min-h-screen w-full max-w-md pb-28" style={{ backgroundColor: style.bg, fontFamily: fontFamily(style.titleFont), fontSize: style.bodySize }}>
+      <header className="px-4 pb-4 pt-6" style={{ backgroundColor: style.headerBg }}>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="min-w-0 text-xl font-bold">{settings.screens.labels.historyTitle || "History"}</h1>
+          <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0" style={{ borderColor: style.accent, color: style.accent }}>My Statements <Download className="h-4 w-4" /></Button>
+        </div>
+        <label className="mt-4 flex items-center gap-2 rounded-md border px-3" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}55` }}>
+          <Search className="h-4 w-4 shrink-0" style={{ color: style.mutedColor }} />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={settings.screens.labels.searchPlaceholder || "Search transactions"} aria-label="Search transactions" className="h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+          <Button type="button" variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="shrink-0" style={{ color: style.accent }}><SlidersHorizontal className="h-4 w-4" /></Button>
+        </label>
+        {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{FILTERS.map((filter) => <Button key={filter} type="button" variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0" style={active === filter ? { backgroundColor: style.accent, borderColor: style.accent } : { borderColor: `${style.mutedColor}55`, color: style.textColor }}>{filter}</Button>)}</div>}
+      </header>
+      {txns.length > 0 && <div className="border-y px-4 py-2 text-[10px] font-semibold" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}33`, color: style.mutedColor }}>SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div>}
+      {groups.length === 0 ? <p className="px-5 py-16 text-center text-sm" style={{ color: style.mutedColor }}>{query || active ? "No transactions match your search." : "No saved transactions yet."}</p> : groups.map((group) => <section key={group.key}>
+        <div className="flex items-center justify-between gap-3 border-y px-4 py-3" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}33` }}>
+          <h2 className="min-w-0 truncate text-sm font-semibold">{group.label}</h2>
+          {selected.visibility.amount && <span className="shrink-0 text-sm font-bold tabular-nums">{formatINR(group.total)}</span>}
+        </div>
+        <ul className="divide-y" style={{ borderColor: `${style.mutedColor}33` }}>
+          {group.transactions.map((txn) => <li key={txn.id}><TrxnIntHistoryRow txn={txn} style={style} visibility={selected.visibility} /></li>)}
+        </ul>
+      </section>)}
+    </main>
+  </div>;
+}
+
+function TrxnIntHistoryRow({ txn, style, visibility }: { txn: Transaction; style: TrxnIntStyle; visibility: TrxnIntPreset["visibility"] }) {
+  const receiverFallback = getBankByName(txn.bankName);
+  const receiverById = useBankRecord(txn.bankId);
+  const receiverByName = useBankRecord(receiverFallback?.id);
+  const receiverBank = receiverById ?? receiverByName ?? receiverFallback;
+  const senderFallback = getBankByName(txn.fromBankName);
+  const senderById = useBankRecord(txn.fromBankId);
+  const senderByName = useBankRecord(senderFallback?.id);
+  const senderBank = senderById ?? senderByName ?? senderFallback;
+  const date = new Date(txn.createdAt);
+  const status = statusMeta(txn.status);
+  const receiverId = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName);
+  return <Link to="/history/$txnId" params={{ txnId: txn.id }} className={`grid ${visibility.receiverLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3 px-4 py-4`} style={{ backgroundColor: style.cardBg, color: style.textColor, gap: style.spacing, padding: style.padding, boxShadow: SHADOWS[style.shadow] }}>
+    {visibility.receiverLogo && <BankLogo bank={receiverBank} size="md" />}
+    <span className="min-w-0" style={{ textAlign: style.receiverAlign }}>
+      <span className="block truncate text-[11px]" style={{ color: style.mutedColor }}>{txn.type === "received" ? "Payment from" : "Paid to"}</span>
+      {visibility.receiverName && <span className="block truncate font-semibold">{txn.beneficiaryName}</span>}
+      {(visibility.receiverAccount || visibility.receiverBank) && <span className="block truncate text-xs" style={{ color: style.mutedColor }}>{visibility.receiverBank ? receiverBank?.name ?? txn.bankName : ""}{visibility.receiverBank && visibility.receiverAccount ? " · " : ""}{visibility.receiverAccount ? receiverId : ""}</span>}
+      {(visibility.date || visibility.time) && <span className="mt-1 block truncate text-[11px]" style={{ color: style.mutedColor }}>{visibility.date ? date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}{visibility.date && visibility.time ? " · " : ""}{visibility.time ? date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }) : ""}</span>}
+      {txn.type === "sent" && (visibility.senderBank || visibility.senderAccount) && <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[10px]" style={{ color: style.mutedColor }}>Debited from {visibility.senderLogo && <BankLogo bank={senderBank} size="sm" />} {visibility.senderBank ? txn.fromBankName || senderBank?.name || "Bank" : ""}{visibility.senderBank && visibility.senderAccount ? " · " : ""}{visibility.senderAccount ? txn.fromAccountMasked || "Account" : ""}</span>}
+      {visibility.utr && txn.utr && <span className="block truncate text-[10px]" style={{ color: style.mutedColor }}>Reference {txn.utr}</span>}
+    </span>
+    <span className="min-w-[5.5rem] shrink-0 text-right">
+      {visibility.amount && <span className="block font-bold tabular-nums" style={{ color: txn.type === "received" ? style.accent : style.textColor }}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span>}
+      {visibility.status && <span className={`mt-1 inline-flex items-center justify-end gap-1 text-[10px] font-semibold ${status.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />{status.label}</span>}
+    </span>
+  </Link>;
+}
+
 
 /** Exported for the admin Interface Designer live preview. */
 export function HistoryScreenRenderer({
@@ -130,7 +211,7 @@ export function HistoryScreenRenderer({
       <Link
         to="/history/$txnId"
         params={{ txnId: t.id }}
-        className={`flex items-center gap-3 active:bg-muted/40 ${tpl === "h5" ? "px-3 py-2.5" : "px-4 py-3"}`}
+        className={`transaction-list-row flex items-center gap-3 active:bg-muted/40 ${tpl === "h5" ? "px-3 py-2.5" : "px-4 py-3"}`}
       >
         {tpl !== "h5" && <BankLogo bank={bank} size="md" />}
         <div className="min-w-0 flex-1 pr-2">
@@ -359,7 +440,7 @@ function PurePhoneHistoryRow({ txn }: { txn: Transaction }) {
   const status = statusMeta(txn.status);
   const identifier = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName || "Transaction");
 
-  return <Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${status.label}`} className="pure-phone-transition grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-4 hover:bg-muted/30">
+  return <Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${status.label}`} className="pure-phone-transition transaction-list-row grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-4 hover:bg-muted/30">
     <BankLogo bank={bank} size="md" />
     <span className="min-w-0">
       <span className="block text-[11px] text-muted-foreground">{txn.type === "received" ? "Payment from" : "Paid to"}</span>
@@ -384,7 +465,7 @@ function NaaaviiHistoryRow({ txn }: { txn: Transaction }) {
   const date = new Date(txn.createdAt);
   const payIdentifier = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName);
   return (
-    <Link to="/history/$txnId" params={{ txnId: txn.id }} className="naaavii-transition flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-muted/30">
+    <Link to="/history/$txnId" params={{ txnId: txn.id }} className="naaavii-transition transaction-list-row flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-muted/30">
       <BankLogo bank={liveBank ?? bank} size="md" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{txn.beneficiaryName}</span>

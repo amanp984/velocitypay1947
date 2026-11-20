@@ -5,6 +5,8 @@ import { getInitials } from "@/lib/initials";
 import { getSettings, FONTS } from "@/lib/app-settings";
 import { statusUi } from "@/lib/txn-status";
 import { maskPhonePeAccount } from "@/lib/pure-phone-history";
+import { fontFamily as trxnFontFamily, type TrxnIntStyle } from "@/lib/trxn-int";
+import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 
 import bannerCashback from "@/assets/receipt-banners/cashback.png";
@@ -38,7 +40,13 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  */
 export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const s = getSettings();
-  const phonePe = s.uiPreset === "phone-pe" && s.phonePeConfig.enabled;
+  const transactionTarget = resolveTransactionInterface(s.transactionInterface, s.trxnInt.active);
+  if (s.trxnInt.enabled && transactionTarget.kind === "trxn-int") {
+    return renderTrxnIntReceiptImage(txn, s, transactionTarget.presetKey);
+  }
+  const phonePe = s.trxnInt.enabled && transactionTarget.kind === "phone-pe";
+  const naaavii = s.trxnInt.enabled && transactionTarget.kind === "naaavii" && !transactionTarget.purePhoneStyle;
+  const purePhone = s.trxnInt.enabled && transactionTarget.kind === "naaavii" && transactionTarget.purePhoneStyle;
   const SCALE = phonePe ? s.phonePeConfig.receipt.shareScale : 2;
   const W = 1080;
   const H = 1750;
@@ -54,15 +62,16 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
 
   const fontFamily = phonePe
     ? FONTS[s.phonePeConfig.typography.fontKey]?.family ?? FONTS.roboto.family
-    : s.uiPreset === "pure-phone-style"
+    : purePhone
       ? FONTS[s.purePhoneStyleConfig.fontKey]?.family ?? FONTS.roboto.family
+      : naaavii
+        ? FONTS[s.naaaviiConfig.fontKey]?.family ?? FONTS.manrope.family
       : FONTS.jakarta.family;
   const font = (weight: number, size: number) =>
     `${weight} ${Math.round(size * (phonePe ? s.phonePeConfig.receipt.fontSizeScale : s.receiptFontScale || 1))}px ${fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
 
   // Palette — configurable via admin
   const txnStatus = statusUi(txn.status);
-  const purePhone = s.uiPreset === "pure-phone-style";
   const OUTER = phonePe ? txn.status === "success" ? s.phonePeConfig.receipt.headerColor : txn.status === "failed" ? s.phonePeConfig.colors.error : s.phonePeConfig.colors.primary : purePhone ? txnStatus.color : s.receiptBg || "#1f6e57";
   const ACCENT = phonePe ? txn.status === "success" ? s.phonePeConfig.receipt.successIconColor : s.phonePeConfig.colors.error : purePhone ? txnStatus.color : s.receiptAccent || OUTER;
 
@@ -143,7 +152,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.fillText(pillText, W / 2, py + ph / 2);
   ctx.textBaseline = "alphabetic";
 
-  if (s.uiPreset === "naaavii" || s.uiPreset === "pure-phone-style" || phonePe) {
+  if (naaavii || purePhone || phonePe) {
     const demoText = "SIMULATED DEMO · NO ACTUAL BANK TRANSFER";
     ctx.font = font(700, 16);
     const demoWidth = ctx.measureText(demoText).width + 28;
@@ -240,7 +249,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
     }
   }
 
-  if (!phonePe && s.uiPreset !== "pure-phone-style" && s.bannerVisible !== false) {
+  if (!phonePe && !purePhone && !naaavii && s.bannerVisible !== false) {
     const bn = BANNERS[Math.floor(Math.random() * BANNERS.length)];
     const bannerImg = await loadImage(bn.img);
     const bx = cardX + 40;
@@ -308,7 +317,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   ctx.textAlign = "center";
   const brand = phonePe
     ? s.phonePeConfig.receipt.footerBrand || s.appName || "PayFlow"
-    : s.uiPreset === "pure-phone-style"
+    : purePhone
     ? s.purePhoneStyleConfig.appName || s.appName || "PayFlow"
     : s.receiptBankName || s.appName || "FreedomPay";
   const footer = phonePe
@@ -333,6 +342,166 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 1);
   });
+}
+
+async function renderTrxnIntReceiptImage(
+  txn: Transaction,
+  settings: ReturnType<typeof getSettings>,
+  presetKey: keyof typeof settings.trxnInt.presets,
+): Promise<Blob> {
+  const preset = settings.trxnInt.presets[presetKey];
+  const { style, visibility } = preset;
+  const width = 1080;
+  const height = 1750;
+  const canvas = document.createElement("canvas");
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not prepare the receipt image.");
+  context.scale(2, 2);
+  context.imageSmoothingEnabled = true;
+
+  const font = (weight: number, size: number, family = trxnFontFamily(style.titleFont)) =>
+    `${weight} ${size}px ${family}, system-ui, sans-serif`;
+  const cardX = 54;
+  const cardY = 58;
+  const cardWidth = width - 108;
+  const cardHeight = height - 116;
+  context.fillStyle = style.bg;
+  context.fillRect(0, 0, width, height);
+  roundRect(context, cardX, cardY, cardWidth, cardHeight, Math.min(style.radius * 2, 48));
+  context.fillStyle = style.cardBg;
+  context.fill();
+
+  const status = statusUi(txn.status);
+  const centerX = width / 2;
+  const statusColor = txn.status === "success" ? style.accent : status.color;
+  if (visibility.status) {
+    context.beginPath();
+    context.arc(centerX, cardY + 120, 48, 0, Math.PI * 2);
+    context.fillStyle = statusColor;
+    context.fill();
+    context.fillStyle = style.cardBg;
+    context.font = font(700, 42);
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(txn.status === "success" ? "✓" : txn.status === "failed" ? "×" : "…", centerX, cardY + 120);
+    context.textBaseline = "alphabetic";
+    context.fillStyle = style.textColor;
+    context.font = font(700, style.titleSize + 10);
+    context.fillText(status.title, centerX, cardY + 215);
+  }
+
+  let cursorY = cardY + 290;
+  if (visibility.receiverName) {
+    context.fillStyle = style.mutedColor;
+    context.font = font(500, style.bodySize + 8);
+    context.fillText(txn.type === "received" ? "PAYMENT FROM" : "PAID TO", centerX, cursorY);
+    cursorY += 54;
+    context.fillStyle = style.textColor;
+    context.font = font(700, style.titleSize + 10);
+    context.fillText(ellipsize(context, txn.beneficiaryName, cardWidth - 100), centerX, cursorY);
+    cursorY += 58;
+  }
+  if (visibility.amount) {
+    context.fillStyle = style.accent;
+    context.font = font(800, style.amountSize + 24, trxnFontFamily(style.amountFont));
+    context.fillText(`${txn.type === "received" ? "+" : "−"} ₹${txn.amount.toFixed(2)}`, centerX, cursorY);
+    cursorY += 60;
+  }
+
+  const bankRecords = listBanks();
+  const fromBank = bankRecords.find((bank) => bank.id === txn.fromBankId)
+    ?? (txn.fromBankId ? getBank(txn.fromBankId) : undefined)
+    ?? bankRecords.find((bank) => bank.name === txn.fromBankName)
+    ?? getBankByName(txn.fromBankName);
+  const toBank = bankRecords.find((bank) => bank.id === txn.bankId)
+    ?? getBank(txn.bankId)
+    ?? bankRecords.find((bank) => bank.name === txn.bankName)
+    ?? getBankByName(txn.bankName);
+  const [fromLogo, toLogo] = await Promise.all([
+    fromBank?.logoUrl ? loadImage(fromBank.logoUrl) : Promise.resolve(null),
+    toBank?.logoUrl ? loadImage(toBank.logoUrl) : Promise.resolve(null),
+  ]);
+  const columnsY = Math.max(cursorY + 24, cardY + 500);
+  const columnGap = 24;
+  const columnWidth = (cardWidth - 100 - columnGap) / 2;
+  if (visibility.senderBank || visibility.senderAccount) {
+    drawTrxnBankBlock(context, "DEBITED FROM", txn.fromBankName || fromBank?.name || "Bank", txn.fromAccountMasked || "Account", fromLogo, cardX + 40, columnsY, columnWidth, style, font);
+  }
+  if (visibility.receiverBank || visibility.receiverAccount) {
+    drawTrxnBankBlock(context, "TRANSFER TO", txn.bankName || toBank?.name || "UPI", txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : txn.upiId || "UPI", toLogo, cardX + 60 + columnWidth + columnGap, columnsY, columnWidth, style, font);
+  }
+
+  context.strokeStyle = `${style.mutedColor}55`;
+  context.beginPath();
+  context.moveTo(cardX + 48, columnsY + 250);
+  context.lineTo(cardX + cardWidth - 48, columnsY + 250);
+  context.stroke();
+  const date = new Date(txn.createdAt);
+  const rows: Array<[string, string]> = [
+    ...(visibility.date ? [["Date", date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })] as [string, string]] : []),
+    ...(visibility.time ? [["Time", date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })] as [string, string]] : []),
+    ...(visibility.status ? [["Status", `${status.title} · Simulated`] as [string, string]] : []),
+    ...(visibility.paymentMode ? [["Payment method", txn.upiId ? "UPI · simulated" : "Bank account · simulated"] as [string, string]] : []),
+    ...(visibility.bankingName ? [["Transaction ID", txn.txnId] as [string, string]] : []),
+    ...(visibility.utr ? [["Reference / UTR", txn.utr] as [string, string]] : []),
+    ...(visibility.remarks && txn.note ? [["Remarks", txn.note] as [string, string]] : []),
+  ];
+  let rowY = columnsY + 310;
+  for (const [label, value] of rows) {
+    if (rowY > cardY + cardHeight - 100) break;
+    context.textAlign = "left";
+    context.fillStyle = style.mutedColor;
+    context.font = font(500, style.bodySize + 5);
+    context.fillText(label, cardX + 54, rowY);
+    context.textAlign = "right";
+    context.fillStyle = style.textColor;
+    context.font = font(600, style.bodySize + 5);
+    context.fillText(ellipsize(context, value, cardWidth - 108), cardX + cardWidth - 54, rowY);
+    rowY += 60;
+  }
+  context.textAlign = "center";
+  context.fillStyle = style.mutedColor;
+  context.font = font(600, style.bodySize);
+  const footer = [visibility.poweredBy ? style.poweredByText || settings.receiptPoweredBy : "", visibility.footer ? style.footerText || settings.receiptFooter : ""]
+    .filter(Boolean).join(" · ");
+  context.fillText(ellipsize(context, `${footer} · Simulated receipt · Not bank confirmed`, cardWidth - 80), centerX, cardY + cardHeight - 38);
+
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the receipt image."))), "image/png", 1);
+  });
+}
+
+function drawTrxnBankBlock(
+  context: CanvasRenderingContext2D,
+  label: string,
+  bankName: string,
+  maskedAccount: string,
+  logo: HTMLImageElement | null,
+  x: number,
+  y: number,
+  width: number,
+  style: TrxnIntStyle,
+  font: (weight: number, size: number) => string,
+) {
+  roundRect(context, x, y, width, 225, Math.min(style.radius, 28));
+  context.fillStyle = style.bg;
+  context.fill();
+  context.textAlign = "center";
+  context.fillStyle = style.mutedColor;
+  context.font = font(700, 16);
+  context.fillText(label, x + width / 2, y + 26);
+  if (logo) {
+    const side = 58;
+    context.drawImage(logo, x + (width - side) / 2, y + 40, side, side);
+  }
+  context.fillStyle = style.textColor;
+  context.font = font(700, 20);
+  context.fillText(ellipsize(context, bankName, width - 24), x + width / 2, y + 128);
+  context.fillStyle = style.mutedColor;
+  context.font = font(500, 17);
+  context.fillText(ellipsize(context, maskedAccount, width - 24), x + width / 2, y + 164);
 }
 
 /**

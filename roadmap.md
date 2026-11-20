@@ -38,6 +38,8 @@
 - [x] Add PHONE PE-only Admin controls for detail field visibility, editable labels, layout styling, action visibility, and footer branding
 - [x] Keep downloaded PHONE PE receipts consistent with on-screen details and preserve the existing powered-by logo
 - [ ] Verify PHONE PE detail and receipt presentation in a real transaction session; the current preview has no accessible record for the open transaction
+- [x] Make database-hydrated app settings authoritative, publish confirmed Admin saves immediately, and apply the selected TRXN INT preset to live transaction history/details/receipts
+- [ ] Verify Admin Save Changes round-trip and restore test values; blocked because the preview remains at the password gate
 - [x] Align PHONE PE History and transaction details with the latest uploaded references, preserving real saved transaction data and existing logos
 - [x] Add the referenced support/security information without claiming biometric features are enabled or creating visual assets
 - [ ] Verify the saved-record History → Details → Share Receipt → History flow and Admin presentation settings; preview account has no saved transactions, and the Median APK is not available here

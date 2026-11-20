@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Loader2, Check, Sun, Moon } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { useAppSettings, applyTheme, ACCENTS } from "@/lib/app-settings";
+import { useAppSettings, applyTheme, applySettingsRecord, ACCENTS } from "@/lib/app-settings";
 import { adminUpdateSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle } from "./ui";
 
@@ -15,9 +15,12 @@ export function ThemeManager() {
     applyTheme({ ...settings, themeMode: mode });
     setSaving("mode");
     try {
-      await update({ data: { theme_mode: mode } });
+      const result = await update({ data: { theme_mode: mode } });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       toast.success(`${mode === "dark" ? "Dark" : "Light"} theme applied`);
     } catch {
+      applyTheme(settings);
       toast.error("Failed");
     } finally {
       setSaving(null);
@@ -28,9 +31,12 @@ export function ThemeManager() {
     applyTheme({ ...settings, accent });
     setSaving(accent);
     try {
-      await update({ data: { accent } });
+      const result = await update({ data: { accent } });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       toast.success(`${ACCENTS[accent]?.label} accent applied`);
     } catch {
+      applyTheme(settings);
       toast.error("Failed");
     } finally {
       setSaving(null);

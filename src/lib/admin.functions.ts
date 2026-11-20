@@ -94,11 +94,21 @@ export const adminUpdateSettings = createServerFn({ method: "POST" })
     for (const k of SETTINGS_FIELDS) {
       if (Object.prototype.hasOwnProperty.call(data, k)) patch[k] = data[k];
     }
+    if (Object.prototype.hasOwnProperty.call(data, "extras")) {
+      const { data: current, error: readError } = await supabaseAdmin
+        .from("app_settings")
+        .select("extras")
+        .eq("id", "global")
+        .maybeSingle();
+      if (readError) throw readError;
+      const currentExtras = ((current as { extras: Record<string, unknown> } | null)?.extras ?? {}) as Record<string, unknown>;
+      patch.extras = deepMerge(currentExtras, (data.extras as Record<string, unknown>) ?? {});
+    }
     const { data: row, error } = await supabaseAdmin
       .from("app_settings")
       .upsert(patch as never, { onConflict: "id" })
       .select()
-      .maybeSingle();
+      .single();
     if (error) {
       console.error("[adminUpdateSettings]", error, patch);
       throw error;
@@ -116,11 +126,12 @@ export const adminPatchExtras = createServerFn({ method: "POST" })
     await assertAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Ensure exactly one settings row exists.
-    const { data: row } = await supabaseAdmin
+    const { data: row, error: readError } = await supabaseAdmin
       .from("app_settings")
       .select("extras")
       .eq("id", "global")
       .maybeSingle();
+    if (readError) throw readError;
     const current = ((row as { extras: Record<string, unknown> } | null)?.extras ?? {}) as Record<string, unknown>;
     const merged = deepMerge(current, data);
     const { data: updated, error } = await supabaseAdmin
@@ -130,7 +141,7 @@ export const adminPatchExtras = createServerFn({ method: "POST" })
         { onConflict: "id" },
       )
       .select()
-      .maybeSingle();
+      .single();
     if (error) {
       console.error("[adminPatchExtras]", error, data);
       throw error;
@@ -138,7 +149,7 @@ export const adminPatchExtras = createServerFn({ method: "POST" })
     return updated;
   });
 
-/** Batch save: replace first-class settings columns AND extras in a single upsert. */
+/** Batch save changed settings columns and merge changed extras without replacing sibling settings. */
 export const adminSaveAllSettings = createServerFn({ method: "POST" })
   .inputValidator((data: { core: Record<string, unknown>; extras: Record<string, unknown> }) => data)
   .handler(async ({ data }) => {
@@ -149,12 +160,21 @@ export const adminSaveAllSettings = createServerFn({ method: "POST" })
       if (k === "extras") continue;
       if (Object.prototype.hasOwnProperty.call(data.core, k)) patch[k] = data.core[k];
     }
-    patch.extras = data.extras;
+    if (Object.keys(data.extras).length > 0) {
+      const { data: current, error: readError } = await supabaseAdmin
+        .from("app_settings")
+        .select("extras")
+        .eq("id", "global")
+        .maybeSingle();
+      if (readError) throw readError;
+      const currentExtras = ((current as { extras: Record<string, unknown> } | null)?.extras ?? {}) as Record<string, unknown>;
+      patch.extras = deepMerge(currentExtras, data.extras);
+    }
     const { data: updated, error } = await supabaseAdmin
       .from("app_settings")
       .upsert(patch as never, { onConflict: "id" })
       .select()
-      .maybeSingle();
+      .single();
     if (error) {
       console.error("[adminSaveAllSettings]", error, patch);
       throw error;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Save, Undo2, RotateCcw, Layers } from "lucide-react";
 import { toast } from "sonner";
-import { applySavedSettings, useAppSettings, type AppSettings, DEFAULT_PURE_PHONE_STYLE_CONFIG, FONTS, UI_PRESETS } from "@/lib/app-settings";
+import { applySettingsRecord, useAppSettings, type AppSettings, DEFAULT_PURE_PHONE_STYLE_CONFIG, FONTS, UI_PRESETS } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "./AppearanceManager";
 import { Card, SectionTitle, PrimaryButton } from "./ui";
@@ -67,8 +67,9 @@ export function HomeDesigner() {
   const doSave = async () => {
     setSaving(true);
     try {
-      await save({ data: splitForSave(draft) });
-      applySavedSettings(draft);
+      const result = await save({ data: splitForSave(draft, saved) });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       toast.success("Home screen saved — live for every user");
     } catch {
       toast.error("Could not save");

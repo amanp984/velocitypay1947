@@ -25,9 +25,14 @@ import { DEFAULT_TRXN_INT, normalizeTrxnInt, type TrxnIntConfig } from "./trxn-i
 import { DEFAULT_HOME_INT, normalizeHomeInt, type HomeIntConfig } from "./home-int";
 import { DEFAULT_BH_INT, normalizeBhInt, type BhIntConfig } from "./bnh-int";
 import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from "./receipt-int";
-import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, type SizeLayoutConfig } from "./size-layout";
+import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, rootFontSize, type SizeLayoutConfig } from "./size-layout";
 import { DEFAULT_ACCOUNT_VISIBILITY, normalizeAccountVisibility, type AccountVisibility } from "./account-config";
 import { DEFAULT_PHONE_PE_EDITOR, normalizePhonePeEditor, type PhonePeEditorConfig } from "./phone-pe-visual-editor";
+import {
+  DEFAULT_TRANSACTION_INTERFACE,
+  normalizeTransactionInterface,
+  type TransactionInterfaceKey,
+} from "./transaction-interface";
 
 
 // ─── Accent catalog (15 presets) ──────────────────────────────────────────
@@ -653,6 +658,7 @@ export type AppSettings = {
   appLogoUrl: string;
 
   uiPreset: string;
+  transactionInterface: TransactionInterfaceKey;
   naaaviiPresetAvailable: boolean;
   naaaviiConfig: NaaaviiConfig;
   purePhoneStylePresetAvailable: boolean;
@@ -745,6 +751,7 @@ const DEFAULTS: AppSettings = {
   appLogoUrl: "",
 
   uiPreset: "classic",
+  transactionInterface: DEFAULT_TRANSACTION_INTERFACE,
   naaaviiPresetAvailable: true,
   naaaviiConfig: DEFAULT_NAAAVII_CONFIG,
   purePhoneStylePresetAvailable: true,
@@ -819,6 +826,13 @@ const isBrowser = typeof window !== "undefined";
 const CACHE_KEY = "upi.appsettings.v2";
 
 let _settings: AppSettings = DEFAULTS;
+export type SettingsLoadStatus = "loading" | "ready" | "error";
+export type SettingsLoadState = { status: SettingsLoadStatus; error: string };
+const SERVER_SETTINGS_LOAD_STATE: SettingsLoadState = { status: "loading", error: "" };
+let _settingsLoadState: SettingsLoadState = { status: "loading", error: "" };
+let _settingsVersion = 0;
+let _settingsLoadPromise: Promise<void> | null = null;
+let _settingsRealtimeStarted = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => {
@@ -859,7 +873,7 @@ type DBSettings = {
   receipt_bank_name: string;
   receipt_theme: string;
   success_message: string;
-  extras: Record<string, unknown> | null;
+  extras: unknown;
 };
 
 function mapSettings(r: DBSettings): AppSettings {
@@ -873,7 +887,9 @@ function mapSettings(r: DBSettings): AppSettings {
     receiptTheme: r.receipt_theme,
     successMessage: r.success_message,
   };
-  const extras = (r.extras ?? {}) as Partial<AppSettings>;
+  const extras = r.extras && typeof r.extras === "object" && !Array.isArray(r.extras)
+    ? r.extras as Partial<AppSettings>
+    : {};
   const merged = mergeDeep(base, extras);
   merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
   merged.successConfig = normalizeSuccessConfig(merged.successConfig);
@@ -891,6 +907,8 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
+  merged.transactionInterface = normalizeTransactionInterface(merged.transactionInterface);
+  if (!UI_PRESETS[merged.uiPreset]) merged.uiPreset = "classic";
   return merged;
 }
 
@@ -924,7 +942,19 @@ export function applyTheme(s: AppSettings) {
   const purePhoneConfig = normalizePurePhoneStyleConfig(s.purePhoneStyleConfig);
   const phonePeConfig = normalizePhonePeConfig(s.phonePeConfig);
   root.dataset.uiPreset = s.uiPreset;
-  root.classList.toggle("dark", !naaavii && !purePhone && !phonePe && s.themeMode === "dark");
+  root.dataset.transactionInterface = s.transactionInterface;
+  root.dataset.textScale = s.textScale;
+  root.dataset.listDensity = s.listDensity;
+  root.classList.toggle("dark", s.themeMode === "dark");
+
+  const textScale = (value: AppSettings["textScale"]) => value === "small" ? 0.875 : value === "large" ? 1.125 : 1;
+  const presetTextScale = naaavii ? textScale(naaaviiConfig.textScale) : 1;
+  const textScaleFactor = textScale(s.textScale) * presetTextScale;
+  root.style.setProperty("--text-scale-factor", String(textScaleFactor));
+  const sizeLayout = normalizeSizeLayout(s.sizeLayout);
+  applySizeLayout(sizeLayout);
+  const activeScreenScale = Number(root.dataset.screenScale) || 1;
+  root.style.fontSize = `${rootFontSize(sizeLayout, activeScreenScale) * textScaleFactor}px`;
 
   const accent = ACCENTS[s.accent] ?? ACCENTS.green;
   const primary = naaavii
@@ -937,11 +967,11 @@ export function applyTheme(s: AppSettings) {
   root.style.setProperty("--primary", primary);
   root.style.setProperty("--bank", primary);
   root.style.setProperty("--ring", primary);
-  root.style.setProperty("--bank-surface", naaavii || purePhone || phonePe ? `color-mix(in oklab, ${primary} 10%, white)` : accent.surface);
+  root.style.setProperty("--bank-surface", naaavii || purePhone || phonePe ? `color-mix(in oklab, ${primary} 10%, var(--background))` : accent.surface);
   root.style.setProperty("--sidebar-primary", primary);
   root.style.setProperty("--accent", primary);
 
-  if (naaavii || purePhone || phonePe) {
+  if ((naaavii || purePhone || phonePe) && s.themeMode === "light") {
     const bg = phonePe ? phonePeConfig.colors.background : purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
     root.style.setProperty("--background", bg);
     const neutralText = purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)";
@@ -962,14 +992,8 @@ export function applyTheme(s: AppSettings) {
     const buttonRadius = phonePe ? `${phonePeConfig.layout.buttonRadius}px` : purePhone ? purePhoneConfig.buttonRadius : naaaviiConfig.buttonRadius;
     root.style.setProperty("--radius-card", s.cardRadiusOverride || cardRadius);
     root.style.setProperty("--radius-button", s.buttonRadiusOverride || buttonRadius);
-    document.body.style.fontSize = phonePe
-      ? `${phonePeConfig.typography.fontSize}px`
-      : naaavii
-      ? naaaviiConfig.textScale === "small" ? "14px" : naaaviiConfig.textScale === "large" ? "17px" : "16px"
-      : "16px";
   } else {
     for (const variable of ["--background", "--foreground", "--card", "--card-foreground", "--secondary", "--muted", "--muted-foreground", "--border", "--input", "--success", "--success-surface"]) root.style.removeProperty(variable);
-    document.body.style.removeProperty("font-size");
     if (s.backgroundOverride) root.style.setProperty("--background", s.backgroundOverride); else root.style.removeProperty("--background");
     if (s.cardOverride) root.style.setProperty("--card", s.cardOverride); else root.style.removeProperty("--card");
     if (s.errorColor) root.style.setProperty("--destructive", s.errorColor); else root.style.removeProperty("--destructive");
@@ -977,16 +1001,12 @@ export function applyTheme(s: AppSettings) {
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
   root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", phonePe ? `${phonePeConfig.layout.cardRadius}px` : naaavii ? s.cardRadiusOverride || naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : s.cardRadiusOverride || preset.cardRadius);
-  root.style.setProperty("--radius-button", phonePe ? `${phonePeConfig.layout.buttonRadius}px` : naaavii ? s.buttonRadiusOverride || naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : s.buttonRadiusOverride || preset.buttonRadius);
+  root.style.setProperty("--radius-card", s.cardRadiusOverride || (phonePe ? `${phonePeConfig.layout.cardRadius}px` : naaavii ? naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : preset.cardRadius));
+  root.style.setProperty("--radius-button", s.buttonRadiusOverride || (phonePe ? `${phonePeConfig.layout.buttonRadius}px` : naaavii ? naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : preset.buttonRadius));
   const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
   root.style.setProperty(
     "--ui-density",
-    phonePe
-      ? `${phonePeConfig.layout.sectionSpacing}px`
-      : purePhone
-      ? purePhoneConfig.density === "compact" ? "0.75rem" : purePhoneConfig.density === "comfortable" ? "1.25rem" : "1rem"
-      : s.compactMode ? "0.7rem" : densityMap[s.listDensity] || preset.density,
+    s.compactMode ? "0.7rem" : densityMap[s.listDensity] || preset.density,
   );
   const shadowMap: Record<string, string> = {
     none: "none",
@@ -995,12 +1015,21 @@ export function applyTheme(s: AppSettings) {
     lg: "0 10px 28px rgba(0,0,0,.12)",
     xl: "0 20px 40px rgba(0,0,0,.16)",
   };
-  root.style.setProperty("--shadow-card", naaavii || purePhone || phonePe ? preset.shadow : shadowMap[s.shadowStrength] || preset.shadow);
+  const shadowSteps: AppSettings["shadowStrength"][] = ["none", "sm", "md", "lg", "xl"];
+  const strengthIndex = Math.max(0, shadowSteps.indexOf(s.shadowStrength));
+  const floatingStrength = shadowSteps[Math.min(shadowSteps.length - 1, strengthIndex + 1)] ?? s.shadowStrength;
+  const configuredShadow = shadowMap[s.shadowStrength] ?? preset.shadow;
+  const activeShadow = s.cardElevation === "flat"
+    ? "none"
+    : s.cardElevation === "floating" && s.shadowStrength !== "none"
+      ? shadowMap[floatingStrength] ?? configuredShadow
+      : configuredShadow;
+  root.style.setProperty("--shadow-card", activeShadow);
 
   // Data attributes for CSS hooks (used by header/nav/anim components if desired)
   root.dataset.iconStyle = s.iconStyle;
   root.dataset.headerStyle = s.headerStyle;
-  root.dataset.bottomNavStyle = naaavii ? naaaviiConfig.bottomNavStyle : phonePe ? "labels" : s.bottomNavStyle;
+  root.dataset.bottomNavStyle = naaavii ? naaaviiConfig.bottomNavStyle : s.bottomNavStyle;
   root.dataset.successAnim = s.successAnimationStyle;
   root.dataset.glass = s.glassEffect ? "on" : "off";
   root.dataset.elevation = s.cardElevation;
@@ -1027,14 +1056,20 @@ export function applyTheme(s: AppSettings) {
     document.title = `${documentAppName} — UPI Payments`;
   }
 
-  // Size & Layout wins over the legacy text/radius knobs (applied last).
-  applySizeLayout(normalizeSizeLayout(s.sizeLayout));
 }
 
 function setLocal(s: AppSettings) {
   _settings = s;
-  if (isBrowser) localStorage.setItem(CACHE_KEY, JSON.stringify(s));
+  _settingsVersion += 1;
+  if (isBrowser) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(s));
+    } catch {
+      // The database remains authoritative; the local cache is optional.
+    }
+  }
   applyTheme(s);
+  _settingsLoadState = { status: "ready", error: "" };
   emit();
 }
 
@@ -1043,24 +1078,55 @@ export function applySavedSettings(s: AppSettings) {
   setLocal(s);
 }
 
-let _hydrated = false;
-export async function hydrateSettings() {
-  if (!isBrowser) return;
-  if (_hydrated) return;
-  _hydrated = true;
-  const { data } = await supabase.from("app_settings").select("*").eq("id", "global").maybeSingle();
-  if (data) setLocal(mapSettings(data as unknown as DBSettings));
+export function applySettingsRecord(record: DBSettings) {
+  const next = mapSettings(record);
+  setLocal(next);
+  return next;
+}
 
-  supabase
-    .channel("app_settings_rt")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "app_settings" },
-      (payload) => {
-        if (payload.new) setLocal(mapSettings(payload.new as unknown as DBSettings));
-      },
-    )
-    .subscribe();
+function setLoadState(status: SettingsLoadStatus, error = "") {
+  _settingsLoadState = { status, error };
+  emit();
+}
+
+export async function hydrateSettings(force = false) {
+  if (!isBrowser) return;
+  if (_settingsLoadPromise) return _settingsLoadPromise;
+  if (_settingsLoadState.status === "ready" && !force) return;
+
+  setLoadState("loading");
+  const versionAtStart = _settingsVersion;
+  const task = (async () => {
+    if (!_settingsRealtimeStarted) {
+      _settingsRealtimeStarted = true;
+      supabase
+        .channel("app_settings_rt")
+        .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, (payload) => {
+          const row = payload.new as { id?: unknown } | null;
+          if (row?.id === "global") applySettingsRecord(payload.new as unknown as DBSettings);
+        })
+        .subscribe();
+    }
+
+    try {
+      const { data, error } = await supabase.from("app_settings").select("*").eq("id", "global").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("The saved settings record was not found.");
+      if (_settingsVersion === versionAtStart) applySettingsRecord(data as unknown as DBSettings);
+      else setLoadState("ready");
+    } catch (error) {
+      if (_settingsLoadState.status !== "ready") {
+        console.error("[app-settings] Could not load saved settings", error);
+        setLoadState("error", "Saved settings could not be loaded. Please try again.");
+      }
+    }
+  })();
+  _settingsLoadPromise = task;
+  try {
+    await task;
+  } finally {
+    _settingsLoadPromise = null;
+  }
 }
 
 if (isBrowser) void hydrateSettings();
@@ -1070,4 +1136,8 @@ export function getSettings() {
 }
 export function useAppSettings(): AppSettings {
   return useSyncExternalStore(subscribe, getSettings, () => DEFAULTS);
+}
+
+export function useAppSettingsLoadState(): SettingsLoadState {
+  return useSyncExternalStore(subscribe, () => _settingsLoadState, () => SERVER_SETTINGS_LOAD_STATE);
 }

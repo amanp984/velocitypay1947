@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   useAppSettings,
   applyTheme,
+  applySettingsRecord,
   ACCENTS,
   UI_PRESETS,
   FONTS,
@@ -21,22 +22,26 @@ import { InterfaceDesigner } from "./InterfaceDesigner";
 
 
 // Map draft AppSettings → { core, extras } as expected by adminSaveAllSettings.
-export function splitForSave(s: AppSettings) {
-  const core = {
-    theme_mode: s.themeMode,
-    accent: s.accent,
-    receipt_powered_by: s.receiptPoweredBy,
-    receipt_footer: s.receiptFooter,
-    receipt_bank_name: s.receiptBankName,
-    receipt_theme: s.receiptTheme,
-    success_message: s.successMessage,
-  };
-  const extras: Record<string, unknown> = {
+type SettingsSaveParts = { core: Record<string, unknown>; extras: Record<string, unknown> };
+
+function settingsSaveParts(s: AppSettings): SettingsSaveParts {
+  return {
+    core: {
+      theme_mode: s.themeMode,
+      accent: s.accent,
+      receipt_powered_by: s.receiptPoweredBy,
+      receipt_footer: s.receiptFooter,
+      receipt_bank_name: s.receiptBankName,
+      receipt_theme: s.receiptTheme,
+      success_message: s.successMessage,
+    },
+    extras: {
     appName: s.appName,
     shortName: s.shortName,
     footerName: s.footerName,
     appLogoUrl: s.appLogoUrl,
     uiPreset: s.uiPreset,
+    transactionInterface: s.transactionInterface,
     naaaviiPresetAvailable: s.naaaviiPresetAvailable,
     naaaviiConfig: s.naaaviiConfig,
     purePhoneStylePresetAvailable: s.purePhoneStylePresetAvailable,
@@ -87,9 +92,18 @@ export function splitForSave(s: AppSettings) {
     bhInt: s.bhInt,
     receiptInt: s.receiptInt,
     sizeLayout: s.sizeLayout,
-    accountVisibility: s.accountVisibility,
+      accountVisibility: s.accountVisibility,
+    },
   };
-  return { core, extras };
+}
+
+export function splitForSave(s: AppSettings, baseline?: AppSettings): SettingsSaveParts {
+  const current = settingsSaveParts(s);
+  if (!baseline) return current;
+  const previous = settingsSaveParts(baseline);
+  const changed = (next: Record<string, unknown>, prior: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(prior[key])));
+  return { core: changed(current.core, previous.core), extras: changed(current.extras, previous.extras) };
 }
 
 
@@ -136,10 +150,9 @@ export function AppearanceManager() {
   const doSave = async () => {
     setSavingAll(true);
     try {
-      const { core, extras } = splitForSave(draft);
-      await save({ data: { core, extras } });
-      // Apply immediately for the current tab; other tabs pick it up via realtime.
-      applyTheme(draft);
+      const result = await save({ data: splitForSave(draft, saved) });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       setJustSaved(true);
       toast.success("✓ Settings Saved Successfully");
       setTimeout(() => {

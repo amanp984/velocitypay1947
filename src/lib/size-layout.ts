@@ -121,10 +121,12 @@ export function rootFontSize(cfg: SizeLayoutConfig, screen: 1 | number = 1) {
 export function applySizeLayout(cfg: SizeLayoutConfig) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  const textScale = Number(root.style.getPropertyValue("--text-scale-factor")) || 1;
+  const screenScale = Number(root.dataset.screenScale) || 1;
   const w = WIDTH_PRESETS[cfg.width];
   const gap = SPACING_STEPS[cfg.cardSpacing].mult * w.gap;
 
-  root.style.fontSize = `${rootFontSize(cfg)}px`;
+  root.style.fontSize = `${rootFontSize(cfg, screenScale) * textScale}px`;
   root.style.setProperty("--ui-scale", String(cfg.uiScale));
   root.style.setProperty("--screen-pad", `${1.25 * w.pad}rem`);
   root.style.setProperty("--card-gap", `${0.75 * gap}rem`);
@@ -148,9 +150,12 @@ export function useScreenScale(cfg: SizeLayoutConfig, screen: "home" | "bh" | "r
   useEffect(() => {
     if (!enabled || typeof document === "undefined") return;
     const root = document.documentElement;
-    root.style.fontSize = `${rootFontSize(cfg, mult)}px`;
+    const textScale = Number(root.style.getPropertyValue("--text-scale-factor")) || 1;
+    root.dataset.screenScale = String(mult);
+    root.style.fontSize = `${rootFontSize(cfg, mult) * textScale}px`;
     return () => {
-      root.style.fontSize = `${rootFontSize(cfg)}px`;
+      root.dataset.screenScale = "1";
+      root.style.fontSize = `${rootFontSize(cfg) * textScale}px`;
     };
   }, [cfg, mult, enabled]);
 }

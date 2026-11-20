@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { useAppSettings } from "@/lib/app-settings";
+import { applySettingsRecord, useAppSettings } from "@/lib/app-settings";
 import { adminUpdateSettings } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 
@@ -33,7 +33,7 @@ export function ReceiptSettings() {
   const save = async () => {
     setSaving(true);
     try {
-      await update({
+      const result = await update({
         data: {
           receipt_powered_by: f.receiptPoweredBy,
           receipt_footer: f.receiptFooter,
@@ -42,6 +42,8 @@ export function ReceiptSettings() {
           success_message: f.successMessage,
         },
       });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       toast.success("Receipt settings saved");
     } catch {
       toast.error("Failed");

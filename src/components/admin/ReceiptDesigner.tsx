@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Save, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { useAppSettings, type AppSettings } from "@/lib/app-settings";
+import { applySettingsRecord, useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "./AppearanceManager";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
@@ -99,7 +99,9 @@ export function ReceiptDesigner() {
   const doSave = async () => {
     setSaving(true);
     try {
-      await save({ data: splitForSave(draft) });
+      const result = await save({ data: splitForSave(draft, saved) });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       toast.success("Receipt interface saved — live after every payment");
     } catch {
       toast.error("Could not save");

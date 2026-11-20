@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Save, Undo2, Check } from "lucide-react";
 import { toast } from "sonner";
-import { useAppSettings, type AppSettings } from "@/lib/app-settings";
+import { applySettingsRecord, useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
-import { splitForSave } from "./AppearanceManager";
+import { TRANSACTION_INTERFACE_PRESETS, normalizeTransactionInterface, resolveTransactionInterface, transactionStyleKeyForInterface } from "@/lib/transaction-interface";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 import { useTransactions, type Transaction } from "@/lib/upi-store";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
+import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
+import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import {
   FAILED_ICONS,
   FONT_STACKS,
@@ -115,7 +117,7 @@ const opt = (arr: readonly string[]) => arr.map((v) => ({ value: v, label: v }))
 
 /**
  * TRXN INT — Transaction Interface Designer.
- * Only edits presentation config for the Transaction Details / Receipt screen.
+ * Edits the saved customer-facing transaction interface and its presentation-only presets.
  */
 export function TrxnIntDesigner() {
   const saved = useAppSettings();
@@ -128,13 +130,16 @@ export function TrxnIntDesigner() {
   const [tab, setTab] = useState<"style" | "visibility" | "text">("style");
 
   const dirty = useMemo(
-    () => JSON.stringify(draft.trxnInt) !== JSON.stringify(saved.trxnInt),
-    [draft.trxnInt, saved.trxnInt],
+    () => JSON.stringify(draft.trxnInt) !== JSON.stringify(saved.trxnInt) || draft.transactionInterface !== saved.transactionInterface,
+    [draft.trxnInt, draft.transactionInterface, saved.trxnInt, saved.transactionInterface],
   );
   useEffect(() => {
     if (!dirty) setDraft(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
+  useEffect(() => {
+    if (!dirty) setEditing(saved.trxnInt.active);
+  }, [dirty, saved.trxnInt.active]);
 
   const cfg = draft.trxnInt;
   const preset = cfg.presets[editing];
@@ -175,17 +180,30 @@ export function TrxnIntDesigner() {
   const doSave = async () => {
     setSaving(true);
     try {
-      await save({ data: splitForSave(draft) });
+      const result = await save({ data: { core: {}, extras: { trxnInt: draft.trxnInt, transactionInterface: draft.transactionInterface } } });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       toast.success("TRXN INT saved — live on every transaction");
-    } catch {
-      toast.error("Could not save");
+    } catch (error) {
+      toast.error(`Could not save: ${error instanceof Error ? error.message : "Please try again."}`);
     } finally {
       setSaving(false);
     }
   };
 
+  const discard = () => {
+    setDraft(saved);
+    setEditing(saved.trxnInt.active);
+  };
+
   const previewTxn = txns[0] ?? SAMPLE;
   const st = preset.style;
+  const previewTarget = resolveTransactionInterface(draft.transactionInterface, draft.trxnInt.active);
+  const previewContent = previewTarget.kind === "phone-pe"
+    ? <PhonePeTransactionView txn={previewTxn} settings={draft} mode="details" previewMode />
+    : previewTarget.kind === "naaavii"
+      ? <NaaaviiTransactionView txn={previewTxn} mode="details" purePhoneStyle={previewTarget.purePhoneStyle} />
+      : <TrxnIntReceipt txn={previewTxn} settings={draft} presetKey={editing} previewMode />;
 
   return (
     <div className="space-y-4">
@@ -193,12 +211,12 @@ export function TrxnIntDesigner() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <SectionTitle
             title="TRXN INT — Transaction Interface Designer"
-            subtitle="Controls only how transaction receipts look. Payment, history, UTR and bank data are untouched."
+            subtitle="Controls History, transaction details and receipt presentation. Payment and saved records are untouched."
           />
           <div className="flex items-center gap-2">
             {dirty && (
               <button
-                onClick={() => setDraft(saved)}
+                onClick={discard}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm"
               >
                 <Undo2 className="h-4 w-4" /> Discard
@@ -211,7 +229,7 @@ export function TrxnIntDesigner() {
         </div>
 
         <label className="mb-4 flex items-center justify-between rounded-xl border border-border px-3 py-2 text-sm">
-          <span className="font-medium">Use TRXN INT interfaces on the details screen</span>
+          <span className="font-medium">Use the selected transaction interface on History and details</span>
           <input
             type="checkbox"
             checked={cfg.enabled}
@@ -219,6 +237,25 @@ export function TrxnIntDesigner() {
             className="h-4 w-4 accent-primary"
           />
         </label>
+
+        <div className="mb-4">
+          <SelectField
+            label="Customer-facing transaction interface"
+            value={draft.transactionInterface}
+            options={TRANSACTION_INTERFACE_PRESETS.map((item) => ({ value: item.key, label: item.label }))}
+            onChange={(value) => {
+              const selection = normalizeTransactionInterface(value);
+              const selectedStyle = transactionStyleKeyForInterface(selection, draft.trxnInt.active);
+              setDraft((current) => ({
+                ...current,
+                transactionInterface: selection,
+                trxnInt: selectedStyle ? { ...current.trxnInt, active: selectedStyle } : current.trxnInt,
+              }));
+              if (selectedStyle) setEditing(selectedStyle);
+            }}
+          />
+          <p className="mt-1 text-xs text-muted-foreground">This selection is saved separately from Appearance &amp; Theme.</p>
+        </div>
 
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {TRXN_INT_PRESETS.map((p) => {
@@ -404,7 +441,7 @@ export function TrxnIntDesigner() {
             </div>
             <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[2rem] border-[10px] border-foreground/85 bg-background shadow-xl">
               <div className="max-h-[70vh] overflow-y-auto">
-                <TrxnIntReceipt txn={previewTxn} settings={draft} presetKey={editing} previewMode />
+                {previewContent}
               </div>
             </div>
           </div>

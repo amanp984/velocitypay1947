@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PhonePeBottomNav, PhonePeEditorProvider, PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { useTransactions } from "@/lib/upi-store";
-import { applySavedSettings, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
+import { applySettingsRecord, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "@/components/admin/AppearanceManager";
 import { Card, SectionTitle } from "@/components/admin/ui";
@@ -86,8 +86,9 @@ export function PhonePeDesigner() {
     try {
       const normalized = normalizePhonePeConfig(config);
       const next = { ...draft, phonePeConfig: normalized };
-      await save({ data: splitForSave(next) });
-      applySavedSettings(next);
+      const result = await save({ data: splitForSave(next, saved) });
+      if (!result) throw new Error("The settings update was not returned.");
+      applySettingsRecord(result);
       setDraft(next);
       toast.success("PHONE PE settings saved");
     } catch (error) {
