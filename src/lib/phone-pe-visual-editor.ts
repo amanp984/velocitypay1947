@@ -60,6 +60,7 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
   ],
   history: [
     { id: "history.heading", label: "History heading", kind: "text" },
+    { id: "history.help", label: "Help shortcut", kind: "content" },
     { id: "history.statement", label: "Statement download", kind: "content" },
     { id: "history.search", label: "Search and filters", kind: "content" },
     { id: "history.notice", label: "Simulation notice", kind: "text" },
@@ -72,6 +73,7 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "details.transfer", label: "Transfer details", kind: "content" },
     { id: "details.actions", label: "Transaction actions", kind: "content" },
     { id: "details.support", label: "Support information", kind: "content" },
+    { id: "details.security", label: "Security information", kind: "content" },
     { id: "details.disclosure", label: "Simulation disclosure", kind: "text" },
   ],
   success: [
@@ -81,6 +83,7 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "success.transfer", label: "Transfer details", kind: "content" },
     { id: "success.actions", label: "Transaction actions", kind: "content" },
     { id: "success.support", label: "Support information", kind: "content" },
+    { id: "success.security", label: "Security information", kind: "content" },
     { id: "success.disclosure", label: "Simulation disclosure", kind: "text" },
   ],
   receipt: [

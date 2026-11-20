@@ -131,6 +131,22 @@ export type PhonePeHomeContent = {
   metals: boolean;
 };
 
+export type PhonePeHistoryConfig = {
+  pageBackground: string;
+  searchBackground: string;
+  showHelp: boolean;
+  showStatements: boolean;
+  showSearch: boolean;
+  showFilters: boolean;
+  showSimulationNotice: boolean;
+  showMonthlyTotals: boolean;
+  showStatus: boolean;
+  showRecipientAccount: boolean;
+  showRecipientBank: boolean;
+  showSource: boolean;
+  rowPadding: number;
+};
+
 export type PhonePePromo = {
   id: string;
   title: string;
@@ -145,6 +161,7 @@ export type PhonePeConfig = {
   enabled: boolean;
   sections: Record<PhonePeSectionId, boolean>;
   homeContent: PhonePeHomeContent;
+  history: PhonePeHistoryConfig;
   colors: {
     primary: string;
     secondary: string;
@@ -182,6 +199,11 @@ export type PhonePeConfig = {
     loansTitle: string;
     metalsTitle: string;
     historyTitle: string;
+    supportTitle: string;
+    supportDescription: string;
+    securityTitle: string;
+    securityDescription: string;
+    securityAction: string;
   };
   actions: PhonePeAction[];
   promos: PhonePePromo[];
@@ -190,6 +212,7 @@ export type PhonePeConfig = {
   receipt: {
     headerColor: string;
     backgroundColor: string;
+    pageBackground: string;
     successIconColor: string;
     showSuccessIcon: boolean;
     showLogo: boolean;
@@ -200,6 +223,8 @@ export type PhonePeConfig = {
     showDateTime: boolean;
     showPaymentMethod: boolean;
     showStatus: boolean;
+    showSupport: boolean;
+    showSecurityPromo: boolean;
     actionsVisible: {
       sendAgain: boolean;
       viewHistory: boolean;
@@ -256,6 +281,21 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
   enabled: true,
   sections: PHONE_PE_SECTIONS,
   homeContent: PHONE_PE_HOME_CONTENT,
+  history: {
+    pageBackground: "#ffffff",
+    searchBackground: "#f8f3fc",
+    showHelp: true,
+    showStatements: true,
+    showSearch: true,
+    showFilters: true,
+    showSimulationNotice: true,
+    showMonthlyTotals: true,
+    showStatus: true,
+    showRecipientAccount: true,
+    showRecipientBank: true,
+    showSource: true,
+    rowPadding: 22,
+  },
   colors: {
     primary: "#5f259f",
     secondary: "#7b3fc5",
@@ -289,6 +329,11 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     loansTitle: "Loans",
     metalsTitle: "Gold, Silver & Platinum",
     historyTitle: "History",
+    supportTitle: "Contact Support",
+    supportDescription: "Demo support information is not configured.",
+    securityTitle: "Fingerprint security",
+    securityDescription: "Biometric payments are not enabled in this demo. Check your device settings for available security options.",
+    securityAction: "Device security help",
   },
   actions: [
     { id: "mobile", label: "To Mobile Number", icon: "Smartphone", to: "/pay-anyone", enabled: true },
@@ -310,6 +355,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
   receipt: {
     headerColor: "#15803d",
     backgroundColor: "#ffffff",
+    pageBackground: "#f4f4f5",
     successIconColor: "#15803d",
     showSuccessIcon: true,
     showLogo: true,
@@ -320,6 +366,8 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     showDateTime: true,
     showPaymentMethod: true,
     showStatus: true,
+    showSupport: true,
+    showSecurityPromo: true,
     actionsVisible: { sendAgain: true, viewHistory: true, splitExpense: true, shareReceipt: true },
     showPromo: false,
     fontSizeScale: 1,
@@ -359,6 +407,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
   const source = input && input.version === 1 ? input : {};
   const colors = { ...DEFAULT_PHONE_PE_CONFIG.colors, ...(source.colors ?? {}) };
   const copy = { ...DEFAULT_PHONE_PE_CONFIG.copy, ...(source.copy ?? {}) };
+  const history = { ...DEFAULT_PHONE_PE_CONFIG.history, ...(source.history ?? {}) };
   const typography = { ...DEFAULT_PHONE_PE_CONFIG.typography, ...(source.typography ?? {}) };
   const layout = { ...DEFAULT_PHONE_PE_CONFIG.layout, ...(source.layout ?? {}) };
   const receipt = { ...DEFAULT_PHONE_PE_CONFIG.receipt, ...(source.receipt ?? {}) };
@@ -403,6 +452,21 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     enabled: source.enabled !== false,
     sections: Object.fromEntries(Object.entries(sections).map(([key, value]) => [key, value !== false])) as Record<PhonePeSectionId, boolean>,
     homeContent: Object.fromEntries(Object.entries(homeContent).map(([key, value]) => [key, value !== false])) as PhonePeHomeContent,
+    history: {
+      pageBackground: validColor(history.pageBackground, DEFAULT_PHONE_PE_CONFIG.history.pageBackground),
+      searchBackground: validColor(history.searchBackground, DEFAULT_PHONE_PE_CONFIG.history.searchBackground),
+      showHelp: history.showHelp !== false,
+      showStatements: history.showStatements !== false,
+      showSearch: history.showSearch !== false,
+      showFilters: history.showFilters !== false,
+      showSimulationNotice: history.showSimulationNotice !== false,
+      showMonthlyTotals: history.showMonthlyTotals !== false,
+      showStatus: history.showStatus !== false,
+      showRecipientAccount: history.showRecipientAccount !== false,
+      showRecipientBank: history.showRecipientBank !== false,
+      showSource: history.showSource !== false,
+      rowPadding: clamp(history.rowPadding, 12, 36, DEFAULT_PHONE_PE_CONFIG.history.rowPadding),
+    },
     colors: Object.fromEntries(Object.entries(DEFAULT_PHONE_PE_CONFIG.colors).map(([key, fallback]) => [key, validColor(colors[key as keyof typeof colors], fallback)])) as PhonePeConfig["colors"],
     typography: {
       fontKey: FONTS[typography.fontKey] ? typography.fontKey : DEFAULT_PHONE_PE_CONFIG.typography.fontKey,
@@ -423,7 +487,8 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     },
     copy: Object.fromEntries(Object.entries(DEFAULT_PHONE_PE_CONFIG.copy).map(([key, fallback]) => {
       const value = copy[key as keyof typeof copy];
-      return [key, typeof value === "string" ? value.slice(0, 72) : fallback];
+      const maxLength = key === "securityDescription" ? 180 : key === "supportDescription" ? 120 : 72;
+      return [key, typeof value === "string" ? value.slice(0, maxLength) : fallback];
     })) as PhonePeConfig["copy"],
     actions,
     promos,
@@ -432,6 +497,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     receipt: {
       headerColor: validColor(receipt.headerColor, DEFAULT_PHONE_PE_CONFIG.receipt.headerColor),
       backgroundColor: validColor(receipt.backgroundColor, DEFAULT_PHONE_PE_CONFIG.receipt.backgroundColor),
+      pageBackground: validColor(receipt.pageBackground, DEFAULT_PHONE_PE_CONFIG.receipt.pageBackground),
       successIconColor: validColor(receipt.successIconColor, DEFAULT_PHONE_PE_CONFIG.receipt.successIconColor),
       showSuccessIcon: receipt.showSuccessIcon !== false,
       showLogo: receipt.showLogo !== false,
@@ -442,6 +508,8 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
       showDateTime: receipt.showDateTime !== false,
       showPaymentMethod: receipt.showPaymentMethod !== false,
       showStatus: receipt.showStatus !== false,
+      showSupport: receipt.showSupport !== false,
+      showSecurityPromo: receipt.showSecurityPromo !== false,
       actionsVisible: {
         sendAgain: receipt.actionsVisible?.sendAgain !== false,
         viewHistory: receipt.actionsVisible?.viewHistory !== false,
