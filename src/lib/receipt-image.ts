@@ -1,11 +1,11 @@
-import { listBanks, type BankRow, type Transaction } from "@/lib/upi-store";
+import { formatINR, listBanks, type BankRow, type Transaction } from "@/lib/upi-store";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { getSettings, FONTS } from "@/lib/app-settings";
 import { statusUi } from "@/lib/txn-status";
 import { maskPhonePeAccount } from "@/lib/pure-phone-history";
-import { fontFamily as trxnFontFamily, type TrxnIntStyle } from "@/lib/trxn-int";
+import { fontFamily as trxnFontFamily, type FailedPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
@@ -42,6 +42,9 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 export async function renderReceiptImage(txn: Transaction, settings: ReturnType<typeof getSettings> = getSettings()): Promise<Blob> {
   const s = settings;
   const transactionTarget = resolveTransactionInterface(s.transactionInterface, s.trxnInt.active);
+  if (s.trxnInt.enabled && txn.status !== "success") {
+    return renderTrxnIntFailureReceiptImage(txn, s, s.trxnInt.activeFailed);
+  }
   if (s.trxnInt.enabled && transactionTarget.kind === "trxn-int") {
     return renderTrxnIntReceiptImage(txn, s, transactionTarget.presetKey);
   }
@@ -467,6 +470,198 @@ async function renderTrxnIntReceiptImage(
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the receipt image."))), "image/png", 1);
+  });
+}
+
+async function renderTrxnIntFailureReceiptImage(
+  txn: Transaction,
+  settings: ReturnType<typeof getSettings>,
+  presetKey: FailedPresetKey,
+): Promise<Blob> {
+  const preset = settings.trxnInt.failedPresets[presetKey];
+  const { style, visibility, positions, layout } = preset;
+  const width = 1080;
+  const height = 1750;
+  const canvas = document.createElement("canvas");
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not prepare the failure receipt image.");
+  context.scale(2, 2);
+
+  const cardX = 48;
+  const cardY = 48;
+  const cardWidth = width - 96;
+  const cardHeight = height - 96;
+  const cardBottom = cardY + cardHeight;
+  context.fillStyle = style.bg;
+  context.fillRect(0, 0, width, height);
+  roundRect(context, cardX, cardY, cardWidth, cardHeight, Math.min(style.radius * 2, 48));
+  context.fillStyle = style.cardBg;
+  context.fill();
+
+  const status = statusUi(txn.status);
+  const isFailed = txn.status === "failed";
+  const statusColor = isFailed ? "#b42318" : "#b7791f";
+  const statusTitle = isFailed ? "Payment Failed" : txn.status === "incomplete" ? "Incomplete Transaction" : status.title;
+  const message = isFailed
+    ? "Payment failed."
+    : txn.status === "incomplete"
+      ? "Transaction not completed."
+      : status.message;
+  const dt = new Date(txn.createdAt);
+  const font = (weight: number, size: number, family = trxnFontFamily(style.titleFont)) =>
+    `${weight} ${size}px ${family}, system-ui, sans-serif`;
+  const position = (key: keyof typeof positions) => ({ x: positions[key].x * 3, y: positions[key].y * 3 });
+  const fillText = (text: string, x: number, y: number, maxWidth = cardWidth - 100) => {
+    context.fillText(ellipsize(context, text, maxWidth), x, y);
+  };
+  const statusOffset = position("status");
+  const centerX = width / 2 + statusOffset.x;
+  const iconGlyph = isFailed
+    ? style.failedIcon === "alert-triangle" ? "!" : style.failedIcon === "ban" ? "⊘" : "×"
+    : txn.status === "processing" ? "…" : "!";
+
+  if (layout === "bank-response" || layout === "receipt") {
+    context.fillStyle = style.headerBg;
+    roundRect(context, cardX, cardY, cardWidth, 310, Math.min(style.radius * 2, 48));
+    context.fill();
+    if (layout === "receipt") {
+      context.fillStyle = style.mutedColor;
+      context.textAlign = "left";
+      context.font = font(700, style.bodySize + 3);
+      context.fillText("TRANSACTION RECEIPT", cardX + 62, cardY + 54);
+    }
+  }
+
+  context.beginPath();
+  context.arc(centerX, cardY + 128 + statusOffset.y, 52, 0, Math.PI * 2);
+  context.fillStyle = style.iconStyle === "solid" ? statusColor : `${statusColor}18`;
+  if (style.iconStyle === "outline") {
+    context.strokeStyle = statusColor;
+    context.lineWidth = 4;
+    context.stroke();
+  } else {
+    context.fill();
+  }
+  context.fillStyle = style.iconStyle === "solid" ? style.cardBg : statusColor;
+  context.font = font(800, 64);
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(iconGlyph, centerX, cardY + 128 + statusOffset.y);
+  context.textBaseline = "alphabetic";
+  context.font = font(700, style.titleSize + 14);
+  fillText(statusTitle, centerX, cardY + 230 + statusOffset.y);
+  context.fillStyle = style.mutedColor;
+  context.font = font(500, style.bodySize + 7);
+  fillText(message, centerX, cardY + 280 + statusOffset.y);
+
+  const amountOffset = position("amount");
+  {
+    context.fillStyle = style.accent;
+    context.font = font(800, style.amountSize + 24, trxnFontFamily(style.amountFont));
+    fillText(formatINR(txn.amount), width / 2 + amountOffset.x, cardY + 390 + amountOffset.y);
+  }
+
+  if (layout === "timeline") {
+    const timelineOffset = position("details");
+    const startY = cardY + 472 + timelineOffset.y;
+    const labels = [
+      "Transaction initiated",
+      txn.status === "failed" ? "Payment failed" : txn.status === "incomplete" ? "Transaction not completed" : "Payment processing",
+      txn.status === "failed" ? "Transfer not completed" : "Awaiting completion",
+    ];
+    context.strokeStyle = `${statusColor}66`;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(cardX + 106 + timelineOffset.x, startY - 20);
+    context.lineTo(cardX + 106 + timelineOffset.x, startY + 150);
+    context.stroke();
+    labels.forEach((label, index) => {
+      const y = startY + index * 78;
+      context.beginPath();
+      context.arc(cardX + 106 + timelineOffset.x, y, 13, 0, Math.PI * 2);
+      context.fillStyle = index === 0 ? style.accent : index === 1 ? statusColor : style.mutedColor;
+      context.fill();
+      context.textAlign = "left";
+      context.fillStyle = style.textColor;
+      context.font = font(600, style.bodySize + 8);
+      fillText(label, cardX + 145 + timelineOffset.x, y + 8, cardWidth - 220);
+    });
+  }
+
+  if (layout === "incomplete") {
+    context.fillStyle = "#fff3d6";
+    roundRect(context, cardX + 50, cardY + 440, cardWidth - 100, 74, style.radius);
+    context.fill();
+    context.textAlign = "center";
+    context.fillStyle = "#8a5b00";
+    context.font = font(600, style.bodySize + 7);
+    fillText("Transaction not completed", width / 2, cardY + 486);
+  }
+
+  if (layout === "bank-response") {
+    context.fillStyle = isFailed ? "#fff0ed" : "#fff3d6";
+    roundRect(context, cardX + 50, cardY + 438, cardWidth - 100, 88, style.radius);
+    context.fill();
+    context.textAlign = "left";
+    context.fillStyle = statusColor;
+    context.font = font(700, style.bodySize + 3);
+    context.fillText("BANK RESPONSE", cardX + 72, cardY + 472);
+    context.fillStyle = style.textColor;
+    context.font = font(500, style.bodySize + 1);
+    fillText(txn.note || `${txn.bankName || "Bank"}: ${message}`, cardX + 72, cardY + 505, cardWidth - 144);
+  }
+
+  let rowY = layout === "timeline" ? cardY + 730 : layout === "incomplete" ? cardY + 560 : layout === "bank-response" ? cardY + 600 : cardY + 490;
+  const drawRow = (label: string, value: string, group: "recipient" | "sender" | "reference" | "details" = "details") => {
+    if (rowY > cardBottom - 100) return;
+    const offset = position(group);
+    const left = cardX + 62 + offset.x;
+    const right = cardX + cardWidth - 62 + offset.x;
+    const y = rowY + offset.y;
+    context.textAlign = "left";
+    context.fillStyle = style.mutedColor;
+    context.font = font(500, style.bodySize + 5);
+    context.fillText(label, left, y);
+    context.textAlign = "right";
+    context.fillStyle = style.textColor;
+    context.font = font(600, style.bodySize + 5);
+    fillText(value || "—", right, y, cardWidth - 130);
+    rowY += Math.max(60, style.spacing * 3.5);
+  };
+
+  context.strokeStyle = `${style.mutedColor}55`;
+  context.beginPath();
+  context.moveTo(cardX + 52, rowY - 22);
+  context.lineTo(cardX + cardWidth - 52, rowY - 22);
+  context.stroke();
+  if (visibility.recipientName) drawRow("Recipient", txn.beneficiaryName || "Recipient", "recipient");
+  if (visibility.recipientBank) drawRow("Recipient bank", txn.bankName || "UPI", "recipient");
+  if (visibility.recipientAccount) drawRow("Account / UPI ID", txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : txn.upiId || "—", "recipient");
+  if (visibility.senderBank) drawRow("Debited from", txn.fromBankName || "Bank", "sender");
+  if (visibility.senderAccount) drawRow("Source account", txn.fromAccountMasked || "Account", "sender");
+  if (visibility.transactionId) drawRow("Transaction ID", txn.txnId, "reference");
+  if (visibility.reference && txn.utr) drawRow("UTR / Reference", txn.utr, "reference");
+  if (visibility.paymentMethod) drawRow("Payment method", paymentMethodLabel(txn.paymentMethod, txn.upiId), "details");
+  drawRow("Status", statusTitle, "details");
+  if (visibility.dateTime) drawRow("Date and time", `${dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, ${dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}`, "details");
+  if (visibility.reason) drawRow("Failure reason", txn.note || message, "details");
+  if (visibility.remarks && txn.note) drawRow("Failure remark", txn.note, "details");
+
+  if (visibility.moreDetails && layout === "receipt") {
+    context.textAlign = "left";
+    context.fillStyle = style.accent;
+    context.font = font(700, style.bodySize + 6);
+    fillText("More Details", cardX + 62, rowY + 4);
+  }
+  context.textAlign = "center";
+  context.fillStyle = style.mutedColor;
+  context.font = font(600, style.bodySize);
+  context.fillText("Simulated transaction · Not bank-confirmed", width / 2, cardBottom - 44);
+
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the failure receipt image."))), "image/png", 1);
   });
 }
 

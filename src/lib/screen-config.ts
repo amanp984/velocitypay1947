@@ -215,10 +215,11 @@ export function normalizeScreens(input?: Partial<ScreensConfig> | null): Screens
 export const STATUS_META: Record<string, { label: string; tone: string; dot: string }> = {
   success:    { label: "Success",    tone: "bg-success/10 text-success",           dot: "bg-success" },
   pending:    { label: "Pending",    tone: "bg-warning/10 text-warning",           dot: "bg-warning" },
-  processing: { label: "Processing", tone: "bg-primary/10 text-primary",           dot: "bg-primary" },
+  processing: { label: "Processing", tone: "bg-warning/10 text-warning",           dot: "bg-warning" },
   failed:     { label: "Failed",     tone: "bg-destructive/10 text-destructive",   dot: "bg-destructive" },
+  incomplete: { label: "Incomplete", tone: "bg-warning/10 text-warning",           dot: "bg-warning" },
 };
 
 export function statusMeta(status: string) {
-  return STATUS_META[status] ?? STATUS_META.success;
+  return STATUS_META[status] ?? STATUS_META.pending;
 }

@@ -8,9 +8,13 @@
  */
 import type { Transaction } from "@/lib/upi-store";
 
-export type TxnStatus = "success" | "pending" | "processing" | "failed";
+export type TxnStatus = "success" | "pending" | "processing" | "failed" | "incomplete";
 
-export const TXN_STATUSES: TxnStatus[] = ["success", "pending", "processing", "failed"];
+export const TXN_STATUSES: TxnStatus[] = ["success", "pending", "processing", "failed", "incomplete"];
+
+export function normalizeTxnStatus(status?: string | null): TxnStatus {
+  return TXN_STATUSES.includes(status as TxnStatus) ? (status as TxnStatus) : "pending";
+}
 
 export type StatusUi = {
   key: TxnStatus;
@@ -47,9 +51,9 @@ export const STATUS_UI: Record<TxnStatus, StatusUi> = {
     key: "processing",
     label: "Processing",
     title: "Payment Processing",
-    message: "Your payment is being processed. The status will update automatically.",
-    color: "#2563eb",
-    tint: "#dbeafe",
+    message: "The simulated payment is still processing; no final outcome is available yet.",
+    color: "#b7791f",
+    tint: "#fef3c7",
   },
   failed: {
     key: "failed",
@@ -59,10 +63,18 @@ export const STATUS_UI: Record<TxnStatus, StatusUi> = {
     color: "#dc2626",
     tint: "#fee2e2",
   },
+  incomplete: {
+    key: "incomplete",
+    label: "Incomplete",
+    title: "Incomplete Transaction",
+    message: "Transaction not completed.",
+    color: "#b7791f",
+    tint: "#fef3c7",
+  },
 };
 
 export function statusUi(status?: string): StatusUi {
-  return STATUS_UI[(status ?? "success") as TxnStatus] ?? STATUS_UI.success;
+  return STATUS_UI[(status ?? "pending") as TxnStatus] ?? STATUS_UI.pending;
 }
 
 /* ── direction (debit / credit) ─────────────────────────────────────── */

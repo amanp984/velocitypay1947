@@ -15,6 +15,7 @@ import { HistoryScreenRenderer, TrxnIntHistory } from "@/routes/history.index";
 import { DetailsScreenRenderer } from "@/routes/history.$txnId";
 import { SuccessScreenRenderer } from "@/routes/pay.success.$txnId";
 import { renderReceiptImage } from "@/lib/receipt-image";
+import { TrxnIntFailedDesigner } from "@/components/admin/TrxnIntFailedDesigner";
 import {
   FAILED_ICONS,
   FONT_STACKS,
@@ -146,6 +147,7 @@ export function TrxnIntDesigner() {
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<"style" | "visibility" | "text">("style");
   const [previewScreen, setPreviewScreen] = useState<(typeof PREVIEW_SCREENS)[number]["id"]>("details");
+  const [category, setCategory] = useState<"success" | "failed">("success");
 
   const dirty = useMemo(
     () => JSON.stringify(draft.trxnInt) !== JSON.stringify(saved.trxnInt) || draft.transactionInterface !== saved.transactionInterface,
@@ -239,8 +241,17 @@ export function TrxnIntDesigner() {
               : <TrxnIntReceipt txn={SAMPLE_TRANSACTION} settings={draft} presetKey={editing} previewMode />;
   const st = preset.style;
 
+  const categoryTabs = (
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Transaction interface categories">
+      <Button type="button" className="h-auto min-h-9 max-w-full whitespace-normal text-center" role="tab" aria-selected={category === "success"} variant={category === "success" ? "default" : "outline"} onClick={() => setCategory("success")}>Successful Transaction Interfaces</Button>
+      <Button type="button" className="h-auto min-h-9 max-w-full whitespace-normal text-center" role="tab" aria-selected={category === "failed"} variant={category === "failed" ? "default" : "outline"} onClick={() => setCategory("failed")}>Failed Transaction Interfaces</Button>
+    </div>
+  );
+
   return (
     <div className="space-y-4">
+      {categoryTabs}
+      <div className={category === "success" ? "space-y-4" : "hidden"}>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <SectionTitle
@@ -484,6 +495,10 @@ export function TrxnIntDesigner() {
             </div>
           </div>
         </div>
+      </div>
+      </div>
+      <div className={category === "failed" ? "" : "hidden"}>
+        <TrxnIntFailedDesigner />
       </div>
     </div>
   );

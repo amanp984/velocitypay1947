@@ -26,6 +26,7 @@ import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
+import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -55,6 +56,7 @@ function Details() {
     );
   }
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (txn.status !== "success" && settings.trxnInt.enabled) return <TrxnIntFailure txn={txn} settings={settings} presetKey={settings.trxnInt.activeFailed} />;
   if (settings.trxnInt.enabled && target.kind === "phone-pe") return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;
   if (settings.trxnInt.enabled && target.kind === "naaavii") return <NaaaviiTransactionView txn={txn} mode="details" purePhoneStyle={target.purePhoneStyle} />;
   if (settings.trxnInt.enabled && target.kind === "trxn-int") {

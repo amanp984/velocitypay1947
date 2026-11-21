@@ -133,11 +133,58 @@ export type TrxnIntPreset = {
   visibility: Record<TrxnIntVisibilityKey, boolean>;
 };
 
+export type FailedPresetKey = "failed1" | "failed2" | "failed3" | "failed4" | "failed5" | "failed6";
+export type FailedLayoutKind = "minimal" | "timeline" | "receipt" | "incomplete" | "bank-response" | "compact";
+export type FailedElementKey = "status" | "amount" | "recipient" | "sender" | "reference" | "actions" | "details";
+export type FailedVisibilityKey =
+  | "status" | "amount" | "dateTime" | "recipientName" | "recipientBank" | "recipientAccount"
+  | "senderBank" | "senderAccount" | "transactionId" | "reference" | "paymentMethod"
+  | "reason" | "remarks" | "moreDetails" | "retry" | "viewHistory" | "viewDetails" | "support";
+
+export type FailedTrxnIntPreset = {
+  layout: FailedLayoutKind;
+  style: TrxnIntStyle;
+  visibility: Record<FailedVisibilityKey, boolean>;
+  positions: Record<FailedElementKey, { x: number; y: number }>;
+};
+
+export const FAILED_TRXN_INT_PRESETS: { key: FailedPresetKey; label: string; layout: FailedLayoutKind }[] = [
+  { key: "failed1", label: "Failed INT 1 — Minimal Red", layout: "minimal" },
+  { key: "failed2", label: "Failed INT 2 — Timeline Failure", layout: "timeline" },
+  { key: "failed3", label: "Failed INT 3 — Detailed Receipt", layout: "receipt" },
+  { key: "failed4", label: "Failed INT 4 — Incomplete Transaction", layout: "incomplete" },
+  { key: "failed5", label: "Failed INT 5 — Bank Response Error", layout: "bank-response" },
+  { key: "failed6", label: "Failed INT 6 — Compact Failure Card", layout: "compact" },
+];
+
+export const FAILED_TRXN_INT_VISIBILITY: { key: FailedVisibilityKey; label: string }[] = [
+  { key: "status", label: "Status" },
+  { key: "amount", label: "Amount" },
+  { key: "dateTime", label: "Date and time" },
+  { key: "recipientName", label: "Recipient name" },
+  { key: "recipientBank", label: "Recipient bank" },
+  { key: "recipientAccount", label: "Masked account / UPI ID" },
+  { key: "senderBank", label: "Debited-from bank" },
+  { key: "senderAccount", label: "Debited-from account" },
+  { key: "transactionId", label: "Transaction ID" },
+  { key: "reference", label: "UTR / reference" },
+  { key: "paymentMethod", label: "Payment method" },
+  { key: "reason", label: "Failure reason" },
+  { key: "remarks", label: "Remarks" },
+  { key: "moreDetails", label: "Expandable More Details" },
+  { key: "retry", label: "Try Again" },
+  { key: "viewHistory", label: "View History" },
+  { key: "viewDetails", label: "View Details" },
+  { key: "support", label: "Contact Support" },
+];
+
 export type TrxnIntConfig = {
   /** When off, the legacy details screen is used. */
   enabled: boolean;
   active: TrxnIntPresetKey;
   presets: Record<TrxnIntPresetKey, TrxnIntPreset>;
+  activeFailed: FailedPresetKey;
+  failedPresets: Record<FailedPresetKey, FailedTrxnIntPreset>;
 };
 
 export const FONT_STACKS: { key: string; label: string; family: string }[] = [
@@ -209,9 +256,97 @@ const BASE_STYLE: TrxnIntStyle = {
   moreDetailsDefaultOpen: false,
 };
 
+const FAILED_VISIBILITY_DEFAULTS: Record<FailedVisibilityKey, boolean> = {
+  status: true,
+  amount: true,
+  dateTime: true,
+  recipientName: true,
+  recipientBank: true,
+  recipientAccount: true,
+  senderBank: true,
+  senderAccount: true,
+  transactionId: true,
+  reference: true,
+  paymentMethod: true,
+  reason: true,
+  remarks: true,
+  moreDetails: true,
+  retry: true,
+  viewHistory: true,
+  viewDetails: true,
+  support: true,
+};
+
+const FAILED_ELEMENT_KEYS: FailedElementKey[] = ["status", "amount", "recipient", "sender", "reference", "actions", "details"];
+const failedPositions = (): Record<FailedElementKey, { x: number; y: number }> =>
+  Object.fromEntries(FAILED_ELEMENT_KEYS.map((key) => [key, { x: 0, y: 0 }])) as Record<FailedElementKey, { x: number; y: number }>;
+
+function failedPreset(
+  layout: FailedLayoutKind,
+  style: Partial<TrxnIntStyle>,
+): FailedTrxnIntPreset {
+  return {
+    layout,
+    style: { ...BASE_STYLE, ...style },
+    visibility: { ...FAILED_VISIBILITY_DEFAULTS },
+    positions: failedPositions(),
+  };
+}
+
+export const DEFAULT_FAILED_TRXN_INT_PRESETS: Record<FailedPresetKey, FailedTrxnIntPreset> = {
+  failed1: failedPreset("minimal", {
+    bg: "#fff7f6", headerBg: "#b42318", cardBg: "#ffffff", textColor: "#241a19", mutedColor: "#746563", accent: "#b42318",
+    amountSize: 32, titleSize: 18, bodySize: 13, radius: 10, shadow: "sm", iconStyle: "solid", failedIcon: "circle-x", spacing: 14, padding: 16,
+  }),
+  failed2: failedPreset("timeline", {
+    bg: "#fff9f1", headerBg: "#ffffff", cardBg: "#ffffff", textColor: "#27211b", mutedColor: "#766c5f", accent: "#bd3d30",
+    amountSize: 34, titleSize: 18, bodySize: 13, radius: 14, shadow: "sm", iconStyle: "outline", failedIcon: "alert-triangle", spacing: 18, padding: 18,
+  }),
+  failed3: failedPreset("receipt", {
+    bg: "#f4f5f7", headerBg: "#8f1d18", cardBg: "#ffffff", textColor: "#171a1e", mutedColor: "#68717b", accent: "#a9231d",
+    amountSize: 36, titleSize: 17, bodySize: 13, radius: 8, shadow: "md", iconStyle: "soft", failedIcon: "shield-x", spacing: 12, padding: 20,
+  }),
+  failed4: failedPreset("incomplete", {
+    bg: "#fff9eb", headerBg: "#fff3d6", cardBg: "#ffffff", textColor: "#282319", mutedColor: "#756a54", accent: "#ad6b00",
+    amountSize: 34, titleSize: 19, bodySize: 13, radius: 16, shadow: "sm", iconStyle: "soft", failedIcon: "clock", spacing: 16, padding: 18,
+  }),
+  failed5: failedPreset("bank-response", {
+    bg: "#f5f6f8", headerBg: "#ffffff", cardBg: "#ffffff", textColor: "#1c2026", mutedColor: "#69717c", accent: "#b42318",
+    amountSize: 30, titleSize: 18, bodySize: 13, radius: 6, shadow: "none", iconStyle: "outline", failedIcon: "ban", spacing: 14, padding: 18,
+  }),
+  failed6: failedPreset("compact", {
+    bg: "#fff7f6", headerBg: "#ffffff", cardBg: "#ffffff", textColor: "#241a19", mutedColor: "#746563", accent: "#b42318",
+    amountSize: 28, titleSize: 16, bodySize: 12, radius: 12, shadow: "sm", iconStyle: "solid", failedIcon: "x", spacing: 10, padding: 12,
+  }),
+};
+
+function normalizeFailedPreset(
+  input: Partial<FailedTrxnIntPreset> | undefined,
+  fallback: FailedTrxnIntPreset,
+): FailedTrxnIntPreset {
+  const positions = {} as Record<FailedElementKey, { x: number; y: number }>;
+  for (const key of FAILED_ELEMENT_KEYS) {
+    const position = input?.positions?.[key];
+    const x = typeof position?.x === "number" && Number.isFinite(position.x) ? position.x : 0;
+    const y = typeof position?.y === "number" && Number.isFinite(position.y) ? position.y : 0;
+    positions[key] = { x: Math.max(-96, Math.min(96, x)), y: Math.max(-96, Math.min(96, y)) };
+  }
+  const visibility = { ...fallback.visibility, ...(input?.visibility ?? {}) };
+  visibility.status = true;
+  visibility.amount = true;
+  return {
+    layout: fallback.layout,
+    style: { ...fallback.style, ...(input?.style ?? {}) },
+    visibility,
+    positions,
+  };
+}
+
 export const DEFAULT_TRXN_INT: TrxnIntConfig = {
   enabled: true,
   active: "int1",
+  activeFailed: "failed1",
+  failedPresets: DEFAULT_FAILED_TRXN_INT_PRESETS,
   presets: {
     int1: {
       style: {
@@ -295,6 +430,7 @@ export const DEFAULT_TRXN_INT: TrxnIntConfig = {
 export function normalizeTrxnInt(input?: Partial<TrxnIntConfig> | null): TrxnIntConfig {
   if (!input) return DEFAULT_TRXN_INT;
   const keys: TrxnIntPresetKey[] = ["int1", "int2", "int3", "int4", "int5", "int6", "int7", "int8"];
+  const failedKeys = FAILED_TRXN_INT_PRESETS.map((preset) => preset.key);
   const presets = {} as Record<TrxnIntPresetKey, TrxnIntPreset>;
   for (const k of keys) {
     const d = DEFAULT_TRXN_INT.presets[k];
@@ -307,7 +443,14 @@ export function normalizeTrxnInt(input?: Partial<TrxnIntConfig> | null): TrxnInt
   const active = keys.includes(input.active as TrxnIntPresetKey)
     ? (input.active as TrxnIntPresetKey)
     : DEFAULT_TRXN_INT.active;
-  return { enabled: input.enabled ?? true, active, presets };
+  const failedPresets = {} as Record<FailedPresetKey, FailedTrxnIntPreset>;
+  for (const key of failedKeys) {
+    failedPresets[key] = normalizeFailedPreset(input.failedPresets?.[key], DEFAULT_FAILED_TRXN_INT_PRESETS[key]);
+  }
+  const activeFailed = failedKeys.includes(input.activeFailed as FailedPresetKey)
+    ? (input.activeFailed as FailedPresetKey)
+    : DEFAULT_TRXN_INT.activeFailed;
+  return { enabled: input.enabled ?? true, active, presets, activeFailed, failedPresets };
 }
 
 export function fontFamily(key: string) {

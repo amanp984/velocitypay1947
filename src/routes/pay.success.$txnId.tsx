@@ -17,6 +17,7 @@ import { ReceiptIntScreen } from "@/components/upi/ReceiptIntScreen";
 import { PaymentResultScreen } from "@/components/upi/PaymentResultScreen";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
+import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
 import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
@@ -92,6 +93,11 @@ export function SuccessScreenRenderer({
   previewMode?: boolean;
 }) {
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (txn.status !== "success") {
+    if (settings.trxnInt.enabled) return <TrxnIntFailure txn={txn} settings={settings} presetKey={settings.trxnInt.activeFailed} previewMode={previewMode} />;
+    return <PaymentResultScreen txn={txn} previewMode={previewMode} />;
+  }
+
   if (settings.trxnInt.enabled && target.kind === "phone-pe") {
     return <PhonePeTransactionView txn={txn} settings={settings} mode="success" extraSlot={showSave && !previewMode ? (
       <div className="flex items-center gap-3 rounded-md border border-border bg-muted/50 p-3">
@@ -100,11 +106,6 @@ export function SuccessScreenRenderer({
         <Button type="button" size="sm" onClick={onSaveBenf}>Save</Button>
       </div>
     ) : null} />;
-  }
-
-  // A non-successful payment never renders the success receipt.
-  if (txn.status !== "success") {
-    return <PaymentResultScreen txn={txn} previewMode={previewMode} />;
   }
 
   if (settings.trxnInt.enabled && target.kind === "naaavii") {

@@ -46,7 +46,7 @@
 - [x] Add sample-only History, details, success, and receipt previews to the TRXN INT designer without reading or changing saved transactions
 - [x] Add editable QR recipient names, separate UPI IDs and payment methods, masked History IDs, and end-to-end display through transaction details
 - [x] Verify Scan Any QR recipient-name propagation to the amount screen on desktop and phone without submitting a payment
-- [ ] Verify the Admin-only sample preview screens in the dashboard; blocked by the existing Admin password gate
+- [x] Verify the Admin-only sample preview screens in the dashboard with temporary data only
 - [ ] Verify a saved payment through History and Details; blocked because completing the payment would write a transaction and deduct the account balance
 - [x] Add private storage and visitor read access for Admin-managed app branding assets
 - [x] Add the adjacent NAME & BRANDING Admin editor with draft preview, uploads, undo/redo, and persistent save
@@ -55,6 +55,8 @@
 - [x] Run branding normalization tests, TypeScript checks, and desktop/mobile header checks
 - [ ] Verify Admin branding preview, save, and upload round-trip (blocked by the existing Admin password gate)
 - [ ] Verify the installed Android WebView/Median APK (blocked because no APK or device is available here)
-- [ ] Add six independently saved TRXN INT failure presets with status-driven details and receipts
-- [ ] Verify failed/incomplete sample screens, retry actions, and unchanged successful presets on desktop and mobile
-- [ ] Verify the failed-preset Admin save round-trip and Android WebView when access/device are available
+- [x] Add six independently saved TRXN INT failure presets with status-driven details and receipts
+- [x] Verify all six failure layouts, incomplete payment-result/receipt content, and unchanged success presets on desktop and mobile without horizontal overflow
+- [ ] Verify a live customer retry from a saved failed transaction; no real failed record was available and submitting a payment would change account data
+- [ ] Verify the failed-preset Admin save round-trip; a fresh browser session is stopped by the existing Admin password gate
+- [ ] Verify the Android WebView; no APK or device is available here

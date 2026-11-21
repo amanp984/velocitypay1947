@@ -12,6 +12,7 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { applyBankLogo, getBank as getBankFromCatalog, getBankByName } from "@/lib/banks";
 import { syncBank } from "@/lib/bank-sync.functions";
+import { normalizeTxnStatus } from "@/lib/txn-status";
 
 /* -------- Types -------- */
 export type Beneficiary = {
@@ -30,7 +31,7 @@ export type Transaction = {
   id: string;
   amount: number;
   type: "sent" | "received";
-  status: "success" | "failed" | "processing" | "pending";
+  status: "success" | "failed" | "processing" | "pending" | "incomplete";
   beneficiaryName: string;
   accountNumber?: string;
   upiId?: string;
@@ -261,7 +262,7 @@ function mapTxn(r: DBTxn): Transaction {
     id: r.id,
     amount: Number(r.amount),
     type: (r.type as "sent" | "received") || "sent",
-    status: (r.status as Transaction["status"]) || "success",
+    status: normalizeTxnStatus(r.status),
     beneficiaryName: r.receiver_name?.trim() || (r.receiver_upi_id ? "UPI Recipient" : "Recipient"),
     accountNumber: r.receiver_account ?? undefined,
     upiId: r.receiver_upi_id ?? undefined,

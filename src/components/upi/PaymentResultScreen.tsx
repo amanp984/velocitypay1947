@@ -7,8 +7,10 @@
  * already carries.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, Clock, Loader2, RotateCcw } from "lucide-react";
-import { formatINR, maskAccount, type Transaction } from "@/lib/upi-store";
+import { useState } from "react";
+import { AlertTriangle, Clock, Loader2, RotateCcw, HelpCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { buildDraftFrom, formatINR, maskAccount, setDraft, type Transaction } from "@/lib/upi-store";
 import { statusUi, txnMode } from "@/lib/txn-status";
 import { useAppSettings } from "@/lib/app-settings";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
@@ -28,6 +30,7 @@ export function PaymentResultScreen({
   previewMode?: boolean;
 }) {
   const nav = useNavigate();
+  const [retryStarted, setRetryStarted] = useState(false);
   const settings = useAppSettings();
   const ui = statusUi(txn.status);
   const dt = new Date(txn.createdAt);
@@ -82,28 +85,43 @@ export function PaymentResultScreen({
 
           {!previewMode && (
             <>
-              <Link
-                to="/history/$txnId"
-                params={{ txnId: txn.id }}
-                className="rounded-2xl border border-border py-3 text-center font-semibold"
-              >
-                View Details
-              </Link>
+              <Button asChild variant="outline" className="h-auto w-full py-3">
+                <Link to="/history/$txnId" params={{ txnId: txn.id }}>View Details</Link>
+              </Button>
+              <Button asChild variant="outline" className="h-auto w-full py-3">
+                <Link to="/history">View History</Link>
+              </Button>
               <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => nav({ to: "/" })}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border py-3 font-semibold"
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={retryStarted}
+                  onClick={() => {
+                    if (retryStarted) return;
+                    setRetryStarted(true);
+                    setDraft(buildDraftFrom({
+                      recipientName: txn.beneficiaryName || "Recipient",
+                      ...(txn.accountNumber ? { accountNumber: txn.accountNumber } : {}),
+                      ...(txn.upiId ? { upiId: txn.upiId } : {}),
+                      bankId: txn.bankId,
+                      bankName: txn.bankName,
+                      amount: txn.amount,
+                      ...(txn.note !== undefined ? { note: txn.note } : {}),
+                    }));
+                    nav({ to: "/pay/amount" });
+                  }}
                 >
-                  <RotateCcw className="h-4 w-4" /> Try Again
-                </button>
-                <Link
-                  to="/balance"
-                  className="rounded-2xl py-3 text-center font-semibold text-white"
-                  style={{ backgroundColor: ui.color }}
-                >
-                  Done
-                </Link>
+                  <RotateCcw className="h-4 w-4" /> {retryStarted ? "Starting…" : "Try Again"}
+                </Button>
+                <Button asChild className="h-auto py-3" style={{ backgroundColor: ui.color }}>
+                  <Link to="/balance">Done</Link>
+                </Button>
               </div>
+              <Button asChild variant="outline" className="h-auto w-full py-3">
+                <a href={`mailto:help@upi.in?subject=${encodeURIComponent(`Payment support · ${txn.txnId}`)}`}>
+                  <HelpCircle className="h-4 w-4" /> Contact Support
+                </a>
+              </Button>
             </>
           )}
         </div>

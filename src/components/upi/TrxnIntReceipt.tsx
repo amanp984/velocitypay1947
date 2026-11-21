@@ -41,6 +41,7 @@ import { shareReceipt } from "@/lib/receipt-image";
 import { statusMeta } from "@/lib/screen-config";
 import type { AppSettings } from "@/lib/app-settings";
 import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
+import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import {
   fontFamily,
   SHADOWS,
@@ -196,6 +197,10 @@ export function TrxnIntReceipt({
     onHome: () => !previewMode && nav({ to: "/" }),
     onShare: () => !previewMode && void shareReceipt(txn),
   };
+
+  if (txn.status !== "success") {
+    return <TrxnIntFailure txn={txn} settings={settings} presetKey={cfg.activeFailed} previewMode={previewMode} />;
+  }
 
   const body = key === "int3" ? <Int3 {...ctx} />
     : key === "int2" ? <Int2 {...ctx} />
