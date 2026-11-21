@@ -60,3 +60,7 @@
 - [ ] Verify a live customer retry from a saved failed transaction; no real failed record was available and submitting a payment would change account data
 - [ ] Verify the failed-preset Admin save round-trip; a fresh browser session is stopped by the existing Admin password gate
 - [ ] Verify the Android WebView; no APK or device is available here
+- [ ] Strengthen live app-settings synchronization, reconnects, and server-confirmed updates across Admin save paths
+- [ ] Preserve Admin login through navigation and backgrounding, while clearing it on sign-out and app-session end
+- [ ] Reduce the marked Home header whitespace while retaining the single Android safe-area inset
+- [ ] Verify settings sync and Admin session behavior in an actual APK; requires APK/device access
