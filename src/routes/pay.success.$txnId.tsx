@@ -15,6 +15,7 @@ import { shareReceipt } from "@/lib/receipt-image";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { ReceiptIntScreen } from "@/components/upi/ReceiptIntScreen";
 import { PaymentResultScreen } from "@/components/upi/PaymentResultScreen";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
 import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
@@ -203,10 +204,11 @@ function TemplateFreedomPay({ txn, settings, cfg, showSave, onSaveBenf, onDismis
 
   const bottomHref = previewMode ? undefined : "/";
   return (
-    <div className="min-h-[100dvh] w-full flex justify-center" style={{ backgroundColor: bg }}>
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center`} style={{ backgroundColor: bg }}>
       <div className="relative w-full max-w-md min-h-[100dvh] text-white flex flex-col animate-screen-in success-compact" style={{ backgroundColor: bg }}>
         <div className="success-scroll flex flex-col">
-          <div className="mt-5 grid place-items-center">
+          <AppBrandingLockup settings={settings} background={false} foregroundColor="var(--primary-foreground)" className="px-5" />
+          <div className="mt-3 grid place-items-center">
             <div className="success-check h-20 w-20 rounded-full bg-white grid place-items-center">
               <Check className="h-10 w-10" style={{ color: iconColor }} strokeWidth={3} />
             </div>
@@ -282,9 +284,10 @@ function TemplatePhonePe({ txn, settings, cfg, previewMode }: TplProps) {
   const s = cfg.sections;
   const nav = useNavigate();
   return (
-    <div className="min-h-[100dvh] w-full flex justify-center bg-white">
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center bg-background`}>
       <div className="w-full max-w-md min-h-[100dvh] flex flex-col animate-screen-in">
-        <div className="p-6 text-white text-center" style={{ background: "linear-gradient(160deg,#5f259f,#3a1770)" }}>
+        <div className="px-6 pb-6 pt-0 text-primary-foreground text-center" style={{ background: "linear-gradient(160deg,#5f259f,#3a1770)" }}>
+          <AppBrandingLockup settings={settings} background={false} foregroundColor="var(--primary-foreground)" />
           <div className="mx-auto h-20 w-20 rounded-full bg-white/15 grid place-items-center ring-4 ring-white/20">
             <Check className="h-10 w-10 text-white" strokeWidth={3} />
           </div>
@@ -353,9 +356,10 @@ function TemplateNavi({ txn, settings, cfg, previewMode }: TplProps) {
   const s = cfg.sections;
   const nav = useNavigate();
   return (
-    <div className="min-h-[100dvh] w-full flex justify-center bg-white">
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center bg-background`}>
       <div className="w-full max-w-md min-h-[100dvh] flex flex-col animate-screen-in">
-        <div className="pt-10 pb-6 text-center">
+        <div className="pb-6 pt-0 text-center">
+          <AppBrandingLockup settings={settings} background={false} />
           <div className="mx-auto h-24 w-24 rounded-full grid place-items-center" style={{ backgroundColor: "#e8f7ee" }}>
             <Check className="h-12 w-12" style={{ color: "#16a34a" }} strokeWidth={3} />
           </div>
@@ -401,9 +405,10 @@ function TemplateGPay({ txn, settings, cfg, previewMode }: TplProps) {
   const s = cfg.sections;
   const nav = useNavigate();
   return (
-    <div className="min-h-[100dvh] w-full flex justify-center" style={{ backgroundColor: "#f6f7f9" }}>
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center bg-muted/40`}>
       <div className="w-full max-w-md min-h-[100dvh] flex flex-col animate-screen-in">
-        <div className="p-6 text-center">
+        <div className="px-6 pb-6 pt-0 text-center">
+          <AppBrandingLockup settings={settings} background={false} />
           <div className="mx-auto h-20 w-20 rounded-full bg-white shadow-md grid place-items-center">
             <Check className="h-10 w-10" style={{ color: "#1a73e8" }} strokeWidth={3} />
           </div>
@@ -466,10 +471,10 @@ function TemplateCustom({ txn, settings, cfg, previewMode }: TplProps) {
   const nav = useNavigate();
   const toBank = getBankByName(txn.bankName);
   return (
-    <div className="min-h-[100dvh] w-full flex justify-center bg-background">
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center bg-background`}>
       <div className="w-full max-w-md min-h-[100dvh] flex flex-col animate-screen-in">
-        <div className="p-6 flex items-center justify-between">
-          <div className="text-sm font-semibold">{settings.appName || "Payment"}</div>
+        <div className="px-6 pb-6 pt-0 flex items-center justify-between">
+          <div className="min-w-0 flex-1"><AppBrandingLockup settings={settings} background={false} foregroundColor="var(--foreground)" /></div>
           <button className="h-8 w-8 grid place-items-center rounded-full bg-muted"><HelpCircle className="h-4 w-4" /></button>
         </div>
         <div className="px-6 pt-4">

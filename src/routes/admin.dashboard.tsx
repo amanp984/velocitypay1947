@@ -43,18 +43,19 @@ import { HomeDesigner } from "@/components/admin/HomeDesigner";
 import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
 import { ScheduledTransactions } from "@/components/admin/ScheduledTransactions";
 import { PhonePeDesigner } from "@/components/admin/PhonePeDesigner";
+import { BrandingManager } from "@/components/admin/BrandingManager";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({
     meta: [
-      { title: "Admin Dashboard — PayFlow" },
-      { name: "description", content: "Manage PayFlow demo settings, banks, accounts and transactions." },
-      { property: "og:title", content: "Admin Dashboard — PayFlow" },
-      { property: "og:description", content: "Manage PayFlow demo settings, banks, accounts and transactions." },
+      { title: "Admin Dashboard — Settings" },
+      { name: "description", content: "Manage application settings, banks, accounts and transactions." },
+      { property: "og:title", content: "Admin Dashboard — Settings" },
+      { property: "og:description", content: "Manage application settings, banks, accounts and transactions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Admin Dashboard — PayFlow" },
-      { name: "twitter:description", content: "Manage PayFlow demo settings, banks, accounts and transactions." },
+      { name: "twitter:title", content: "Admin Dashboard — Settings" },
+      { name: "twitter:description", content: "Manage application settings, banks, accounts and transactions." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -67,6 +68,7 @@ const SECTIONS = [
   { id: "phone-pe", label: "PHONE PE", icon: Smartphone, Comp: PhonePeDesigner },
   { id: "size-layout", label: "Size & Layout", icon: Ruler, Comp: SizeLayoutManager },
   { id: "home-int", label: "HOME", icon: Home, Comp: HomeDesigner },
+  { id: "branding", label: "NAME & BRANDING", Comp: BrandingManager },
   { id: "bh-int", label: "B&H", icon: ListOrdered, Comp: BnhDesigner },
   { id: "receipt-int", label: "RECEIPT", icon: ReceiptText, Comp: ReceiptDesigner },
   { id: "trxn-int", label: "TRXN INT", icon: LayoutTemplate, Comp: TrxnIntDesigner },
@@ -219,7 +221,7 @@ function AdminDashboard() {
   const Active = activeSection.Comp;
 
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="app-screen min-h-[100dvh] bg-muted/40">
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
@@ -242,7 +244,7 @@ function AdminDashboard() {
         </div>
         <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 pb-2 no-scrollbar">
           {SECTIONS.map((s) => {
-            const Icon = s.icon;
+            const Icon = "icon" in s ? s.icon : null;
             const on = s.id === active;
             return (
               <button
@@ -254,7 +256,7 @@ function AdminDashboard() {
                     : "bg-muted text-foreground/70 hover:bg-muted/70"
                 }`}
               >
-                <Icon className="h-4 w-4" /> {s.label}
+                {Icon && <Icon className="h-4 w-4" />} {s.label}
               </button>
             );
           })}
@@ -273,7 +275,7 @@ function AdminPasswordGate({ onSubmit }: { onSubmit: (password: string) => Promi
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  return <main className="grid min-h-screen place-items-center bg-muted/40 px-4 py-10">
+  return <main className="app-screen grid min-h-[100dvh] place-items-center bg-muted/40 px-4 py-10">
     <form className="w-full max-w-sm space-y-4" onSubmit={async (event) => {
       event.preventDefault();
       setSubmitting(true);

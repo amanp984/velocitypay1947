@@ -5,6 +5,30 @@ async function assertAdmin() {
   if (!(await hasValidAdminSession())) throw new Error("Unauthorized");
 }
 
+/** Create a one-use upload token for an image that will be publicly displayed as app branding. */
+export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
+  .inputValidator((data: { kind: "logo" | "favicon"; contentType: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    if (data.kind !== "logo" && data.kind !== "favicon") throw new Error("Unsupported branding image.");
+    const extensions: Record<string, string> = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+      "image/x-icon": "ico",
+      "image/vnd.microsoft.icon": "ico",
+    };
+    const extension = extensions[data.contentType];
+    if (!extension) throw new Error("Choose a PNG, JPEG, WebP, or ICO image.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const path = `branding/${data.kind}-${crypto.randomUUID()}.${extension}`;
+    const { data: signed, error } = await supabaseAdmin.storage
+      .from("app-branding")
+      .createSignedUploadUrl(path, { upsert: false });
+    if (error || !signed) throw new Error("Could not prepare the branding upload.");
+    return { path, token: signed.token };
+  });
+
 const BANK_FIELDS = ["logo_url", "bank_name", "short", "color", "category", "is_active"];
 
 /** Admin-only update of a bank row (logo, name, active state, etc.). */

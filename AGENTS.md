@@ -20,3 +20,4 @@
 - Treat the database settings row as authoritative: gate customer screens until hydration, publish confirmed Admin saves to the shared settings store, and persist only changed settings keys so independent designers cannot overwrite each other.
 - Keep TRXN INT designer previews on fixed in-memory sample transactions so layout checks never read or mutate customer transaction records.
 - Keep QR payload UPI IDs, QR names, and editable recipient names separate; write the existing recipient fields plus a nullable payment-method field so older transaction rows remain readable.
+- Keep app branding in the normalized shared settings record, with Admin-authorized uploads to private storage and signed public display URLs; apply the Android top inset once at the screen boundary while preserving bottom safe areas.

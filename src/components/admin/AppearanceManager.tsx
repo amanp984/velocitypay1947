@@ -262,11 +262,9 @@ export function AppearanceManager() {
           <Field label="Button radius"><TextInput value={draft.purePhoneStyleConfig.buttonRadius} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, buttonRadius: event.target.value })} /></Field>
           <ChoiceRow label="Font" value={draft.purePhoneStyleConfig.fontKey} options={Object.entries(FONTS).map(([key, font]) => `${key}|${font.label}`)} onPick={(fontKey) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, fontKey })} />
           <ChoiceRow label="Spacing and density" value={draft.purePhoneStyleConfig.density} options={["compact", "cozy|Comfortable", "comfortable|Roomy"]} onPick={(density) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, density: density as AppSettings["purePhoneStyleConfig"]["density"] })} />
-          <Field label="Application name"><TextInput value={draft.purePhoneStyleConfig.appName} placeholder={draft.appName} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, appName: event.target.value })} /></Field>
-          <Field label="Application logo URL"><TextInput value={draft.purePhoneStyleConfig.appLogoUrl} placeholder={draft.appLogoUrl || "https://…"} onChange={(event) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, appLogoUrl: event.target.value })} /></Field>
           <ToggleRow label="Promotional banners" value={draft.purePhoneStyleConfig.promoBanners} onToggle={(promoBanners) => set("purePhoneStyleConfig", { ...draft.purePhoneStyleConfig, promoBanners })} />
         </div>
-        <button type="button" onClick={() => set("purePhoneStyleConfig", { ...DEFAULT_PURE_PHONE_STYLE_CONFIG, appName: draft.appName, appLogoUrl: draft.appLogoUrl })} className="mt-3 rounded-xl border border-border px-3 py-2 text-sm">Reset preset</button>
+            <button type="button" onClick={() => set("purePhoneStyleConfig", DEFAULT_PURE_PHONE_STYLE_CONFIG)} className="mt-3 rounded-xl border border-border px-3 py-2 text-sm">Reset preset</button>
       </Card>}
 
       {draft.uiPreset === "naaavii" && (
@@ -359,25 +357,13 @@ export function AppearanceManager() {
 
       {/* ── Branding ──────────────────────────────────────────── */}
       <Card className="max-w-xl">
-        <p className="mb-3 text-sm font-medium">App Branding</p>
+        <p className="mb-3 text-sm font-medium">Receipt &amp; Payment Text</p>
         <div className="grid gap-3">
-          <Field label="App Name">
-            <TextInput value={draft.appName} onChange={(e) => set("appName", e.target.value)} />
-          </Field>
-          <Field label="Short Name">
-            <TextInput value={draft.shortName} onChange={(e) => set("shortName", e.target.value)} />
-          </Field>
-          <Field label="Footer Name">
-            <TextInput value={draft.footerName} onChange={(e) => set("footerName", e.target.value)} />
-          </Field>
           <Field label="Powered By text">
             <TextInput value={draft.receiptPoweredBy} onChange={(e) => set("receiptPoweredBy", e.target.value)} />
           </Field>
           <Field label="Success Message">
             <TextInput value={draft.successMessage} onChange={(e) => set("successMessage", e.target.value)} />
-          </Field>
-          <Field label="App Logo URL">
-            <TextInput value={draft.appLogoUrl} placeholder="https://…" onChange={(e) => set("appLogoUrl", e.target.value)} />
           </Field>
         </div>
       </Card>

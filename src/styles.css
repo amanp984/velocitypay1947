@@ -386,7 +386,18 @@ input, select, textarea, button { font-size: inherit; max-width: 100%; }
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
-  padding-top: env(safe-area-inset-top);
+  --app-safe-area-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--app-safe-area-top);
 }
+.app-screen-preview { --app-safe-area-top: 0px; padding-top: 0; }
 .screen-pad { padding-left: var(--screen-pad, 1.25rem); padding-right: var(--screen-pad, 1.25rem); }
-.pt-safe { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.pt-safe { padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - var(--app-safe-area-top, 0px))); }
+
+.app-branding-lockup {
+  color: var(--app-brand-color, var(--primary));
+  font-family: var(--app-brand-font, var(--font-display));
+}
+html[data-brand-header-background="set"] .header-gap,
+html[data-brand-header-background="set"] .app-branding-lockup {
+  background-color: var(--app-header-background) !important;
+}

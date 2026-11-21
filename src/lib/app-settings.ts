@@ -628,6 +628,86 @@ export const FONTS: Record<string, { label: string; family: string; googleCss?: 
   system:     { label: "System",     family: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif" },
 };
 
+export type BrandingConfig = {
+  version: 1;
+  tagline: string;
+  logoPath: string;
+  logoVisible: boolean;
+  logoSize: number;
+  logoX: number;
+  logoY: number;
+  nameX: number;
+  nameY: number;
+  textAlignment: "left" | "center" | "right";
+  faviconPath: string;
+  faviconUrl: string;
+  faviconMimeType: string;
+  brandColor: string;
+  headerBackground: string;
+  fontKey: string;
+  fontSize: number;
+  fontWeight: 400 | 500 | 600 | 700 | 800;
+  headerSpacing: number;
+};
+
+export const DEFAULT_APP_NAME = "FreedomPay";
+
+export const DEFAULT_BRANDING_CONFIG: BrandingConfig = {
+  version: 1,
+  tagline: "UPI payments · demo",
+  logoPath: "",
+  logoVisible: true,
+  logoSize: 40,
+  logoX: 36,
+  logoY: 50,
+  nameX: 64,
+  nameY: 50,
+  textAlignment: "left",
+  faviconPath: "",
+  faviconUrl: "",
+  faviconMimeType: "image/png",
+  brandColor: "",
+  headerBackground: "",
+  fontKey: "jakarta",
+  fontSize: 16,
+  fontWeight: 700,
+  headerSpacing: 12,
+};
+
+export function normalizeBrandingConfig(input?: Partial<BrandingConfig> | null): BrandingConfig {
+  const source = input && input.version === 1 ? input : {};
+  const merged = { ...DEFAULT_BRANDING_CONFIG, ...source };
+  const clamp = (value: number, min: number, max: number, fallback: number) =>
+    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  const color = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value) ? value : "";
+  const assetPath = (value: string, kind: "logo" | "favicon") =>
+    typeof value === "string" && new RegExp(`^branding/${kind}-[0-9a-f-]{36}\\.(png|jpg|webp|ico)$`).test(value)
+      ? value
+      : "";
+  const weights = [400, 500, 600, 700, 800] as const;
+  return {
+    version: 1,
+    tagline: typeof merged.tagline === "string" ? merged.tagline.slice(0, 100) : DEFAULT_BRANDING_CONFIG.tagline,
+    logoPath: assetPath(merged.logoPath, "logo"),
+    logoVisible: merged.logoVisible !== false,
+    logoSize: clamp(merged.logoSize, 24, 96, DEFAULT_BRANDING_CONFIG.logoSize),
+    logoX: clamp(merged.logoX, 0, 100, DEFAULT_BRANDING_CONFIG.logoX),
+    logoY: clamp(merged.logoY, 0, 100, DEFAULT_BRANDING_CONFIG.logoY),
+    nameX: clamp(merged.nameX, 0, 100, DEFAULT_BRANDING_CONFIG.nameX),
+    nameY: clamp(merged.nameY, 0, 100, DEFAULT_BRANDING_CONFIG.nameY),
+    textAlignment: (['left', 'center', 'right'] as const).includes(merged.textAlignment) ? merged.textAlignment : "left",
+    faviconPath: assetPath(merged.faviconPath, "favicon"),
+    faviconUrl: typeof merged.faviconUrl === "string" && merged.faviconUrl.length <= 2048 ? merged.faviconUrl : "",
+    faviconMimeType: ["image/png", "image/jpeg", "image/webp", "image/x-icon", "image/vnd.microsoft.icon"].includes(merged.faviconMimeType) ? merged.faviconMimeType : "image/png",
+    brandColor: color(merged.brandColor),
+    headerBackground: color(merged.headerBackground),
+    fontKey: FONTS[merged.fontKey] ? merged.fontKey : DEFAULT_BRANDING_CONFIG.fontKey,
+    fontSize: clamp(merged.fontSize, 12, 32, DEFAULT_BRANDING_CONFIG.fontSize),
+    fontWeight: weights.includes(merged.fontWeight) ? merged.fontWeight : DEFAULT_BRANDING_CONFIG.fontWeight,
+    headerSpacing: clamp(merged.headerSpacing, 0, 40, DEFAULT_BRANDING_CONFIG.headerSpacing),
+  };
+}
+
 // ─── Home page toggles ────────────────────────────────────────────────────
 export type HomeToggles = {
   showPromo: boolean;
@@ -656,6 +736,7 @@ export type AppSettings = {
   shortName: string;
   footerName: string;
   appLogoUrl: string;
+  branding: BrandingConfig;
 
   uiPreset: string;
   transactionInterface: TransactionInterfaceKey;
@@ -745,10 +826,11 @@ const DEFAULTS: AppSettings = {
   receiptTheme: "classic",
   successMessage: "Payment Successful",
 
-  appName: "FreedomPay",
+  appName: DEFAULT_APP_NAME,
   shortName: "FP",
-  footerName: "FreedomPay",
+  footerName: DEFAULT_APP_NAME,
   appLogoUrl: "",
+  branding: DEFAULT_BRANDING_CONFIG,
 
   uiPreset: "classic",
   transactionInterface: DEFAULT_TRANSACTION_INTERFACE,
@@ -876,6 +958,19 @@ type DBSettings = {
   extras: unknown;
 };
 
+export function buildBrandingSettingsPatch(settings: Pick<AppSettings, "appName" | "appLogoUrl" | "branding">) {
+  const appName = settings.appName.trim();
+  return {
+    core: { receipt_bank_name: appName },
+    extras: {
+      appName,
+      footerName: appName,
+      appLogoUrl: settings.appLogoUrl,
+      branding: normalizeBrandingConfig(settings.branding),
+    },
+  };
+}
+
 function mapSettings(r: DBSettings): AppSettings {
   const base: AppSettings = {
     ...DEFAULTS,
@@ -891,6 +986,8 @@ function mapSettings(r: DBSettings): AppSettings {
     ? r.extras as Partial<AppSettings>
     : {};
   const merged = mergeDeep(base, extras);
+  merged.appName = typeof merged.appName === "string" ? merged.appName.slice(0, 48) : DEFAULT_APP_NAME;
+  merged.appLogoUrl = typeof merged.appLogoUrl === "string" ? merged.appLogoUrl.slice(0, 2048) : "";
   merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
   merged.successConfig = normalizeSuccessConfig(merged.successConfig);
   merged.detailsConfig = normalizeDetailsConfig(merged.detailsConfig);
@@ -907,6 +1004,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
+  merged.branding = normalizeBrandingConfig(merged.branding);
   merged.transactionInterface = normalizeTransactionInterface(merged.transactionInterface);
   if (!UI_PRESETS[merged.uiPreset]) merged.uiPreset = "classic";
   return merged;
@@ -941,6 +1039,7 @@ export function applyTheme(s: AppSettings) {
   const naaaviiConfig = normalizeNaaaviiConfig(s.naaaviiConfig);
   const purePhoneConfig = normalizePurePhoneStyleConfig(s.purePhoneStyleConfig);
   const phonePeConfig = normalizePhonePeConfig(s.phonePeConfig);
+  const branding = normalizeBrandingConfig(s.branding);
   root.dataset.uiPreset = s.uiPreset;
   root.dataset.transactionInterface = s.transactionInterface;
   root.dataset.textScale = s.textScale;
@@ -964,12 +1063,20 @@ export function applyTheme(s: AppSettings) {
       : phonePe
         ? phonePeConfig.colors.primary
       : s.primaryOverride || accent.primary;
-  root.style.setProperty("--primary", primary);
-  root.style.setProperty("--bank", primary);
-  root.style.setProperty("--ring", primary);
+  const appBrandColor = branding.brandColor || primary;
+  root.style.setProperty("--primary", appBrandColor);
+  root.style.setProperty("--bank", appBrandColor);
+  root.style.setProperty("--ring", appBrandColor);
+  root.style.setProperty("--app-brand-color", appBrandColor);
+  root.style.setProperty("--app-header-background", branding.headerBackground || "transparent");
+  root.style.setProperty("--app-brand-font", FONTS[branding.fontKey]?.family ?? FONTS.jakarta.family);
+  root.style.setProperty("--app-brand-size", `${branding.fontSize}px`);
+  root.style.setProperty("--app-brand-weight", String(branding.fontWeight));
+  root.style.setProperty("--app-header-spacing", `${branding.headerSpacing}px`);
+  root.dataset.brandHeaderBackground = branding.headerBackground ? "set" : "clear";
   root.style.setProperty("--bank-surface", naaavii || purePhone || phonePe ? `color-mix(in oklab, ${primary} 10%, var(--background))` : accent.surface);
-  root.style.setProperty("--sidebar-primary", primary);
-  root.style.setProperty("--accent", primary);
+  root.style.setProperty("--sidebar-primary", appBrandColor);
+  root.style.setProperty("--accent", appBrandColor);
 
   if ((naaavii || purePhone || phonePe) && s.themeMode === "light") {
     const bg = phonePe ? phonePeConfig.colors.background : purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
@@ -1040,9 +1147,11 @@ export function applyTheme(s: AppSettings) {
   const fontKey = naaavii ? naaaviiConfig.fontKey : purePhone ? purePhoneConfig.fontKey : phonePe ? phonePeConfig.typography.fontKey : s.fontKey;
   const font = FONTS[fontKey] ?? FONTS.jakarta;
   ensureFontLoaded(fontKey);
+  ensureFontLoaded(branding.fontKey);
   root.style.setProperty("--font-sans", font.family);
   root.style.setProperty("--font-display", font.family);
   document.body.style.fontFamily = font.family;
+  root.style.setProperty("--app-brand-font", FONTS[branding.fontKey]?.family ?? font.family);
 
   // Animations
   const animationSpeed = naaavii ? naaaviiConfig.animationSpeed : phonePe ? phonePeConfig.layout.animationSpeed === "normal" ? "medium" : phonePeConfig.layout.animationSpeed === "none" ? "fast" : phonePeConfig.layout.animationSpeed : s.animationSpeed;
@@ -1051,11 +1160,61 @@ export function applyTheme(s: AppSettings) {
   root.dataset.animations = s.animationsEnabled ? "on" : "off";
 
   // Document title always reflects current app name — user asked for live update.
-  const documentAppName = purePhone ? purePhoneConfig.appName || s.appName : s.appName;
+  const documentAppName = s.appName;
   if (documentAppName) {
     document.title = `${documentAppName} — UPI Payments`;
   }
+  if (branding.faviconUrl) {
+    let icon = document.querySelector<HTMLLinkElement>('link[data-app-branding-favicon="true"]');
+    if (!icon) {
+      icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.createElement("link");
+      icon.rel = "icon";
+      icon.dataset.appBrandingFavicon = "true";
+      if (!icon.isConnected) document.head.appendChild(icon);
+    }
+    icon.href = branding.faviconUrl;
+    icon.type = branding.faviconMimeType;
+  } else {
+    const icon = document.querySelector<HTMLLinkElement>('link[data-app-branding-favicon="true"]');
+    if (icon) {
+      icon.href = "/favicon.ico";
+      icon.type = "image/x-icon";
+      delete icon.dataset.appBrandingFavicon;
+    }
+  }
 
+}
+
+async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSettings> {
+  const branding = normalizeBrandingConfig(settings.branding);
+  let appLogoUrl = settings.appLogoUrl;
+  let faviconUrl = branding.faviconUrl;
+  const bucket = supabase.storage.from("app-branding");
+  if (branding.logoPath) {
+    try {
+      const { data } = await bucket.createSignedUrl(branding.logoPath, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) appLogoUrl = data.signedUrl;
+    } catch {
+      // Keep the last saved URL if the storage service is temporarily unavailable.
+    }
+  }
+  if (branding.faviconPath) {
+    try {
+      const { data } = await bucket.createSignedUrl(branding.faviconPath, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) faviconUrl = data.signedUrl;
+    } catch {
+      // Keep the last saved URL if the storage service is temporarily unavailable.
+    }
+  }
+  return { ...settings, appLogoUrl, branding: { ...branding, faviconUrl } };
+}
+
+export async function refreshBrandingAssetUrls() {
+  if (!isBrowser) return;
+  const refreshed = await resolveBrandingAssetUrls(_settings);
+  if (refreshed.appLogoUrl !== _settings.appLogoUrl || refreshed.branding.faviconUrl !== _settings.branding.faviconUrl) {
+    setLocal(refreshed);
+  }
 }
 
 function setLocal(s: AppSettings) {
@@ -1103,7 +1262,7 @@ export async function hydrateSettings(force = false) {
         .channel("app_settings_rt")
         .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, (payload) => {
           const row = payload.new as { id?: unknown } | null;
-          if (row?.id === "global") applySettingsRecord(payload.new as unknown as DBSettings);
+          if (row?.id === "global") void hydrateSettings(true);
         })
         .subscribe();
     }
@@ -1112,7 +1271,7 @@ export async function hydrateSettings(force = false) {
       const { data, error } = await supabase.from("app_settings").select("*").eq("id", "global").maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("The saved settings record was not found.");
-      if (_settingsVersion === versionAtStart) applySettingsRecord(data as unknown as DBSettings);
+      if (_settingsVersion === versionAtStart) applySavedSettings(await resolveBrandingAssetUrls(mapSettings(data as unknown as DBSettings)));
       else setLoadState("ready");
     } catch (error) {
       if (_settingsLoadState.status !== "ready") {

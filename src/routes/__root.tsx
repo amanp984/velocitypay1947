@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useRouterState,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -13,7 +14,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { useAppSettings, useAppSettingsLoadState, applyTheme, hydrateSettings } from "@/lib/app-settings";
+import { useAppSettings, useAppSettingsLoadState, applyTheme, hydrateSettings, refreshBrandingAssetUrls } from "@/lib/app-settings";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { NaaaviiBottomNav } from "@/components/upi/NaaaviiBottomNav";
 import { PurePhoneBottomNav } from "@/components/upi/PurePhoneBottomNav";
 import { PhonePeBottomNav } from "@/components/upi/PhonePeInterface";
@@ -88,14 +90,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
       },
-      { title: "PayFlow — Simulated UPI Payments" },
-      { name: "description", content: "Explore simulated UPI payments, transaction history and account tools in PayFlow." },
-      { property: "og:title", content: "PayFlow — Simulated UPI Payments" },
-      { property: "og:description", content: "Explore simulated UPI payments, transaction history and account tools in PayFlow." },
+      { title: "UPI Payments — Simulated Demo" },
+      { name: "description", content: "Explore simulated UPI payments, transaction history and account tools." },
+      { property: "og:title", content: "UPI Payments — Simulated Demo" },
+      { property: "og:description", content: "Explore simulated UPI payments, transaction history and account tools." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "PayFlow — Simulated UPI Payments" },
-      { name: "twitter:description", content: "Explore simulated UPI payments, transaction history and account tools in PayFlow." },
+      { name: "twitter:title", content: "UPI Payments — Simulated Demo" },
+      { name: "twitter:description", content: "Explore simulated UPI payments, transaction history and account tools." },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -131,11 +133,28 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const settings = useAppSettings();
   const settingsLoad = useAppSettingsLoadState();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
     if (settingsLoad.status !== "ready") return;
     applyTheme(settings);
-  }, [settings, settingsLoad.status]);
+  }, [settings, settingsLoad.status, pathname]);
+
+  useEffect(() => {
+    if (settingsLoad.status !== "ready") return;
+    const refresh = () => void refreshBrandingAssetUrls().catch((error: unknown) => {
+      console.warn("Could not refresh application branding images", error);
+    });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const interval = window.setInterval(refresh, 3 * 24 * 60 * 60 * 1000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [settingsLoad.status]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -146,15 +165,16 @@ function RootComponent() {
         <NaaaviiBottomNav />
         <PurePhoneBottomNav settings={settings} />
         {(settings.transactionInterface === "phone-pe" || (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled)) && <PhonePeBottomNav settings={settings} />}
-      </> : <SettingsGate status={settingsLoad.status} error={settingsLoad.error} />}
+      </> : <SettingsGate status={settingsLoad.status} error={settingsLoad.error} settings={settings} />}
       <Toaster />
     </QueryClientProvider>
   );
 }
 
-function SettingsGate({ status, error }: { status: "loading" | "error"; error: string }) {
-  return <main className="grid min-h-[100dvh] place-items-center bg-background px-5 text-foreground" aria-live="polite">
+function SettingsGate({ status, error, settings }: { status: "loading" | "error"; error: string; settings: ReturnType<typeof useAppSettings> }) {
+  return <main className="app-screen grid min-h-[100dvh] place-items-center bg-background px-5 text-foreground" aria-live="polite">
     <div className="max-w-sm text-center">
+      <AppBrandingLockup settings={settings} className="mb-4 rounded-md" />
       <p className="text-base font-semibold">{status === "loading" ? "Loading saved settings…" : "App settings unavailable"}</p>
       {status === "error" && <>
         <p className="mt-2 text-sm text-muted-foreground">{error}</p>

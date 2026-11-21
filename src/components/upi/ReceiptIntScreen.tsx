@@ -7,6 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Check, Clock, Copy, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { BankLogo } from "@/components/upi/BankLogo";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { getBank } from "@/lib/banks";
 import { statusUi } from "@/lib/txn-status";
 import { rupeesInWords } from "@/lib/amount-in-words";
@@ -345,7 +346,7 @@ export function ReceiptIntScreen({
 
   return (
     <div
-      className={ANIM[st.animation]}
+      className={`app-screen ${previewMode ? "app-screen-preview" : ""} ${ANIM[st.animation]}`}
       style={{
         backgroundColor: st.bg,
         color: st.textColor,
@@ -355,9 +356,9 @@ export function ReceiptIntScreen({
     >
       <div
         className="screen-pad mx-auto w-full max-w-md overflow-x-hidden pb-8"
-        // header gap doubles as the top offset for the receipt hero
-        style={{ background: st.heroBg, display: "grid", gap: st.spacing, paddingTop: "calc(0.5rem + var(--header-gap, 16px))" }}
+        style={{ background: st.heroBg, display: "grid", gap: st.spacing, paddingTop: 0 }}
       >
+        <AppBrandingLockup settings={settings} background={false} />
         {body}
         {extraSlot}
       </div>

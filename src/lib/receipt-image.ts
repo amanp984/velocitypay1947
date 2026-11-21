@@ -316,11 +316,7 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
   ctx.fillStyle = "#94a3b8";
   ctx.font = font(500, 20);
   ctx.textAlign = "center";
-  const brand = phonePe
-    ? s.phonePeConfig.receipt.footerBrand || s.appName || "PayFlow"
-    : purePhone
-    ? s.purePhoneStyleConfig.appName || s.appName || "PayFlow"
-    : s.receiptBankName || s.appName || "FreedomPay";
+  const brand = s.appName || "Application";
   const footer = phonePe
     ? `${brand}  •  SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED  •  ${s.phonePeConfig.receipt.footer}`
     : `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;

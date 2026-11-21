@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Plane, Train, Bus, Hotel } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
+import { useAppSettings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/travel")({
-  head: () => ({ meta: [{ title: "Travel & Tickets — PayFlow" }] }),
+  head: () => ({ meta: [{ title: "Travel & Tickets" }] }),
   component: Travel,
 });
 
@@ -15,6 +16,7 @@ const items = [
 ];
 
 function Travel() {
+  const settings = useAppSettings();
   return (
     <MobileShell>
       <TopBar title="Travel & Tickets" />
@@ -30,7 +32,7 @@ function Travel() {
           ))}
         </div>
         <div className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm">
-          Get up to <b>₹150 OFF</b> on your first booking with PayFlow Travel.
+          Get up to <b>₹150 OFF</b> on your first booking with {settings.appName} Travel.
         </div>
       </div>
     </MobileShell>

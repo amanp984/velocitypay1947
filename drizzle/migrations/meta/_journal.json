@@ -50,6 +50,13 @@
       "when": 1795246975265,
       "tag": "0006_add_transaction_payment_method",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795263603996,
+      "tag": "0007_allow_branding_asset_reads",
+      "breakpoints": true
     }
   ]
 }

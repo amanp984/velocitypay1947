@@ -12,6 +12,7 @@ import { normalizeSizeLayout, useScreenScale } from "@/lib/size-layout";
 import { homeIntVars, normalizeHomeInt, type HomeIntKey } from "@/lib/home-int";
 import { PurePhoneHome } from "@/components/upi/PurePhoneHome";
 import { PhonePeHome } from "@/components/upi/PhonePeInterface";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
 /** Exported so the admin Home designer can render a live preview. */
 export function HomeScreenRenderer({
@@ -30,9 +31,6 @@ export function HomeScreenRenderer({
   const active = intOverride ?? homeInt.active;
   const style = homeInt.presets[active];
 
-  const brandFirst = s.appName.slice(0, Math.ceil(s.appName.length / 2));
-  const brandRest = s.appName.slice(Math.ceil(s.appName.length / 2));
-
   const chips = cfg.showPromoChips ? cfg.promoChips : [];
 
   if (s.uiPreset === "pure-phone-style") {
@@ -50,14 +48,12 @@ export function HomeScreenRenderer({
   return (
     <div className={`w-full bg-muted/40 flex justify-center ${previewMode ? "" : "min-h-screen"}`}>
       <div
-        className={`app-screen home-int relative w-full max-w-md ${previewMode ? "pb-8" : "min-h-screen pb-32"}`}
+        className={`app-screen ${previewMode ? "app-screen-preview" : ""} home-int relative w-full max-w-md ${previewMode ? "pb-8" : "min-h-screen pb-32"}`}
         style={homeIntVars(style)}
       >
         <HomeHeader
           cfg={cfg}
-          appLogoUrl={s.appLogoUrl}
-          brandFirst={brandFirst}
-          brandRest={brandRest}
+          settings={s}
           compact={active === "int2" || active === "int3" || active === "int4"}
         />
 
@@ -114,11 +110,8 @@ function NaaaviiHome({ settings, groups, chips }: { settings: AppSettings; group
   return (
     <div className="min-h-screen w-full bg-muted/40 text-foreground flex justify-center">
       <div className="app-screen naaavii-page min-h-screen w-full max-w-md bg-background pb-28">
-        <header className="flex items-center justify-between gap-3 px-5 pb-4 pt-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {settings.appLogoUrl ? <img src={settings.appLogoUrl} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold">{settings.shortName.slice(0, 2)}</span>}
-            <div className="min-w-0"><p className="truncate text-lg font-bold">{settings.appName}</p><p className="text-xs text-muted-foreground">UPI payments · demo</p></div>
-          </div>
+        <header className="flex items-center justify-between gap-3 px-5 pb-2 pt-0">
+          <AppBrandingLockup settings={settings} background={false} className="min-w-0 flex-1" />
           <Link to="/history" aria-label="Transaction history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Bell className="h-5 w-5" /></Link>
         </header>
         <div className="mx-5 rounded-[var(--radius-card)] bg-primary p-5 text-primary-foreground">
@@ -160,54 +153,47 @@ function NaaaviiHome({ settings, groups, chips }: { settings: AppSettings; group
 
 function HomeHeader({
   cfg,
-  appLogoUrl,
-  brandFirst,
-  brandRest,
+  settings,
   compact = false,
 }: {
   cfg: HomeConfig;
-  appLogoUrl: string;
-  brandFirst: string;
-  brandRest: string;
+  settings: AppSettings;
   compact?: boolean;
 }) {
   return (
     <header
-      className={`header-gap relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 ${
-        compact ? "pt-3 pb-2" : "pt-5 pb-4"
-      }`}
+      className={`header-gap relative px-4 pt-0 ${compact ? "pb-2" : "pb-3"}`}
       style={{ marginBottom: "var(--h-header-space)" }}
     >
-      <Link to="/" aria-label="Profile" className="relative z-10 flex min-w-0 items-center gap-2.5">
-        <span
-          className={`${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 rounded-full ring-2 ring-background shadow-card grid place-items-center text-primary-foreground font-semibold`}
-          style={{ background: "linear-gradient(135deg, var(--h-primary), var(--h-secondary))" }}
-        >
-          {(cfg.userName || "U").trim().charAt(0).toUpperCase()}
-        </span>
-        <span className="min-w-0 leading-tight">
-          <span className="block text-[10px] text-muted-foreground">{cfg.greeting}</span>
-          <span className="block text-sm font-semibold truncate">{cfg.userName}</span>
-        </span>
-      </Link>
-      <h1 className="justify-self-center shrink-0 font-display text-[15px] font-extrabold tracking-tight flex items-center gap-1.5">
-        {appLogoUrl && <img src={appLogoUrl} alt="" className="h-5 w-5 rounded object-contain" />}
-        <span>
-          <span style={{ color: "var(--h-primary)" }}>{brandFirst}</span>
-          <span style={{ color: "var(--h-secondary)" }}>{brandRest}</span>
-        </span>
-      </h1>
-      <div className="relative z-10 flex items-center justify-end gap-0.5">
-        {cfg.showHeaderSearch && (
-          <button aria-label="Search" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
-            <Search className="h-5 w-5" />
-          </button>
-        )}
-        {cfg.showHeaderBell && (
-          <button aria-label="Notifications" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
-            <Bell className="h-5 w-5" />
-          </button>
-        )}
+      <div className="relative">
+        <AppBrandingLockup settings={settings} background={false} />
+      </div>
+      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <Link to="/" aria-label="Profile" className="relative z-10 flex min-w-0 items-center gap-2.5">
+          <span
+            className={`${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 rounded-full ring-2 ring-background shadow-card grid place-items-center text-primary-foreground font-semibold`}
+            style={{ background: "linear-gradient(135deg, var(--h-primary), var(--h-secondary))" }}
+          >
+            {(cfg.userName || "U").trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block text-[10px] text-muted-foreground">{cfg.greeting}</span>
+            <span className="block text-sm font-semibold truncate">{cfg.userName}</span>
+          </span>
+        </Link>
+        <span aria-hidden="true" className="h-10 w-10 justify-self-center" />
+        <div className="relative z-10 flex items-center justify-end gap-0.5">
+          {cfg.showHeaderSearch && (
+            <button aria-label="Search" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+              <Search className="h-5 w-5" />
+            </button>
+          )}
+          {cfg.showHeaderBell && (
+            <button aria-label="Notifications" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+              <Bell className="h-5 w-5" />
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

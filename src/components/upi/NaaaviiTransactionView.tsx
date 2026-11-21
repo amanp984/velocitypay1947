@@ -12,6 +12,7 @@ import { shareReceipt } from "@/lib/receipt-image";
 import { getBankByName } from "@/lib/banks";
 import { useAppSettings } from "@/lib/app-settings";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
 type ViewMode = "details" | "receipt";
 
@@ -29,6 +30,7 @@ export function NaaaviiTransactionView({
   previewMode?: boolean;
 }) {
   const nav = useNavigate();
+  const settings = useAppSettings();
   const senderBank = useBankRecord(txn.fromBankId);
   const receiverBank = useBankRecord(txn.bankId);
   const status = statusUi(txn.status);
@@ -68,8 +70,9 @@ export function NaaaviiTransactionView({
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-background text-foreground naaavii-page">
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full bg-background text-foreground naaavii-page`}>
       <div className="mx-auto w-full max-w-2xl px-4 pb-28 sm:px-6">
+        <AppBrandingLockup settings={settings} className="border-b border-border" />
         <header className="flex items-center justify-between gap-3 border-b border-border py-4">
           <Link
             to={mode === "details" ? "/history" : "/"}
@@ -214,8 +217,9 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
   };
 
   return (
-    <div className="pure-phone-page min-h-[100dvh] w-full bg-muted/30 text-foreground">
+    <div className="app-screen pure-phone-page min-h-[100dvh] w-full bg-muted/30 text-foreground">
       <main className="mx-auto min-h-[100dvh] w-full max-w-md pb-28">
+        <AppBrandingLockup settings={settings} className="px-5" />
         <header className={`flex min-h-24 items-center gap-4 px-5 py-4 ${headerTone}`}>
           <Link to={mode === "details" ? "/history" : "/"} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><ArrowLeft className="h-6 w-6" /></Link>
           <div className="min-w-0 flex-1">
@@ -291,14 +295,14 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
           <section className="mx-2 mt-3 flex items-center gap-3 rounded-xl bg-card px-4 py-4 text-sm shadow-sm">
           <HelpCircle className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <span className="block font-medium">{settings.footerName || settings.appName || "Demo"} Support</span>
+          <span className="block font-medium">{settings.appName || "Application"} Support</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">No support contact configured in this demo.</span>
             </span>
           </section>
 
         <p className="mx-auto mt-5 max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground">
           <span className="mb-1 block font-bold text-destructive">DEMO / SIMULATED TRANSACTION</span>
-          No actual bank or UPI transfer was made. {settings.receiptPoweredBy || "Powered by UPI"} · {settings.footerName || settings.appName || "PayFlow"}
+          No actual bank or UPI transfer was made. {settings.receiptPoweredBy || "Powered by UPI"} · {settings.appName || "Application"}
         </p>
       </main>
     </div>

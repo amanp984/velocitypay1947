@@ -10,6 +10,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Clock, Loader2, RotateCcw } from "lucide-react";
 import { formatINR, maskAccount, type Transaction } from "@/lib/upi-store";
 import { statusUi, txnMode } from "@/lib/txn-status";
+import { useAppSettings } from "@/lib/app-settings";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
 function Glyph({ status, color }: { status: string; color: string }) {
   const s = { height: 40, width: 40, color };
@@ -26,6 +28,7 @@ export function PaymentResultScreen({
   previewMode?: boolean;
 }) {
   const nav = useNavigate();
+  const settings = useAppSettings();
   const ui = statusUi(txn.status);
   const dt = new Date(txn.createdAt);
   const dateTime = `${dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, ${dt.toLocaleTimeString(
@@ -36,10 +39,11 @@ export function PaymentResultScreen({
   const showUtr = !!txn.utr;
 
   return (
-    <div className="app-screen min-h-[100dvh] w-full flex justify-center bg-background">
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center bg-background`}>
       <div className="flex min-h-[100dvh] w-full max-w-md flex-col animate-screen-in">
         {/* Status hero — flat, tinted, no celebratory styling */}
         <div className="pt-safe" style={{ backgroundColor: ui.tint }}>
+          <AppBrandingLockup settings={settings} background={false} className="mx-auto max-w-md" />
           <div className="screen-pad py-8 text-center">
             <div
               className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-white"

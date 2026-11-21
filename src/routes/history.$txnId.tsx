@@ -25,6 +25,7 @@ import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView"
 import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -133,11 +134,12 @@ export function DetailsScreenRenderer({
   const hasAnyAction = show("shareButton") || show("raiseComplaint");
 
   return (
-    <div className="min-h-screen w-full bg-muted/40 flex justify-center">
+    <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-screen w-full bg-muted/40 flex justify-center`}>
       <div className="relative w-full max-w-md min-h-screen bg-background pb-28">
         {/* Header */}
         {show("header") && (
-          <div className="px-5 pt-5 pb-6" style={{ backgroundColor: theme.headerBg }}>
+          <div className="px-5 pt-0 pb-6" style={{ backgroundColor: theme.headerBg }}>
+            <AppBrandingLockup settings={settings} background={false} foregroundColor={theme.amountColor} className="mb-2" />
             <div className="flex items-center justify-between">
               <Link to="/history" className="h-10 w-10 -ml-2 grid place-items-center rounded-full hover:bg-foreground/5" style={{ color: theme.amountColor }}>←</Link>
               <button className="h-10 w-10 grid place-items-center rounded-full hover:bg-foreground/5" style={{ color: theme.amountColor }}>

@@ -30,6 +30,7 @@ import { formatINR, maskAccount, type MyAccount, type Transaction } from "@/lib/
 import { CREDIT_COLOR, DEBIT_COLOR, direction, directionSign, statusUi } from "@/lib/txn-status";
 import { SHADOWS, fontFamily, type BhPreset, type BhStyle } from "@/lib/bnh-int";
 import type { AppSettings } from "@/lib/app-settings";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
 
 const FILTERS = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"] as const;
@@ -399,7 +400,7 @@ export function BnhScreen({
 
   return (
     <div
-      className="app-screen"
+      className={`app-screen ${previewMode ? "app-screen-preview" : ""}`}
       style={{ backgroundColor: st.bg, color: st.textColor, fontFamily: fontFamily(st.bodyFont), minHeight: previewMode ? undefined : "100dvh" }}
     >
       <div className="mx-auto w-full max-w-full overflow-x-hidden" style={{ backgroundColor: st.bg }}>
@@ -408,6 +409,7 @@ export function BnhScreen({
             className="header-gap screen-pad pb-3 pt-safe"
             style={{ backgroundColor: st.headerBg, color: st.headerText }}
           >
+            <AppBrandingLockup settings={settings} background={false} foregroundColor={st.headerText} className="mb-2" />
             <div className="flex min-w-0 items-center gap-2">
               {!previewMode && (
                 <button onClick={() => router.history.back()} aria-label="Back" className="-ml-1 grid h-9 w-9 place-items-center rounded-full">
@@ -721,7 +723,7 @@ function DarkHistoryScreen({
 
   return (
     <div
-      className="app-screen"
+      className={`app-screen ${previewMode ? "app-screen-preview" : ""}`}
       style={{
         backgroundColor: st.bg,
         color: st.textColor,
@@ -740,6 +742,7 @@ function DarkHistoryScreen({
               paddingBottom: 10,
             }}
           >
+            <AppBrandingLockup settings={settings} background={false} foregroundColor={st.headerText} className="mb-2" />
             {variant === "bh5" ? (
               <div className="flex min-w-0 items-center gap-2">
                 {!previewMode && (

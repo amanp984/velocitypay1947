@@ -12,6 +12,7 @@ import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 import { PhonePeHistory } from "@/components/upi/PhonePeInterface";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { maskUpiId } from "@/lib/upi-recipient";
 import { fontFamily, SHADOWS, type TrxnIntPreset, type TrxnIntPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
@@ -77,9 +78,10 @@ export function TrxnIntHistory({ settings, txns, presetKey, previewMode = false 
   });
   const groups = groupTransactionsByMonth(filtered);
 
-  return <div className="min-h-screen w-full flex justify-center" style={{ backgroundColor: style.bg, color: style.textColor }}>
+  return <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-screen w-full flex justify-center`} style={{ backgroundColor: style.bg, color: style.textColor }}>
     <main className="min-h-screen w-full max-w-md pb-28" style={{ backgroundColor: style.bg, fontFamily: fontFamily(style.titleFont), fontSize: style.bodySize }}>
-      <header className="px-4 pb-4 pt-6" style={{ backgroundColor: style.headerBg }}>
+      <header className="px-4 pb-4 pt-0" style={{ backgroundColor: style.headerBg }}>
+        <AppBrandingLockup settings={settings} background={false} foregroundColor={style.textColor} className="mb-2" />
         <div className="flex items-center justify-between gap-3">
           <h1 className="min-w-0 text-xl font-bold">{settings.screens.labels.historyTitle || "History"}</h1>
           <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0" style={{ borderColor: style.accent, color: style.accent }}>My Statements <Download className="h-4 w-4" /></Button>
@@ -167,7 +169,7 @@ export function HistoryScreenRenderer({
   });
 
   if (settings.uiPreset === "naaavii" || settings.uiPreset === "pure-phone-style") {
-    return <NaaaviiHistory txns={txns} filtered={filtered} query={q} setQuery={setQ} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} preset={settings.uiPreset} />;
+    return <NaaaviiHistory settings={settings} txns={txns} filtered={filtered} query={q} setQuery={setQ} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} preset={settings.uiPreset} />;
   }
 
   const search = (
@@ -309,8 +311,9 @@ export function HistoryScreenRenderer({
 }
 
 function NaaaviiHistory({
-  txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen, preset,
+  settings, txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen, preset,
 }: {
+  settings: AppSettings;
   txns: Transaction[];
   filtered: Transaction[];
   query: string;
@@ -322,7 +325,7 @@ function NaaaviiHistory({
   preset: string;
 }) {
   if (preset === "pure-phone-style") {
-    return <PurePhoneHistory txns={txns} filtered={filtered} query={query} setQuery={setQuery} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} />;
+    return <PurePhoneHistory settings={settings} txns={txns} filtered={filtered} query={query} setQuery={setQuery} active={active} setActive={setActive} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} />;
   }
   const groups = filtered.reduce<Record<string, Transaction[]>>((acc, txn) => {
     const date = new Date(txn.createdAt);
@@ -336,7 +339,8 @@ function NaaaviiHistory({
   return (
     <MobileShell>
       <main className={`${preset === "pure-phone-style" ? "pure-phone-page" : "naaavii-page"} min-h-screen pb-28`}>
-        <div className="px-5 pb-4 pt-7">
+        <div className="px-5 pb-4 pt-0">
+          <AppBrandingLockup settings={settings} background={false} className="mb-2" />
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-2xl font-bold">{preset === "pure-phone-style" ? "History" : "Transaction history"}</h1>
             {preset === "pure-phone-style" && <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0 gap-1.5 rounded-full"><Download className="h-4 w-4" /> My Statements</Button>}
@@ -380,8 +384,9 @@ function NaaaviiHistory({
 }
 
 function PurePhoneHistory({
-  txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen,
+  settings, txns, filtered, query, setQuery, active, setActive, filtersOpen, setFiltersOpen,
 }: {
+  settings: AppSettings;
   txns: Transaction[];
   filtered: Transaction[];
   query: string;
@@ -395,7 +400,8 @@ function PurePhoneHistory({
   return (
     <MobileShell>
       <main className="pure-phone-page min-h-screen bg-background pb-28">
-        <header className="px-5 pb-4 pt-7">
+        <header className="px-5 pb-4 pt-0">
+          <AppBrandingLockup settings={settings} background={false} className="mb-2" />
           <div className="flex items-center justify-between gap-3">
             <h1 className="min-w-0 text-2xl font-bold">History</h1>
             <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0 gap-1.5 rounded-full">

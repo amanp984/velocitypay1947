@@ -34,6 +34,7 @@ import { formatINR, maskAccount, type Transaction } from "@/lib/upi-store";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { PromoBanner } from "@/components/upi/PromoBanner";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { shareReceipt } from "@/lib/receipt-image";
@@ -207,7 +208,7 @@ export function TrxnIntReceipt({
 
   return (
     <div
-      className={previewMode ? "w-full" : "min-h-screen w-full flex justify-center"}
+      className={`app-screen ${previewMode ? "app-screen-preview w-full" : "min-h-screen w-full flex justify-center"}`}
       style={{
         background: st.bg,
         color: st.textColor,
@@ -225,23 +226,25 @@ export function TrxnIntReceipt({
 function TopBar({
   title,
   st,
+  settings,
   onBack,
   right,
 }: {
   title?: string;
   st: TrxnIntStyle;
+  settings: AppSettings;
   onBack: () => void;
   right?: ReactNode;
 }) {
   return (
-    <div
-      className="header-gap flex items-center justify-between"
-      style={{ padding: `${st.padding * 0.75}px ${st.margin}px`, background: st.headerBg }}
-    >
-      <button onClick={onBack} className="flex items-center gap-2 font-semibold" style={{ fontSize: st.titleSize }}>
-        <ArrowLeft className="h-5 w-5" /> {title}
-      </button>
-      {right}
+    <div className="header-gap" style={{ padding: `${st.padding * 0.75}px ${st.margin}px`, background: st.headerBg }}>
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="flex items-center gap-2 font-semibold" style={{ fontSize: st.titleSize }}>
+          <ArrowLeft className="h-5 w-5" /> {title}
+        </button>
+        {right}
+      </div>
+      <AppBrandingLockup settings={settings} background={false} foregroundColor={st.textColor} />
     </div>
   );
 }
@@ -477,7 +480,7 @@ function Int1(ctx: Ctx) {
   const initial = (txn.beneficiaryName || "?").trim().charAt(0).toUpperCase();
   return (
     <div>
-      <TopBar st={st} onBack={ctx.onHome} title="" right={show("shareButton") ? (
+      <TopBar st={st} settings={ctx.settings} onBack={ctx.onHome} title="" right={show("shareButton") ? (
         <button onClick={ctx.onShare} aria-label="Share"><Share2 className="h-5 w-5" style={{ color: st.accent }} /></button>
       ) : null} />
 
@@ -592,7 +595,7 @@ function Int2(ctx: Ctx) {
   const line = `1px solid ${st.mutedColor}33`;
   return (
     <div>
-      <TopBar st={st} onBack={ctx.onHome} title="Details" right={show("needHelp") ? (
+      <TopBar st={st} settings={ctx.settings} onBack={ctx.onHome} title="Details" right={show("needHelp") ? (
         <button onClick={() => !ctx.previewMode && toast.info("Support: help@upi.in")}><HelpCircle className="h-5 w-5" style={{ color: st.accent }} /></button>
       ) : null} />
 
@@ -719,9 +722,7 @@ function Int3(ctx: Ctx) {
         <button onClick={ctx.onHome} className="absolute left-4 top-4" aria-label="Back">
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <div className="font-semibold" style={{ fontSize: st.titleSize * 0.95 }}>
-          {ctx.settings.appName}
-        </div>
+        <AppBrandingLockup settings={ctx.settings} background={false} />
         <div className="mt-3 grid justify-items-center gap-2">
           <StatusIcon status={txn.status} style={st} size={26} tone="#ffffff" onTone={st.headerBg} />
           {show("status") && (
@@ -860,7 +861,7 @@ function ReceiptActions({ ctx }: { ctx: Ctx }) {
 function Int4(ctx: Ctx) {
   const { st } = ctx;
   return <div>
-    <TopBar st={st} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+    <TopBar st={st} settings={ctx.settings} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
     <div style={{ padding: `0 ${st.margin}px`, display: "grid", gap: st.spacing }}>
       <ReceiptSummary ctx={ctx} />
       <ReceiptIdentity ctx={ctx} />
@@ -876,7 +877,7 @@ function Int5(ctx: Ctx) {
   const { st, txn, show } = ctx;
   return <div>
     <div style={{ background: st.headerBg, color: "#fff", padding: `${st.padding * 1.2}px ${st.margin}px`, borderBottomLeftRadius: st.radius * 1.3, borderBottomRightRadius: st.radius * 1.3 }}>
-      <TopBar st={{ ...st, headerBg: "transparent" }} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+      <TopBar st={{ ...st, headerBg: "transparent" }} settings={ctx.settings} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
       <ReceiptSummary ctx={ctx} />
     </div>
     <div style={{ padding: `${st.spacing}px ${st.margin}px`, display: "grid", gap: st.spacing }}>
@@ -895,7 +896,7 @@ function Int6(ctx: Ctx) {
   const failed = txn.status === "failed";
   const steps = ["Payment initiated", "Processing payment", failed ? "Payment failed" : statusMeta(txn.status).label];
   return <div>
-    <TopBar st={st} onBack={ctx.onHome} title="Transaction Details" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+    <TopBar st={st} settings={ctx.settings} onBack={ctx.onHome} title="Transaction Details" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
     <div style={{ padding: `0 ${st.margin}px`, display: "grid", gap: st.spacing }}>
       <ReceiptSummary ctx={ctx} compact />
       <div style={{ ...cardStyle(st), display: "grid", gap: st.spacing }}>
@@ -918,7 +919,7 @@ function Int7(ctx: Ctx) {
   const { st, txn } = ctx;
   return <div>
     <header style={{ background: st.headerBg, color: "#fff", padding: `${st.padding}px ${st.margin}px` }}>
-      <TopBar st={{ ...st, headerBg: "transparent" }} onBack={ctx.onHome} title={statusMeta(txn.status).label} right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
+      <TopBar st={{ ...st, headerBg: "transparent" }} settings={ctx.settings} onBack={ctx.onHome} title={statusMeta(txn.status).label} right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" /></button>} />
     </header>
     <div style={{ padding: `${st.spacing}px ${st.margin}px`, display: "grid", gap: st.spacing }}>
       <section style={{ ...cardStyle(st), border: `1px solid ${st.mutedColor}33`, display: "grid", gap: st.spacing }}>
@@ -939,7 +940,7 @@ function Int7(ctx: Ctx) {
 function Int8(ctx: Ctx) {
   const { st } = ctx;
   return <div>
-    <TopBar st={st} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" style={{ color: st.accent }} /></button>} />
+    <TopBar st={st} settings={ctx.settings} onBack={ctx.onHome} title="" right={<button onClick={ctx.onShare} aria-label="Share receipt"><Share2 className="h-5 w-5" style={{ color: st.accent }} /></button>} />
     <div style={{ padding: `0 ${st.margin}px`, display: "grid", gap: st.spacing }}>
       <div style={{ ...cardStyle(st), display: "grid", justifyItems: "center", gap: st.spacing }}>
         <StatusIcon status={ctx.txn.status} style={st} size={30} />

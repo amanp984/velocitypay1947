@@ -19,6 +19,7 @@ import {
 import { PurePhoneBottomNav } from "@/components/upi/PurePhoneBottomNav";
 import { FONTS, type AppSettings } from "@/lib/app-settings";
 import { iconFor } from "@/lib/home-config";
+import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
 const TRANSFER_ACTIONS = [
   { label: "To Mobile Number", to: "/pay-anyone" as const, icon: Smartphone },
@@ -43,8 +44,6 @@ const LOAN_ACTIONS = [
 
 export function PurePhoneHome({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const config = settings.purePhoneStyleConfig;
-  const appName = config.appName || settings.appName;
-  const logo = config.appLogoUrl || settings.appLogoUrl;
   const sectionGap = config.density === "compact" ? "0.75rem" : config.density === "comfortable" ? "1.5rem" : "1.1rem";
   const itemGap = config.density === "compact" ? "0.45rem" : config.density === "comfortable" ? "0.9rem" : "0.65rem";
   const style = {
@@ -58,13 +57,10 @@ export function PurePhoneHome({ settings, previewMode = false }: { settings: App
 
   return (
     <div className="min-h-screen w-full bg-background text-foreground">
-      <main className="app-screen pure-phone-page mx-auto min-h-screen w-full max-w-md pb-28" style={style}>
-        <section className="pure-phone-hero flex min-h-[19rem] flex-col justify-between bg-primary px-5 pb-6 pt-5 text-primary-foreground">
+      <main className={`app-screen ${previewMode ? "app-screen-preview" : ""} pure-phone-page mx-auto min-h-screen w-full max-w-md pb-28`} style={style}>
+        <section className="pure-phone-hero flex min-h-[19rem] flex-col justify-between bg-primary px-5 pb-6 pt-0 text-primary-foreground">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {logo ? <img src={logo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/15"><Coins className="h-5 w-5" aria-hidden="true" /></span>}
-              <span className="truncate text-sm font-semibold">{appName}</span>
-            </div>
+            <AppBrandingLockup settings={settings} background={false} foregroundColor="var(--primary-foreground)" className="min-w-0 flex-1" />
             <Link to="/alerts" aria-label="Help and updates" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-primary-foreground hover:bg-primary-foreground/10"><HelpCircle className="h-5 w-5" /></Link>
           </div>
           <div className="px-2 text-center">
