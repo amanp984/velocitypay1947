@@ -7,6 +7,7 @@ import { statusUi } from "@/lib/txn-status";
 import { maskPhonePeAccount } from "@/lib/pure-phone-history";
 import { fontFamily as trxnFontFamily, type TrxnIntStyle } from "@/lib/trxn-int";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { paymentMethodLabel } from "@/lib/upi-recipient";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 
 import bannerCashback from "@/assets/receipt-banners/cashback.png";
@@ -38,8 +39,8 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  * Backing store is 2× (2160×3300) so text stays crisp after WhatsApp compression.
  * Layout logic still uses the logical 1080×1650 grid.
  */
-export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
-  const s = getSettings();
+export async function renderReceiptImage(txn: Transaction, settings: ReturnType<typeof getSettings> = getSettings()): Promise<Blob> {
+  const s = settings;
   const transactionTarget = resolveTransactionInterface(s.transactionInterface, s.trxnInt.active);
   if (s.trxnInt.enabled && transactionTarget.kind === "trxn-int") {
     return renderTrxnIntReceiptImage(txn, s, transactionTarget.presetKey);
@@ -179,7 +180,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
   const fromBankName = fromBank?.name ?? txn.fromBankName ?? "";
   const toBankName = toBank?.name ?? txn.bankName ?? "";
   const fromMasked = phonePe ? maskPhonePeAccount(txn.fromAccountMasked) : (txn.fromAccountMasked ?? "");
-  const toMasked = phonePe ? (txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : (txn.upiId ?? "")) : (txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ?? ""));
+  const toMasked = phonePe ? (txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : (txn.upiId ? `UPI ID: ${txn.upiId}` : "")) : (txn.accountNumber ? `XXXX${txn.accountNumber.slice(-4)}` : (txn.upiId ? `UPI ID: ${txn.upiId}` : ""));
 
   const [fromLogo, toLogo] = await Promise.all([
     fromBank?.logoUrl ? loadImage(fromBank.logoUrl) : Promise.resolve(null),
@@ -219,7 +220,7 @@ export async function renderReceiptImage(txn: Transaction): Promise<Blob> {
     ...(showTransaction ? [[phonePe ? s.phonePeConfig.receipt.labels.transactionId : "Transaction ID", txn.txnId] as [string, string]] : []),
     ...(showTransaction && txn.utr.trim() ? [[phonePe ? s.phonePeConfig.receipt.labels.reference : "Simulated Reference", txn.utr] as [string, string]] : []),
     ...(phonePe && s.phonePeConfig.receipt.showDateTime ? [[s.phonePeConfig.receipt.labels.dateTime, `${date} · ${time}`] as [string, string]] : []),
-    ...(phonePe && s.phonePeConfig.receipt.showPaymentMethod ? [[s.phonePeConfig.receipt.labels.paymentMethod, txn.upiId ? "UPI · simulated" : "Bank account · simulated"] as [string, string]] : []),
+    ...(phonePe && s.phonePeConfig.receipt.showPaymentMethod ? [[s.phonePeConfig.receipt.labels.paymentMethod, `${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`] as [string, string]] : []),
     ...(phonePe && s.phonePeConfig.receipt.showStatus ? [[s.phonePeConfig.receipt.labels.status, `${txnStatus.title} · simulated`] as [string, string]] : []),
   ];
   for (const [label, val] of rows) {
@@ -443,7 +444,7 @@ async function renderTrxnIntReceiptImage(
     ...(visibility.date ? [["Date", date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })] as [string, string]] : []),
     ...(visibility.time ? [["Time", date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })] as [string, string]] : []),
     ...(visibility.status ? [["Status", `${status.title} · Simulated`] as [string, string]] : []),
-    ...(visibility.paymentMode ? [["Payment method", txn.upiId ? "UPI · simulated" : "Bank account · simulated"] as [string, string]] : []),
+    ...(visibility.paymentMode ? [["Payment method", `${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`] as [string, string]] : []),
     ...(visibility.bankingName ? [["Transaction ID", txn.txnId] as [string, string]] : []),
     ...(visibility.utr ? [["Reference / UTR", txn.utr] as [string, string]] : []),
     ...(visibility.remarks && txn.note ? [["Remarks", txn.note] as [string, string]] : []),

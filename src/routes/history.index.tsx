@@ -13,6 +13,7 @@ import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 import { PhonePeHistory } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { maskUpiId } from "@/lib/upi-recipient";
 import { fontFamily, SHADOWS, type TrxnIntPreset, type TrxnIntPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
 
 export const Route = createFileRoute("/history/")({
@@ -35,7 +36,7 @@ function exportTransactions(transactions: Transaction[]) {
   const headers = ["Date", "Name", "Description", "Type", "Status", "Amount", "Transaction ID", "Reference"];
   const rows = transactions.map((txn) => [
     new Date(txn.createdAt).toISOString(), txn.beneficiaryName,
-    txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName),
+    txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName,
     txn.type, txn.status, txn.amount.toFixed(2), txn.txnId, txn.utr,
   ]);
   const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
@@ -60,7 +61,7 @@ function History() {
   return <HistoryScreenRenderer settings={{ ...settings, uiPreset: "classic" }} txns={txns} />;
 }
 
-function TrxnIntHistory({ settings, txns, presetKey }: { settings: AppSettings; txns: Transaction[]; presetKey: TrxnIntPresetKey }) {
+export function TrxnIntHistory({ settings, txns, presetKey, previewMode = false }: { settings: AppSettings; txns: Transaction[]; presetKey: TrxnIntPresetKey; previewMode?: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -97,14 +98,14 @@ function TrxnIntHistory({ settings, txns, presetKey }: { settings: AppSettings; 
           {selected.visibility.amount && <span className="shrink-0 text-sm font-bold tabular-nums">{formatINR(group.total)}</span>}
         </div>
         <ul className="divide-y" style={{ borderColor: `${style.mutedColor}33` }}>
-          {group.transactions.map((txn) => <li key={txn.id}><TrxnIntHistoryRow txn={txn} style={style} visibility={selected.visibility} /></li>)}
+          {group.transactions.map((txn) => <li key={txn.id}><TrxnIntHistoryRow txn={txn} style={style} visibility={selected.visibility} previewMode={previewMode} /></li>)}
         </ul>
       </section>)}
     </main>
   </div>;
 }
 
-function TrxnIntHistoryRow({ txn, style, visibility }: { txn: Transaction; style: TrxnIntStyle; visibility: TrxnIntPreset["visibility"] }) {
+function TrxnIntHistoryRow({ txn, style, visibility, previewMode = false }: { txn: Transaction; style: TrxnIntStyle; visibility: TrxnIntPreset["visibility"]; previewMode?: boolean }) {
   const receiverFallback = getBankByName(txn.bankName);
   const receiverById = useBankRecord(txn.bankId);
   const receiverByName = useBankRecord(receiverFallback?.id);
@@ -115,8 +116,8 @@ function TrxnIntHistoryRow({ txn, style, visibility }: { txn: Transaction; style
   const senderBank = senderById ?? senderByName ?? senderFallback;
   const date = new Date(txn.createdAt);
   const status = statusMeta(txn.status);
-  const receiverId = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName);
-  return <Link to="/history/$txnId" params={{ txnId: txn.id }} className={`grid ${visibility.receiverLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3 px-4 py-4`} style={{ backgroundColor: style.cardBg, color: style.textColor, gap: style.spacing, padding: style.padding, boxShadow: SHADOWS[style.shadow] }}>
+  const receiverId = txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName;
+  return <Link to="/history/$txnId" params={{ txnId: txn.id }} onClick={previewMode ? (event) => event.preventDefault() : undefined} className={`grid ${visibility.receiverLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3 px-4 py-4`} style={{ backgroundColor: style.cardBg, color: style.textColor, gap: style.spacing, padding: style.padding, boxShadow: SHADOWS[style.shadow] }}>
     {visibility.receiverLogo && <BankLogo bank={receiverBank} size="md" />}
     <span className="min-w-0" style={{ textAlign: style.receiverAlign }}>
       <span className="block truncate text-[11px]" style={{ color: style.mutedColor }}>{txn.type === "received" ? "Payment from" : "Paid to"}</span>
@@ -218,7 +219,7 @@ export function HistoryScreenRenderer({
           <div className={`truncate font-semibold leading-tight ${tpl === "h4" ? "text-base" : "text-sm"}`}>
             {t.beneficiaryName}
           </div>
-          {t.upiId && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{t.upiId}</div>}
+          {t.upiId && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{maskUpiId(t.upiId)}</div>}
           <div className="mt-0.5 text-[11px] text-muted-foreground">{date} · {time}</div>
           <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.tone}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} /> {meta.label}
@@ -438,7 +439,7 @@ function PurePhoneHistoryRow({ txn }: { txn: Transaction }) {
   const senderBank = useBankRecord(txn.fromBankId) ?? useBankRecord(senderCatalog?.id) ?? senderCatalog;
   const date = new Date(txn.createdAt);
   const status = statusMeta(txn.status);
-  const identifier = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName || "Transaction");
+  const identifier = txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName || "Transaction";
 
   return <Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${status.label}`} className="pure-phone-transition transaction-list-row grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-4 hover:bg-muted/30">
     <BankLogo bank={bank} size="md" />
@@ -463,13 +464,14 @@ function NaaaviiHistoryRow({ txn }: { txn: Transaction }) {
   const liveBank = bankById ?? bankByName;
   const meta = statusMeta(txn.status);
   const date = new Date(txn.createdAt);
-  const payIdentifier = txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName);
+  const payIdentifier = txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName;
   return (
     <Link to="/history/$txnId" params={{ txnId: txn.id }} className="naaavii-transition transaction-list-row flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-muted/30">
       <BankLogo bank={liveBank ?? bank} size="md" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{txn.beneficiaryName}</span>
-        <span className="mt-1 block truncate text-xs text-muted-foreground">{txn.note || payIdentifier || "UPI payment"}</span>
+        <span className="mt-1 block truncate text-xs text-muted-foreground">{txn.upiId ? payIdentifier : txn.note || payIdentifier || "UPI payment"}</span>
+        {txn.upiId && txn.note && <span className="mt-1 block truncate text-[11px] text-muted-foreground">{txn.note}</span>}
         <span className="mt-2 block text-[11px] text-muted-foreground">{date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
         {txn.type === "sent" && (txn.fromBankName || txn.fromAccountMasked) && <span className="mt-1 block truncate text-[10px] text-muted-foreground">Debited from {txn.fromBankName || "account"}{txn.fromAccountMasked ? ` · ${txn.fromAccountMasked}` : ""}</span>}
         <span className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold ${meta.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />{meta.label}</span>

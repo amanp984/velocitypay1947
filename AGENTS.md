@@ -18,3 +18,5 @@
 - Keep PHONE PE visual-editor state as a versioned, normalized subdocument of `phonePeConfig`; render only registered presentation layers through shared edit wrappers, with the existing admin-protected global-settings save path and no transaction/payment-field editing.
 - Keep PHONE PE account-display masking in the shared `src/lib/pure-phone-history.ts` helper so History, details, and receipts present consistent masks without mutating stored transaction records.
 - Treat the database settings row as authoritative: gate customer screens until hydration, publish confirmed Admin saves to the shared settings store, and persist only changed settings keys so independent designers cannot overwrite each other.
+- Keep TRXN INT designer previews on fixed in-memory sample transactions so layout checks never read or mutate customer transaction records.
+- Keep QR payload UPI IDs, QR names, and editable recipient names separate; write the existing recipient fields plus a nullable payment-method field so older transaction rows remain readable.

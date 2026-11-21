@@ -221,7 +221,7 @@ function TemplateFreedomPay({ txn, settings, cfg, showSave, onSaveBenf, onDismis
             {s.paidTo && <div className="font-bold text-lg">{txn.beneficiaryName}</div>}
             {s.receiverDetails && (
               <div className="text-sm text-white/70 mt-1 truncate">
-                {txn.upiId ?? (txn.accountNumber ? `${txn.bankName} • xx${txn.accountNumber.slice(-4)}` : txn.bankName)}
+                {txn.upiId ? `UPI ID: ${txn.upiId}` : txn.accountNumber ? `${txn.bankName} • xx${txn.accountNumber.slice(-4)}` : txn.bankName}
               </div>
             )}
             {s.amount && <div className="success-amount mt-5 text-4xl font-bold tracking-tight">{formatINR(txn.amount)}</div>}

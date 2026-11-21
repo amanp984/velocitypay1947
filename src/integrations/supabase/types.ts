@@ -215,6 +215,7 @@ export type Database = {
           id: string
           note: string | null
           owner_id: string
+          payment_method: string | null
           receiver_account: string | null
           receiver_bank: string | null
           receiver_bank_id: string | null
@@ -236,6 +237,7 @@ export type Database = {
           id?: string
           note?: string | null
           owner_id: string
+          payment_method?: string | null
           receiver_account?: string | null
           receiver_bank?: string | null
           receiver_bank_id?: string | null
@@ -257,6 +259,7 @@ export type Database = {
           id?: string
           note?: string | null
           owner_id?: string
+          payment_method?: string | null
           receiver_account?: string | null
           receiver_bank?: string | null
           receiver_bank_id?: string | null
@@ -338,6 +341,7 @@ export type Database = {
           id: string
           note: string | null
           owner_id: string
+          payment_method: string | null
           receiver_account: string | null
           receiver_bank: string | null
           receiver_bank_id: string | null

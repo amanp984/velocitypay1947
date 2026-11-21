@@ -43,3 +43,8 @@
 - [x] Align PHONE PE History and transaction details with the latest uploaded references, preserving real saved transaction data and existing logos
 - [x] Add the referenced support/security information without claiming biometric features are enabled or creating visual assets
 - [ ] Verify the saved-record History → Details → Share Receipt → History flow and Admin presentation settings; preview account has no saved transactions, and the Median APK is not available here
+- [x] Add sample-only History, details, success, and receipt previews to the TRXN INT designer without reading or changing saved transactions
+- [x] Add editable QR recipient names, separate UPI IDs and payment methods, masked History IDs, and end-to-end display through transaction details
+- [x] Verify Scan Any QR recipient-name propagation to the amount screen on desktop and phone without submitting a payment
+- [ ] Verify the Admin-only sample preview screens in the dashboard; blocked by the existing Admin password gate
+- [ ] Verify a saved payment through History and Details; blocked because completing the payment would write a transaction and deduct the account balance

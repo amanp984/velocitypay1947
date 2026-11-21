@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatINR, maskAccount, type Transaction } from "@/lib/upi-store";
+import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { getBank, getBankByName } from "@/lib/banks";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { PromoBanner } from "@/components/upi/PromoBanner";
@@ -190,7 +191,7 @@ export function TrxnIntReceipt({
     time,
     fromBank: txn.fromBankId ? getBank(txn.fromBankId) : undefined,
     toBank: getBankByName(txn.bankName),
-    mode: txn.upiId ? "UPI" : "Bank Account",
+    mode: paymentMethodLabel(txn.paymentMethod, txn.upiId),
     onHome: () => !previewMode && nav({ to: "/" }),
     onShare: () => !previewMode && void shareReceipt(txn),
   };
@@ -359,7 +360,7 @@ function MoreDetails(ctx: Ctx) {
             {show("receiverAccount") && (
               <Row
                 st={st}
-                label="Receiver Account"
+                label={txn.upiId ? "UPI ID" : "Receiver Account"}
                 value={txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")}
               />
             )}
@@ -525,7 +526,7 @@ function Int1(ctx: Ctx) {
             {(show("receiverBank") || show("receiverAccount")) && (
               <div style={{ color: st.mutedColor }}>
                 {show("receiverBank") ? txn.bankName : ""}{" "}
-                {show("receiverAccount") ? (txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "")) : ""}
+                {show("receiverAccount") ? (txn.upiId ? `UPI ID: ${txn.upiId}` : txn.accountNumber ? maskAccount(txn.accountNumber) : "") : ""}
               </div>
             )}
           </div>
@@ -561,7 +562,7 @@ function Int1(ctx: Ctx) {
           {show("bankingName") && (
             <div>
               <div style={{ color: st.mutedColor }}>From: {txn.fromBankName ?? "Bank"}</div>
-              <div className="font-semibold">{txn.upiId ?? txn.beneficiaryName}</div>
+              <div className="font-semibold">{txn.beneficiaryName}</div>
             </div>
           )}
           <div>
@@ -597,7 +598,7 @@ function Int2(ctx: Ctx) {
 
       <div style={{ padding: `0 ${st.margin}px ${st.spacing}px`, borderBottom: line, display: "grid", gap: 6 }}>
         {show("receiverAccount") && (
-          <div style={{ color: st.mutedColor }}>{txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "")}</div>
+          <div style={{ color: st.mutedColor }}>{txn.upiId ? `UPI ID: ${txn.upiId}` : txn.accountNumber ? maskAccount(txn.accountNumber) : ""}</div>
         )}
         {show("amount") && (
           <div className="font-bold" style={{ fontSize: st.amountSize, fontFamily: fontFamily(st.amountFont) }}>
@@ -662,7 +663,7 @@ function Int2(ctx: Ctx) {
               <div className={`grid ${alignClass(st.receiverAlign)}`}>
                 {show("receiverName") && <div className="font-semibold">{txn.beneficiaryName}</div>}
                 {show("receiverAccount") && (
-                  <div style={{ color: st.mutedColor }}>{txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")}</div>
+                  <div style={{ color: st.mutedColor }}>{txn.upiId ? `UPI ID: ${txn.upiId}` : txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI"}</div>
                 )}
                 {show("receiverBank") && <div style={{ color: st.mutedColor }}>{txn.bankName}</div>}
               </div>
@@ -749,7 +750,7 @@ function Int3(ctx: Ctx) {
               {show("receiverBank") && <span style={{ color: st.mutedColor }}>{txn.bankName}</span>}
               {show("receiverAccount") && (
                 <span style={{ color: st.mutedColor }}>
-                  {txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")}
+                  {txn.upiId ? `UPI ID: ${txn.upiId}` : txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI"}
                 </span>
               )}
             </div>
@@ -800,7 +801,7 @@ function ReceiptIdentity({ ctx, sender = false }: { ctx: Ctx; sender?: boolean }
   const { st, txn, show, toBank, fromBank } = ctx;
   const bank = sender ? fromBank : toBank;
   const name = sender ? (txn.fromBankName ?? "Bank") : txn.beneficiaryName;
-  const identity = sender ? txn.fromAccountMasked : (txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI"));
+  const identity = sender ? txn.fromAccountMasked : (txn.upiId ? `UPI ID: ${txn.upiId}` : txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI");
   const visible = sender ? show("senderBank") || show("senderAccount") : show("receiverName") || show("receiverBank") || show("receiverAccount");
   if (!visible) return null;
   return (

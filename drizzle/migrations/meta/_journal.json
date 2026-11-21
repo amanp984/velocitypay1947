@@ -43,6 +43,13 @@
       "when": 1794993097253,
       "tag": "0005_add_private_user_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795246975265,
+      "tag": "0006_add_transaction_payment_method",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,7 @@ export type Transaction = {
   beneficiaryName: string;
   accountNumber?: string;
   upiId?: string;
+  paymentMethod?: "upi" | "bank_transfer";
   bankId: string;
   bankName: string;
   utr: string;
@@ -212,6 +213,7 @@ type DBTxn = {
   receiver_bank: string | null;
   receiver_account: string | null;
   receiver_upi_id: string | null;
+  payment_method?: string | null;
   amount: number | string;
   utr: string;
   transaction_id: string;
@@ -260,9 +262,14 @@ function mapTxn(r: DBTxn): Transaction {
     amount: Number(r.amount),
     type: (r.type as "sent" | "received") || "sent",
     status: (r.status as Transaction["status"]) || "success",
-    beneficiaryName: r.receiver_name,
+    beneficiaryName: r.receiver_name?.trim() || (r.receiver_upi_id ? "UPI Recipient" : "Recipient"),
     accountNumber: r.receiver_account ?? undefined,
     upiId: r.receiver_upi_id ?? undefined,
+    paymentMethod: r.payment_method === "upi" || r.payment_method === "bank_transfer"
+      ? r.payment_method
+      : r.receiver_upi_id
+        ? "upi"
+        : "bank_transfer",
     bankId: r.receiver_bank_id ?? "",
     bankName: r.receiver_bank ?? bankNameFor(r.receiver_bank_id ?? ""),
     utr: r.utr,

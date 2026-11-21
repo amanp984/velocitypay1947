@@ -11,6 +11,7 @@ import { statusUi } from "@/lib/txn-status";
 import { shareReceipt } from "@/lib/receipt-image";
 import { getBankByName } from "@/lib/banks";
 import { useAppSettings } from "@/lib/app-settings";
+import { paymentMethodLabel } from "@/lib/upi-recipient";
 
 type ViewMode = "details" | "receipt";
 
@@ -19,11 +20,13 @@ export function NaaaviiTransactionView({
   mode,
   extraSlot,
   purePhoneStyle = false,
+  previewMode = false,
 }: {
   txn: Transaction;
   mode: ViewMode;
   extraSlot?: ReactNode;
   purePhoneStyle?: boolean;
+  previewMode?: boolean;
 }) {
   const nav = useNavigate();
   const senderBank = useBankRecord(txn.fromBankId);
@@ -31,7 +34,7 @@ export function NaaaviiTransactionView({
   const status = statusUi(txn.status);
   const dt = new Date(txn.createdAt);
   const dateTime = `${dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} · ${dt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}`;
-  const reference = txn.accountNumber ? maskAccount(txn.accountNumber) : maskUpi(txn.upiId);
+  const reference = txn.accountNumber ? maskAccount(txn.accountNumber) : "";
   const isSuccess = txn.status === "success";
   const statusClass = isSuccess
     ? "bg-success-surface text-success"
@@ -40,9 +43,10 @@ export function NaaaviiTransactionView({
       : "bg-warning-surface text-warning";
   const StatusIcon = isSuccess ? Check : txn.status === "failed" ? CircleAlert : Clock3;
 
-  if (purePhoneStyle) return <PurePhoneTransactionView txn={txn} mode={mode} extraSlot={extraSlot} />;
+  if (purePhoneStyle) return <PurePhoneTransactionView txn={txn} mode={mode} extraSlot={extraSlot} previewMode={previewMode} />;
 
   const payAgain = () => {
+    if (previewMode) return;
     setDraft(buildDraftFrom({
       recipientName: txn.beneficiaryName,
       accountNumber: txn.accountNumber,
@@ -54,6 +58,7 @@ export function NaaaviiTransactionView({
   };
 
   const copy = async (label: string, value: string) => {
+    if (previewMode) return;
     try {
       await navigator.clipboard.writeText(value);
       toast.success(`${label} copied`);
@@ -97,6 +102,7 @@ export function NaaaviiTransactionView({
               <div className="min-w-0 flex-1">
                 <h2 className="break-words text-lg font-bold">{txn.beneficiaryName}</h2>
                 {txn.accountNumber && <p className="break-all text-sm text-muted-foreground">{reference}</p>}
+                {txn.upiId && <p className="break-all text-sm text-muted-foreground">UPI ID: {txn.upiId}</p>}
                 <p className="break-words text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? (txn.upiId ? "UPI recipient" : "Recipient")}</p>
               </div>
               <p className="shrink-0 text-right text-xl font-bold tabular-nums">{formatINR(txn.amount)}</p>
@@ -107,7 +113,7 @@ export function NaaaviiTransactionView({
           <section className="rounded-[var(--radius-card)] border border-border bg-card p-5 shadow-card">
             <h2 className="text-sm font-bold">Payment information</h2>
             <div className="mt-3 divide-y divide-border">
-              <DetailRow label="Payment method" value={txn.upiId ? "UPI" : "Bank account"} />
+              <DetailRow label="Payment method" value={paymentMethodLabel(txn.paymentMethod, txn.upiId)} />
               {txn.txnId.trim() && <DetailRow label="Transaction ID" value={txn.txnId} copy={() => void copy("Transaction ID", txn.txnId)} />}
               {txn.utr.trim() && <DetailRow label="UTR / reference number" value={txn.utr} copy={() => void copy("Reference number", txn.utr)} />}
               <DetailRow label="Date and time" value={dateTime} />
@@ -137,7 +143,7 @@ export function NaaaviiTransactionView({
             <Button onClick={payAgain} className="h-11 rounded-[var(--radius-button)]">
               Pay again <ArrowRight className="h-4 w-4" />
             </Button>
-            <Button variant="outline" onClick={() => void shareReceipt(txn, { demo: true })} className="h-11 rounded-[var(--radius-button)]">
+            <Button variant="outline" onClick={() => { if (!previewMode) void shareReceipt(txn, { demo: true }); }} className="h-11 rounded-[var(--radius-button)]">
               Share Demo Receipt <Share2 className="h-4 w-4" />
             </Button>
           </div>
@@ -166,17 +172,12 @@ function DetailRow({ label, value, copy }: { label: string; value: string; copy?
   );
 }
 
-function maskUpi(upiId?: string) {
-  if (!upiId) return "";
-  const [name, domain] = upiId.split("@");
-  if (!domain) return "••••";
-  return `${name.slice(0, 2)}•••@${domain}`;
-}
 
-function PurePhoneTransactionView({ txn, mode, extraSlot }: {
+function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }: {
   txn: Transaction;
   mode: ViewMode;
   extraSlot?: ReactNode;
+  previewMode?: boolean;
 }) {
   const settings = useAppSettings();
   const [transferOpen, setTransferOpen] = useState(true);
@@ -186,12 +187,12 @@ function PurePhoneTransactionView({ txn, mode, extraSlot }: {
   const date = new Date(txn.createdAt);
   const time = date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
   const fullDate = date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-  const receiverAccount = txn.accountNumber ? maskAccount(txn.accountNumber) : txn.upiId ? maskUpi(txn.upiId) : "";
+  const receiverAccount = txn.accountNumber ? maskAccount(txn.accountNumber) : "";
   const successful = txn.status === "success";
   const headerTone = successful ? "bg-success text-success-foreground" : txn.status === "failed" ? "bg-destructive text-destructive-foreground" : "bg-warning text-foreground";
 
   const copyValue = async (label: string, value: string) => {
-    if (!value) return;
+    if (!value || previewMode) return;
     try {
       await navigator.clipboard.writeText(value);
       toast.success(`${label} copied`);
@@ -201,6 +202,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot }: {
   };
 
   const payAgain = () => {
+    if (previewMode) return;
     setDraft(buildDraftFrom({
       recipientName: txn.beneficiaryName,
       accountNumber: txn.accountNumber,
@@ -230,13 +232,14 @@ function PurePhoneTransactionView({ txn, mode, extraSlot }: {
             <div className="min-w-0">
               <p className="break-words text-base font-medium">{txn.beneficiaryName}</p>
               {receiverAccount && <p className="mt-0.5 break-all text-sm text-muted-foreground">{receiverAccount}</p>}
+              {txn.upiId && <p className="mt-0.5 break-all text-sm text-muted-foreground">UPI ID: {txn.upiId}</p>}
               <p className="mt-0.5 break-words text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? (txn.upiId ? "UPI" : "Bank account")}</p>
             </div>
             <p className="shrink-0 text-right text-lg font-bold tabular-nums">{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</p>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2 border-y border-border py-3 text-xs text-muted-foreground">
-            <span className="min-w-0">Payment route · {txn.upiId ? "UPI" : "Bank account"}</span>
+            <span className="min-w-0">Payment route · {paymentMethodLabel(txn.paymentMethod, txn.upiId)}</span>
             <span className="shrink-0 text-warning">Simulated</span>
           </div>
 
@@ -279,7 +282,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot }: {
             <ActionLink label="Send Again" onClick={payAgain} icon={<ArrowRight className="h-5 w-5" />} />
             <ActionLink label="View History" to="/history" icon={<Clock3 className="h-5 w-5" />} />
             <ActionLink label="Split Expense" onClick={() => toast.info("Split Expense is a demo-only preview.")} icon={<Wallet className="h-5 w-5" />} />
-            <ActionLink label="Share Receipt" onClick={() => void shareReceipt(txn, { demo: true })} icon={<Share2 className="h-5 w-5" />} />
+            <ActionLink label="Share Receipt" onClick={() => { if (!previewMode) void shareReceipt(txn, { demo: true }); }} icon={<Share2 className="h-5 w-5" />} />
           </div>
         </section>
 

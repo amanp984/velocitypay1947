@@ -24,6 +24,7 @@ import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
 import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { paymentMethodLabel } from "@/lib/upi-recipient";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -271,7 +272,7 @@ export function DetailsScreenRenderer({
                   {show("receiverName") && <DetailRow label="Receiver Name" value={txn.beneficiaryName} />}
                   {show("receiverBank") && <DetailRow label="Receiver Bank" value={txn.bankName || "UPI"} />}
                   {show("receiverAccount") && (
-                    <DetailRow label="Receiver Account" value={txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")} />
+                    <DetailRow label={txn.upiId ? "UPI ID" : "Receiver Account"} value={txn.upiId ?? (txn.accountNumber ? maskAccount(txn.accountNumber) : "UPI")} />
                   )}
                   {show("senderBank") && <DetailRow label="Sender Bank" value={txn.fromBankName ?? "Bank"} />}
                   {show("senderAccount") && <DetailRow label="Sender Account" value={txn.fromAccountMasked ?? ""} />}
@@ -280,7 +281,7 @@ export function DetailsScreenRenderer({
                   {show("date") && <DetailRow label="Date" value={date} />}
                   {show("time") && <DetailRow label="Time" value={time} />}
                   {show("status") && <DetailRow label="Status" value={sMeta.label} />}
-                  {show("paymentMode") && <DetailRow label="Payment Mode" value={override?.paymentMode ?? (txn.upiId ? "UPI" : "Bank Account")} />}
+                  {show("paymentMode") && <DetailRow label="Payment Mode" value={override?.paymentMode ?? paymentMethodLabel(txn.paymentMethod, txn.upiId)} />}
                   <DetailRow label="Remarks" value={txn.note ?? ""} />
                 </div>
               </div>

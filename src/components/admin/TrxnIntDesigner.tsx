@@ -2,14 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Save, Undo2, Check } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { applySettingsRecord, useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { TRANSACTION_INTERFACE_PRESETS, normalizeTransactionInterface, resolveTransactionInterface, transactionStyleKeyForInterface } from "@/lib/transaction-interface";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
-import { useTransactions, type Transaction } from "@/lib/upi-store";
+import type { Transaction } from "@/lib/upi-store";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
-import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { HistoryScreenRenderer, TrxnIntHistory } from "@/routes/history.index";
+import { DetailsScreenRenderer } from "@/routes/history.$txnId";
+import { SuccessScreenRenderer } from "@/routes/pay.success.$txnId";
+import { renderReceiptImage } from "@/lib/receipt-image";
 import {
   FAILED_ICONS,
   FONT_STACKS,
@@ -23,24 +28,37 @@ import {
   type TrxnIntVisibilityKey,
 } from "@/lib/trxn-int";
 
-const SAMPLE: Transaction = {
-  id: "sample",
-  amount: 12499,
+const SAMPLE_TRANSACTION: Transaction = {
+  id: "preview-sample-success",
+  amount: 500,
   type: "sent",
   status: "success",
-  beneficiaryName: "Anjali Sarees",
-  accountNumber: "912010056781051",
-  upiId: "anjali.sarees@upi",
-  bankId: "hdfc-bank",
-  bankName: "HDFC Bank",
-  utr: "420505363234",
-  txnId: "FP93776885777D435AB63134",
-  note: "Saree purchase",
+  beneficiaryName: "Aman Prajapati",
+  upiId: "aman@okaxis",
+  paymentMethod: "upi",
+  bankId: "upi",
+  bankName: "UPI",
+  utr: "412345678901",
+  txnId: "FP-PREVIEW-0001",
+  note: "Sample UPI payment",
   fromBankId: "state-bank-of-india",
   fromBankName: "State Bank of India",
   fromAccountMasked: "XXXX7494",
-  createdAt: Date.now(),
+  createdAt: Date.parse("2026-11-20T11:20:00+05:30"),
 };
+
+const SAMPLE_TRANSACTIONS: Transaction[] = [
+  SAMPLE_TRANSACTION,
+  { ...SAMPLE_TRANSACTION, id: "preview-sample-pending", amount: 1240, beneficiaryName: "Anjali Sarees", upiId: "anjali@upi", status: "pending", utr: "412345678902", txnId: "FP-PREVIEW-0002", createdAt: Date.parse("2026-11-19T16:45:00+05:30") },
+  { ...SAMPLE_TRANSACTION, id: "preview-sample-failed", amount: 280, beneficiaryName: "Rahul Sharma", upiId: "rahul@okaxis", status: "failed", utr: "412345678903", txnId: "FP-PREVIEW-0003", createdAt: Date.parse("2026-11-18T09:05:00+05:30") },
+];
+
+const PREVIEW_SCREENS = [
+  { id: "history", label: "History" },
+  { id: "details", label: "Details" },
+  { id: "success", label: "Success" },
+  { id: "receipt", label: "Receipt" },
+] as const;
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
@@ -122,12 +140,12 @@ const opt = (arr: readonly string[]) => arr.map((v) => ({ value: v, label: v }))
 export function TrxnIntDesigner() {
   const saved = useAppSettings();
   const save = useServerFn(adminSaveAllSettings);
-  const txns = useTransactions();
 
   const [draft, setDraft] = useState<AppSettings>(saved);
   const [editing, setEditing] = useState<TrxnIntPresetKey>(saved.trxnInt.active);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<"style" | "visibility" | "text">("style");
+  const [previewScreen, setPreviewScreen] = useState<(typeof PREVIEW_SCREENS)[number]["id"]>("details");
 
   const dirty = useMemo(
     () => JSON.stringify(draft.trxnInt) !== JSON.stringify(saved.trxnInt) || draft.transactionInterface !== saved.transactionInterface,
@@ -196,14 +214,30 @@ export function TrxnIntDesigner() {
     setEditing(saved.trxnInt.active);
   };
 
-  const previewTxn = txns[0] ?? SAMPLE;
-  const st = preset.style;
   const previewTarget = resolveTransactionInterface(draft.transactionInterface, draft.trxnInt.active);
-  const previewContent = previewTarget.kind === "phone-pe"
-    ? <PhonePeTransactionView txn={previewTxn} settings={draft} mode="details" previewMode />
-    : previewTarget.kind === "naaavii"
-      ? <NaaaviiTransactionView txn={previewTxn} mode="details" purePhoneStyle={previewTarget.purePhoneStyle} />
-      : <TrxnIntReceipt txn={previewTxn} settings={draft} presetKey={editing} previewMode />;
+  const previewSettings = previewTarget.kind === "trxn-int"
+    ? { ...draft, trxnInt: { ...draft.trxnInt, active: editing } }
+    : draft;
+  const previewContent = previewScreen === "history"
+    ? !draft.trxnInt.enabled
+      ? <HistoryScreenRenderer settings={{ ...draft, uiPreset: "classic" }} txns={SAMPLE_TRANSACTIONS} previewMode />
+      : previewTarget.kind === "phone-pe"
+        ? <PhonePeHistory settings={draft} txns={SAMPLE_TRANSACTIONS} previewMode />
+        : previewTarget.kind === "naaavii"
+          ? <HistoryScreenRenderer settings={{ ...draft, uiPreset: previewTarget.purePhoneStyle ? "pure-phone-style" : "naaavii" }} txns={SAMPLE_TRANSACTIONS} previewMode />
+          : <TrxnIntHistory settings={draft} txns={SAMPLE_TRANSACTIONS} presetKey={editing} previewMode />
+    : previewScreen === "success"
+      ? <SuccessScreenRenderer txn={SAMPLE_TRANSACTION} settings={previewSettings} previewMode />
+      : previewScreen === "receipt"
+        ? <ReceiptImagePreview txn={SAMPLE_TRANSACTION} settings={previewSettings} />
+        : !draft.trxnInt.enabled
+          ? <DetailsScreenRenderer txn={SAMPLE_TRANSACTION} settings={draft} previewMode />
+          : previewTarget.kind === "phone-pe"
+            ? <PhonePeTransactionView txn={SAMPLE_TRANSACTION} settings={draft} mode="details" previewMode />
+            : previewTarget.kind === "naaavii"
+              ? <NaaaviiTransactionView txn={SAMPLE_TRANSACTION} mode="details" purePhoneStyle={previewTarget.purePhoneStyle} previewMode />
+              : <TrxnIntReceipt txn={SAMPLE_TRANSACTION} settings={draft} presetKey={editing} previewMode />;
+  const st = preset.style;
 
   return (
     <div className="space-y-4">
@@ -436,11 +470,15 @@ export function TrxnIntDesigner() {
 
         <div>
           <div className="sticky top-24">
-            <div className="mb-2 text-xs font-semibold text-muted-foreground">
-              Live preview — {editing.toUpperCase()} (updates instantly, before saving)
+            <div className="mb-2 text-xs font-semibold text-muted-foreground">Sample data preview — {previewScreen}</div>
+            <div className="mb-2 text-xs text-muted-foreground">Sample transactions only. Saved transactions are not read or changed.</div>
+            <div className="no-scrollbar mb-2 flex gap-1 overflow-x-auto" role="tablist" aria-label="Sample transaction previews">
+              {PREVIEW_SCREENS.map((screen) => <Button key={screen.id} type="button" size="sm" variant={previewScreen === screen.id ? "default" : "outline"} role="tab" aria-selected={previewScreen === screen.id} onClick={() => setPreviewScreen(screen.id)} className="shrink-0">{screen.label}</Button>)}
             </div>
             <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[2rem] border-[10px] border-foreground/85 bg-background shadow-xl">
-              <div className="max-h-[70vh] overflow-y-auto">
+              <div className="max-h-[70vh] overflow-y-auto" onClickCapture={(event) => {
+                if ((event.target as HTMLElement).closest("a")) event.preventDefault();
+              }}>
                 {previewContent}
               </div>
             </div>
@@ -449,4 +487,31 @@ export function TrxnIntDesigner() {
       </div>
     </div>
   );
+}
+
+function ReceiptImagePreview({ txn, settings }: { txn: Transaction; settings: AppSettings }) {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+    setImageUrl(null);
+    setFailed(false);
+    void renderReceiptImage(txn, settings).then((blob) => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob);
+      setImageUrl(objectUrl);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [settings, txn]);
+
+  if (failed) return <p className="p-6 text-center text-sm text-destructive">Receipt preview could not be generated.</p>;
+  if (!imageUrl) return <div className="grid min-h-60 place-items-center text-sm text-muted-foreground">Preparing sample receipt…</div>;
+  return <div className="flex justify-center bg-muted/50 p-3"><img src={imageUrl} alt="Sample simulated receipt preview" className="h-auto max-h-[600px] max-w-full object-contain" /></div>;
 }

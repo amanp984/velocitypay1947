@@ -5,6 +5,7 @@ import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { buildDraftFrom, findBeneficiaryByUpi, setDraft } from "@/lib/upi-store";
 import { toast } from "sonner";
 import { useAppSettings } from "@/lib/app-settings";
+import { parseUpiQrData, resolveRecipientName } from "@/lib/upi-recipient";
 
 export const Route = createFileRoute("/scan")({
   head: () => ({ meta: [{ title: "Scan QR — FreedomPay" }] }),
@@ -15,40 +16,23 @@ function Scan() {
   const nav = useNavigate();
   const settings = useAppSettings();
   const [upi, setUpi] = useState("");
+  const [recipientName, setRecipientName] = useState("");
   const [amt, setAmt] = useState("");
-
-  // Parse a UPI deep-link or plain UPI ID.
-  const parse = (raw: string): { upi: string; amount?: number; name?: string } | null => {
-    const s = raw.trim();
-    if (!s) return null;
-    if (s.startsWith("upi://")) {
-      try {
-        const u = new URL(s);
-        const pa = u.searchParams.get("pa") ?? "";
-        const am = u.searchParams.get("am");
-        const pn = u.searchParams.get("pn") ?? undefined;
-        if (!pa) return null;
-        return { upi: pa, amount: am ? parseFloat(am) : undefined, name: pn };
-      } catch {
-        return null;
-      }
-    }
-    return { upi: s };
-  };
+  const parsedInput = parseUpiQrData(upi);
 
   const proceed = () => {
-    const parsed = parse(upi);
+    const parsed = parsedInput;
     if (!parsed) {
       toast.error("Invalid UPI ID or QR data");
       return;
     }
-    const fixedAmount = parsed.amount ?? (amt ? parseFloat(amt) : undefined);
-    const matched = findBeneficiaryByUpi(parsed.upi);
-    const recipientName = matched?.name ?? parsed.name ?? parsed.upi.split("@")[0];
+    const enteredAmount = amt ? Number(amt) : Number.NaN;
+    const fixedAmount = parsed.amount ?? (Number.isFinite(enteredAmount) && enteredAmount > 0 ? enteredAmount : undefined);
+    const matched = findBeneficiaryByUpi(parsed.upiId);
     setDraft(
       buildDraftFrom({
-        recipientName,
-        upiId: parsed.upi,
+        recipientName: resolveRecipientName(recipientName, matched?.name, parsed.recipientName),
+        upiId: parsed.upiId,
         bankId: "upi",
         bankName: "UPI",
         amount: fixedAmount,
@@ -85,21 +69,42 @@ function Scan() {
 
         <div className="mt-6 rounded-2xl bg-primary-foreground/10 p-4">
           <div className="text-xs uppercase tracking-wider opacity-70 font-semibold mb-2">
-            Enter UPI ID or paste QR data
+            UPI ID / QR Data
           </div>
           <div className="rounded-xl bg-background text-foreground px-3 py-2.5 flex items-center gap-2">
             <AtSign className="h-4 w-4 text-muted-foreground" />
             <input
+              aria-label="UPI ID or QR Data"
               value={upi}
-              onChange={(e) => setUpi(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                setUpi(value);
+                const parsed = parseUpiQrData(value);
+                if (!recipientName.trim() && parsed?.recipientName) setRecipientName(parsed.recipientName);
+              }}
               placeholder="name@okhdfcbank or upi://pay?pa=..."
               className="flex-1 bg-transparent outline-none text-sm"
             />
           </div>
+          <div className="mt-3">
+            <div className="mb-2 px-1 text-xs uppercase tracking-wider opacity-70 font-semibold">Recipient Name</div>
+            <div className="rounded-xl bg-background text-foreground px-3 py-2.5 flex items-center gap-2">
+              <input
+                aria-label="Recipient Name"
+                autoComplete="name"
+                value={recipientName}
+                onChange={(e) => setRecipientName(e.target.value)}
+                placeholder="Enter recipient full name"
+                className="flex-1 bg-transparent outline-none text-sm"
+              />
+            </div>
+          </div>
           <div className="mt-3 rounded-xl bg-background text-foreground px-3 py-2.5 flex items-center gap-2">
             <span className="text-muted-foreground text-sm font-semibold">₹</span>
             <input
-              value={amt}
+              aria-label="Optional Fixed Amount"
+              value={parsedInput?.amount !== undefined ? String(parsedInput.amount) : amt}
+              readOnly={parsedInput?.amount !== undefined}
               onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ""))}
               placeholder="Optional fixed amount"
               inputMode="decimal"

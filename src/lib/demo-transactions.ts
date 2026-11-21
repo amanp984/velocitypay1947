@@ -117,6 +117,7 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
       receiver_bank: viaUpi ? "UPI" : receiver.name,
       receiver_account: viaUpi ? null : acctNum,
       receiver_upi_id: upiId,
+      payment_method: viaUpi ? "upi" : "bank_transfer",
       amount: pick(AMOUNTS),
       utr,
       transaction_id: randomUtr(),
