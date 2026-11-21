@@ -55,3 +55,6 @@
 - [x] Run branding normalization tests, TypeScript checks, and desktop/mobile header checks
 - [ ] Verify Admin branding preview, save, and upload round-trip (blocked by the existing Admin password gate)
 - [ ] Verify the installed Android WebView/Median APK (blocked because no APK or device is available here)
+- [ ] Add six independently saved TRXN INT failure presets with status-driven details and receipts
+- [ ] Verify failed/incomplete sample screens, retry actions, and unchanged successful presets on desktop and mobile
+- [ ] Verify the failed-preset Admin save round-trip and Android WebView when access/device are available
