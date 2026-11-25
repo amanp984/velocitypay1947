@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleAlert, Clock3, Copy, HelpCircle, ReceiptText, Share2, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, Copy, HelpCircle, ReceiptText, Share2, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -192,6 +192,11 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
   const fullDate = date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   const receiverAccount = txn.accountNumber ? maskAccount(txn.accountNumber) : "";
   const successful = txn.status === "success";
+  const statusTitle = successful
+    ? "Transaction Successful"
+    : txn.status === "incomplete"
+      ? "Incomplete Transaction"
+      : `Transaction ${status}`;
   const headerTone = successful ? "bg-success text-success-foreground" : txn.status === "failed" ? "bg-destructive text-destructive-foreground" : "bg-warning text-foreground";
 
   const copyValue = async (label: string, value: string) => {
@@ -219,11 +224,10 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
   return (
     <div className="app-screen pure-phone-page min-h-[100dvh] w-full bg-muted/30 text-foreground">
       <main className="mx-auto min-h-[100dvh] w-full max-w-md pb-28">
-        <AppBrandingLockup settings={settings} className="px-5" />
-        <header className={`flex min-h-24 items-center gap-4 px-5 py-4 ${headerTone}`}>
-          <Link to={mode === "details" ? "/history" : "/"} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><ArrowLeft className="h-6 w-6" /></Link>
+        <header className={`flex min-h-20 items-center gap-4 px-4 py-3 ${headerTone}`}>
+          <Link to={mode === "details" ? "/history" : "/"} aria-label={mode === "details" ? "Back to transaction history" : "Back to home"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><ArrowLeft className="h-6 w-6" /></Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-bold">{successful ? "Transaction Successful" : txn.status === "failed" ? "Transaction Failed" : "Transaction Pending"}</h1>
+            <h1 className="truncate text-lg font-bold">{statusTitle}</h1>
             <p className="mt-0.5 text-sm opacity-90">{time} on {fullDate}</p>
           </div>
           <span className="shrink-0 rounded-sm border border-current/30 px-1.5 py-1 text-[9px] font-bold">DEMO</span>
@@ -292,13 +296,16 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
 
         {extraSlot && <div className="mx-2 mt-3">{extraSlot}</div>}
 
-          <section className="mx-2 mt-3 flex items-center gap-3 rounded-xl bg-card px-4 py-4 text-sm shadow-sm">
-          <HelpCircle className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-          <span className="block font-medium">{settings.appName || "Application"} Support</span>
+        <div className="mx-2 mt-3">
+          <Button type="button" variant="outline" onClick={() => toast.info("Support contact is not configured in this demo.")} className="flex h-auto w-full min-w-0 items-center justify-start gap-3 rounded-xl bg-card px-4 py-3 text-sm shadow-sm">
+            <HelpCircle className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-left">
+              <span className="block font-medium">{settings.appName || "Application"} Support</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">No support contact configured in this demo.</span>
             </span>
-          </section>
+            <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Button>
+        </div>
 
         <p className="mx-auto mt-5 max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground">
           <span className="mb-1 block font-bold text-destructive">DEMO / SIMULATED TRANSACTION</span>
@@ -316,8 +323,8 @@ function ActionLink({ label, icon, to, onClick }: {
   onClick?: () => void;
 }) {
   const content = <>
-    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary">{icon}</span>
-    <span className="block text-center text-[10px] font-medium leading-tight">{label}</span>
+    <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary">{icon}</span>
+    <span className="block text-center text-[11px] font-medium leading-tight">{label}</span>
   </>;
   return to ? <Link to={to} className="pure-phone-transition flex min-w-0 flex-col items-center gap-2">{content}</Link> : <Button type="button" variant="ghost" onClick={onClick} className="pure-phone-transition flex h-auto min-w-0 flex-col gap-2 rounded-none px-0 py-0">{content}</Button>;
 }

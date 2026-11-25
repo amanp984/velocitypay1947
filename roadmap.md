@@ -64,4 +64,5 @@
 - [ ] Preserve Admin login through navigation and backgrounding, while clearing it on sign-out and app-session end
 - [ ] Reduce the marked Home header whitespace while retaining the single Android safe-area inset
 - [ ] Verify settings sync and Admin session behavior in an actual APK; requires APK/device access
-- [ ] Refine the active transaction-details screen to match the uploaded reference while preserving saved records, status, branding, and existing actions
+- [x] Refine the active transaction-details screen while preserving saved records, true statuses, configured branding, and existing actions; verify success/failure, masking, copy, navigation, receipt sharing, and desktop/phone layouts
+- [ ] Verify the active transaction-details screen in the Android APK (blocked because no APK or device is available)
