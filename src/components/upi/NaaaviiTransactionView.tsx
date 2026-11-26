@@ -230,7 +230,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
             <h1 className="truncate text-lg font-bold">{statusTitle}</h1>
             <p className="mt-0.5 text-sm opacity-90">{time} on {fullDate}</p>
           </div>
-          <span className="shrink-0 rounded-sm border border-current/30 px-1.5 py-1 text-[9px] font-bold">DEMO</span>
+          <span className="shrink-0 rounded-sm border border-current/30 px-1.5 py-1 text-[9px] font-bold">{"\n"}</span>
         </header>
 
         <section className="mx-2 mt-3 rounded-xl bg-card px-4 py-4 shadow-sm">
