@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, Copy, HelpCircle, ReceiptText, Share2, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { getBankByName } from "@/lib/banks";
 import { useAppSettings } from "@/lib/app-settings";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
+import { createPhonePeTransactionId } from "@/lib/phonepe-transaction-id";
 
 type ViewMode = "details" | "receipt";
 
@@ -184,7 +185,11 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
 }) {
   const settings = useAppSettings();
   const [transferOpen, setTransferOpen] = useState(true);
+  const [phonePeTransactionId, setPhonePeTransactionId] = useState<string | null>(null);
   const nav = useNavigate();
+  useEffect(() => {
+    setPhonePeTransactionId(createPhonePeTransactionId());
+  }, [txn.id]);
   const receiverBank = useBankRecord(txn.bankId) ?? getBankByName(txn.bankName);
   const senderBank = useBankRecord(txn.fromBankId) ?? getBankByName(txn.fromBankName);
   const date = new Date(txn.createdAt);
@@ -257,11 +262,11 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
           </Button>
 
           {transferOpen && <div className="space-y-4 border-t border-border pt-3">
-            {txn.txnId.trim() && <div>
+            {phonePeTransactionId && <div>
               <p className="text-xs text-muted-foreground">PhonePe Transaction ID</p>
               <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 break-all text-sm font-medium">{txn.txnId}</span>
-                <Button type="button" variant="ghost" size="icon" aria-label="Copy transaction ID" onClick={() => void copyValue("Transaction ID", txn.txnId)} className="h-9 w-9 shrink-0 rounded-md text-primary"><Copy className="h-4 w-4" /></Button>
+                <span className="min-w-0 break-all text-sm font-medium">{phonePeTransactionId}</span>
+                <Button type="button" variant="ghost" size="icon" aria-label="Copy transaction ID" onClick={() => void copyValue("Transaction ID", phonePeTransactionId)} className="h-9 w-9 shrink-0 rounded-md text-primary"><Copy className="h-4 w-4" /></Button>
               </div>
             </div>}
 

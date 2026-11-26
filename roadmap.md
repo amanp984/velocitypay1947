@@ -66,3 +66,4 @@
 - [ ] Verify settings sync and Admin session behavior in an actual APK; requires APK/device access
 - [x] Refine the active transaction-details screen while preserving saved records, true statuses, configured branding, and existing actions; verify success/failure, masking, copy, navigation, receipt sharing, and desktop/phone layouts
 - [ ] Verify the active transaction-details screen in the Android APK (blocked because no APK or device is available)
+- [x] Generate and test a fresh 12-digit PhonePe display ID per transaction-screen visit without changing saved records
