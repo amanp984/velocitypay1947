@@ -308,8 +308,8 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
         </div>
 
         <p className="mx-auto mt-5 max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground">
-          <span className="mb-1 block font-bold text-destructive">DEMO / SIMULATED TRANSACTION</span>
-          No actual bank or UPI transfer was made. {settings.receiptPoweredBy || "Powered by UPI"} · {settings.appName || "Application"}
+          Powered by UPI 
+  
         </p>
       </main>
     </div>
