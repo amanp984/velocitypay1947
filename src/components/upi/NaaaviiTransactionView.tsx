@@ -258,7 +258,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
 
           {transferOpen && <div className="space-y-4 border-t border-border pt-3">
             {txn.txnId.trim() && <div>
-              <p className="text-xs text-muted-foreground">Transaction ID</p>
+              <p className="text-xs text-muted-foreground">PhonePe Transaction ID</p>
               <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0 break-all text-sm font-medium">{txn.txnId}</span>
                 <Button type="button" variant="ghost" size="icon" aria-label="Copy transaction ID" onClick={() => void copyValue("Transaction ID", txn.txnId)} className="h-9 w-9 shrink-0 rounded-md text-primary"><Copy className="h-4 w-4" /></Button>
