@@ -67,3 +67,10 @@
 - [x] Refine the active transaction-details screen while preserving saved records, true statuses, configured branding, and existing actions; verify success/failure, masking, copy, navigation, receipt sharing, and desktop/phone layouts
 - [ ] Verify the active transaction-details screen in the Android APK (blocked because no APK or device is available)
 - [x] Generate and test a fresh 12-digit PhonePe display ID per transaction-screen visit without changing saved records
+- [x] Confirm the reported `src/lib/utils.ts` type diagnostic is absent in current source; current preview build is OK
+- [ ] Complete the missing PHONE PE Home header shortcuts without inventing personal profile data
+- [ ] Finish selected-layer styling and direct resizing in the existing PHONE PE editor
+- [ ] Add independent PHONE PE failure presets and route only PHONE PE failures through them
+- [ ] Change the per-visit PhonePe display ID to the user-confirmed format
+- [ ] Run focused tests, production build, and desktop/mobile previews using temporary data only
+- [ ] Verify PHONE PE changes in an Android APK/device (blocked: unavailable)
