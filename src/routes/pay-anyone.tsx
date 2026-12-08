@@ -16,7 +16,14 @@ import { getInitials } from "@/lib/initials";
 
 
 export const Route = createFileRoute("/pay-anyone")({
-  head: () => ({ meta: [{ title: "Pay Anyone — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Pay Anyone — FreedomPay" },
+    { name: "description", content: "Choose a saved recipient or enter a UPI ID to prepare a simulated payment." },
+    { property: "og:title", content: "Pay Anyone — FreedomPay" },
+    { property: "og:description", content: "Choose a saved recipient or enter a UPI ID to prepare a simulated payment." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: PayAnyone,
 });
 

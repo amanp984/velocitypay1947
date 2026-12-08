@@ -4,7 +4,14 @@ import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { useAppSettings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/travel")({
-  head: () => ({ meta: [{ title: "Travel & Tickets" }] }),
+  head: () => ({ meta: [
+    { title: "Travel & Tickets — PayFlow" },
+    { name: "description", content: "Browse the travel and ticket categories shown in the PayFlow demo." },
+    { property: "og:title", content: "Travel & Tickets — PayFlow" },
+    { property: "og:description", content: "Browse the travel and ticket categories shown in the PayFlow demo." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Travel,
 });
 

@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { BankLogo } from "@/components/upi/BankLogo";
+import { useBankRecord } from "@/hooks/use-bank-record";
 import { getBank, getBankByName } from "@/lib/banks";
 import { formatINR, buildDraftFrom, maskAccount, setDraft, type Transaction } from "@/lib/upi-store";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
@@ -135,6 +136,9 @@ export function TrxnIntFailure({
   txn,
   settings,
   presetKey,
+  displayTitle,
+  supportTitle,
+  supportDescription,
   previewMode = false,
   editable = false,
   selectedElement,
@@ -144,6 +148,9 @@ export function TrxnIntFailure({
   txn: Transaction;
   settings: AppSettings;
   presetKey?: FailedPresetKey;
+  displayTitle?: string | undefined;
+  supportTitle?: string | undefined;
+  supportDescription?: string | undefined;
   previewMode?: boolean;
   editable?: boolean;
   selectedElement?: FailedElementKey;
@@ -160,7 +167,8 @@ export function TrxnIntFailure({
   const status = statusUi(txn.status);
   const failed = txn.status === "failed";
   const incomplete = txn.status === "incomplete";
-  const statusLabel = failed ? "Failed" : incomplete ? "Incomplete Transaction" : status.label;
+  const actualStatusLabel = failed ? "Failed" : incomplete ? "Incomplete Transaction" : status.label;
+  const statusLabel = failed ? displayTitle?.trim() || actualStatusLabel : actualStatusLabel;
   const statusMessage = failed
     ? "Payment failed."
     : incomplete
@@ -178,8 +186,8 @@ export function TrxnIntFailure({
   const StatusIcon = statusIcon;
   const date = new Date(txn.createdAt);
   const dateTime = `${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, ${date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}`;
-  const receiverBank = getBank(txn.bankId) ?? getBankByName(txn.bankName);
-  const senderBank = getBank(txn.fromBankId);
+  const receiverBank = useBankRecord(txn.bankId) ?? getBank(txn.bankId) ?? getBankByName(txn.bankName);
+  const senderBank = useBankRecord(txn.fromBankId) ?? getBank(txn.fromBankId) ?? getBankByName(txn.fromBankName);
   const receiverAccount = txn.accountNumber ? maskAccount(txn.accountNumber) : txn.upiId ?? "—";
   const reason = txn.note?.trim() ?? "";
   const bodyFont = fontFamily(style.titleFont);
@@ -271,7 +279,7 @@ export function TrxnIntFailure({
       </button>
       {moreOpen && (
         <div className="border-t border-border/70 px-4 py-2 text-xs" style={{ fontFamily: bodyFont }}>
-          {visibility.status && <FactRow label="Transaction status" value={statusLabel} style={style} />}
+          {visibility.status && <FactRow label="Transaction status" value={actualStatusLabel} style={style} />}
           {visibility.reason && <FactRow label="Failure reason" value={reason || statusMessage} style={style} />}
           {visibility.remarks && <FactRow label="Failure remark" value={reason || "No additional remark provided"} style={style} />}
           {visibility.dateTime && <FactRow label="Date and time" value={dateTime} style={style} />}
@@ -338,7 +346,7 @@ export function TrxnIntFailure({
           View Details
         </Link>
       </Button>}
-      {visibility.support && <Button asChild variant="outline" className="min-w-0">
+      {visibility.support && !supportDescription && <Button asChild variant="outline" className="min-w-0">
         <a href={`mailto:help@upi.in?subject=${encodeURIComponent(`Payment support · ${txn.txnId}`)}`} onClick={(event) => { if (previewMode) event.preventDefault(); }}>
           <HelpCircle className="h-4 w-4" /> Contact Support
         </a>
@@ -377,6 +385,19 @@ export function TrxnIntFailure({
     </div>
   );
 
+  const supportBlock = visibility.support && supportDescription !== undefined ? (
+    <section className="grid gap-2 rounded-md border border-border bg-card p-4" style={cardStyle}>
+      <div className="flex items-start gap-3">
+        <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold" style={{ color: style.textColor }}>{supportTitle?.trim() || "Contact Support"}</h2>
+          <p className="mt-1 break-words text-xs" style={{ color: style.mutedColor }}>{supportDescription}</p>
+          <Link to="/alerts" onClick={(event) => { if (previewMode) event.preventDefault(); }} className="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary">Contact Support</Link>
+        </div>
+      </div>
+    </section>
+  ) : null;
+
   let content: ReactNode;
   if (layout === "timeline") {
     content = <>{statusBlock}{amountBlock}{timeline}{failureFields}{actionsBlock}</>;
@@ -407,6 +428,7 @@ export function TrxnIntFailure({
         {header}
         <div className="grid px-4 py-4" style={{ gap: style.spacing }}>
           {content}
+          {supportBlock}
           <p className="text-center text-[10px]" style={{ color: style.mutedColor }}>Simulated transaction · Not bank-confirmed</p>
         </div>
       </div>

@@ -4,7 +4,14 @@ import { BankPicker } from "@/components/upi/BankPicker";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 
 export const Route = createFileRoute("/to-bank/")({
-  head: () => ({ meta: [{ title: "To Bank & Self A/c — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Choose Bank Payment — FreedomPay" },
+    { name: "description", content: "Choose a recipient bank or a linked account for a simulated transfer." },
+    { property: "og:title", content: "Choose Bank Payment — FreedomPay" },
+    { property: "og:description", content: "Choose a recipient bank or a linked account for a simulated transfer." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ToBank,
 });
 

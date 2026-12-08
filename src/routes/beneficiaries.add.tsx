@@ -23,7 +23,14 @@ const search = z.object({
 });
 
 export const Route = createFileRoute("/beneficiaries/add")({
-  head: () => ({ meta: [{ title: "Add Beneficiary — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Add Beneficiary — FreedomPay" },
+    { name: "description", content: "Add or update a saved payee with bank account or UPI details in the simulated demo." },
+    { property: "og:title", content: "Add Beneficiary — FreedomPay" },
+    { property: "og:description", content: "Add or update a saved payee with bank account or UPI details in the simulated demo." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   validateSearch: search,
   component: AddBenf,
 });

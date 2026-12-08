@@ -9,7 +9,14 @@ import { getBank } from "@/lib/banks";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/beneficiaries/")({
-  head: () => ({ meta: [{ title: "Manage Beneficiaries — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Manage Beneficiaries — FreedomPay" },
+    { name: "description", content: "Search, review, edit and remove saved payees for simulated payments." },
+    { property: "og:title", content: "Manage Beneficiaries — FreedomPay" },
+    { property: "og:description", content: "Search, review, edit and remove saved payees for simulated payments." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: BenfList,
 });
 

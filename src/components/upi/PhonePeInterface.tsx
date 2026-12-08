@@ -38,7 +38,9 @@ import { statusMeta } from "@/lib/screen-config";
 import { groupTransactionsByMonth, maskPhonePeAccount } from "@/lib/pure-phone-history";
 import { maskUpiId, paymentMethodLabel } from "@/lib/upi-recipient";
 import { shareReceipt } from "@/lib/receipt-image";
-import { resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
+import { PHONE_PE_EDITOR_LAYERS, resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
+import { getPhonePeFailureTitle } from "@/lib/phone-pe-failure";
+import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
@@ -91,6 +93,7 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
     zIndex: element.zIndex,
     fontSize: element.fontSize ? `${element.fontSize}px` : undefined,
     fontWeight: element.fontWeight,
+    fontFamily: element.fontFamily ? FONTS[element.fontFamily]?.family : undefined,
     color: element.color,
     backgroundColor: element.backgroundColor,
     borderRadius: element.borderRadius ? `${element.borderRadius}px` : undefined,
@@ -130,7 +133,45 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     editor.onGuideChange({ x: false, y: false });
   };
-  return <div data-phone-pe-editor-id={id} data-editor-selected={editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} style={style}>{element.content !== undefined && isValidElement(children) ? cloneElement(children, {}, element.content) : children}</div>;
+  const onResizeStart = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (element.locked) return;
+    event.preventDefault();
+    event.stopPropagation();
+    editor.onSelect(id);
+    const wrapper = event.currentTarget.parentElement;
+    const container = wrapper?.parentElement?.getBoundingClientRect();
+    const bounds = wrapper?.getBoundingClientRect();
+    event.currentTarget.dataset.startX = String(event.clientX);
+    event.currentTarget.dataset.startY = String(event.clientY);
+    event.currentTarget.dataset.startWidth = String(bounds?.width ?? 160);
+    event.currentTarget.dataset.startHeight = String(bounds?.height ?? 48);
+    event.currentTarget.dataset.containerWidth = String(container?.width ?? 0);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onResizeMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const startX = Number(event.currentTarget.dataset.startX);
+    const startY = Number(event.currentTarget.dataset.startY);
+    const startWidth = Number(event.currentTarget.dataset.startWidth);
+    const startHeight = Number(event.currentTarget.dataset.startHeight);
+    const containerWidth = Number(event.currentTarget.dataset.containerWidth);
+    if (![startX, startY, startWidth, startHeight].every(Number.isFinite)) return;
+    const widthPx = Math.max(32, startWidth + event.clientX - startX);
+    const height = Math.max(32, startHeight + event.clientY - startY);
+    const percentageWidth = element.widthUnit === "%" && containerWidth > 0;
+    editor.onChange(id, {
+      width: percentageWidth ? (widthPx / containerWidth) * 100 : widthPx,
+      widthUnit: percentageWidth ? "%" : "px",
+      height,
+    });
+  };
+  const onResizeEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  return <div data-phone-pe-editor-id={id} data-editor-selected={editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} style={style}>
+    {element.content !== undefined && isValidElement(children) ? cloneElement(children, {}, element.content) : children}
+    {editor.selectedId === id && !element.locked && <button type="button" aria-label={`Resize ${PHONE_PE_EDITOR_LAYERS[screen].find((layer) => layer.id === id)?.label ?? "selected layer"}`} onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} className="absolute -bottom-2 -right-2 z-30 grid h-5 w-5 touch-none place-items-center rounded-sm border border-primary bg-background text-primary shadow-sm" style={{ cursor: "nwse-resize" }}><span aria-hidden="true" className="h-2 w-2 border-b-2 border-r-2 border-current" /></button>}
+  </div>;
 }
 
 type AppRoute = "/" | "/pay-anyone" | "/to-bank" | "/manage-accounts" | "/balance" | "/recharge" | "/explore" | "/alerts" | "/scan" | "/history";
@@ -216,7 +257,10 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
         {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
         <div className="relative z-10 flex items-center justify-between" style={{ minHeight: `${config.layout.headerHeight}px` }}>
           <PhonePeEditorLayer id="home.brand"><Link to="/" className="min-w-0 flex-1 font-semibold" aria-label={`${settings.appName} demo home`}><AppBrandingLockup settings={settings} background={false} foregroundColor="var(--primary-foreground)" /></Link></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.help"><Link to="/alerts" aria-label="Help" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><HelpCircle className="h-5 w-5" /></Link></PhonePeEditorLayer>
+          <div className="flex shrink-0 items-center gap-1">
+            <PhonePeEditorLayer id="home.search"><Link to="/pay-anyone" aria-label="Search people to pay" title="Search" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><Search className="h-5 w-5" /></Link></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.notifications"><Link to="/alerts" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><Bell className="h-5 w-5" /></Link></PhonePeEditorLayer>
+          </div>
         </div>
         <div className="relative z-10 pb-4 text-center">
           <PhonePeEditorLayer id="home.eyebrow"><p className="text-sm opacity-85">{config.copy.heroEyebrow}</p></PhonePeEditorLayer>
@@ -395,6 +439,27 @@ export function PhonePeTransactionView({ txn, settings, mode, extraSlot, preview
       {mode === "success" && <div className="px-5 pb-5"><Button type="button" variant="outline" onClick={() => { if (!previewMode) nav({ to: "/" }); }} className="w-full">Done</Button></div>}
     </main>
   </Frame>;
+}
+
+export function PhonePeFailureResult({ txn, settings, previewMode = false }: { txn: Transaction; settings: AppSettings; previewMode?: boolean }) {
+  const failure = settings.phonePeConfig.failure;
+  const failureSettings: AppSettings = {
+    ...settings,
+    trxnInt: {
+      ...settings.trxnInt,
+      activeFailed: failure.active,
+      failedPresets: failure.presets,
+    },
+  };
+  return <TrxnIntFailure
+    txn={txn}
+    settings={failureSettings}
+    presetKey={failure.active}
+    displayTitle={getPhonePeFailureTitle(failure, txn.status)}
+    supportTitle={settings.phonePeConfig.copy.supportTitle}
+    supportDescription={settings.phonePeConfig.copy.supportDescription}
+    previewMode={previewMode}
+  />;
 }
 
 export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { txn: Transaction; settings: AppSettings; previewMode?: boolean }) {

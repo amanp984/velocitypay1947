@@ -28,6 +28,7 @@ import { DEFAULT_RECEIPT_INT, normalizeReceiptInt, type ReceiptIntConfig } from 
 import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, rootFontSize, type SizeLayoutConfig } from "./size-layout";
 import { DEFAULT_ACCOUNT_VISIBILITY, normalizeAccountVisibility, type AccountVisibility } from "./account-config";
 import { DEFAULT_PHONE_PE_EDITOR, normalizePhonePeEditor, type PhonePeEditorConfig } from "./phone-pe-visual-editor";
+import { DEFAULT_PHONE_PE_FAILURE_CONFIG, normalizePhonePeFailureConfig, type PhonePeFailureConfig } from "./phone-pe-failure";
 import {
   DEFAULT_TRANSACTION_INTERFACE,
   normalizeTransactionInterface,
@@ -214,6 +215,7 @@ export type PhonePeConfig = {
   promos: PhonePePromo[];
   navigation: Array<{ id: string; label: string; icon: string; to: string }>;
   editor: PhonePeEditorConfig;
+  failure: PhonePeFailureConfig;
   receipt: {
     headerColor: string;
     backgroundColor: string;
@@ -350,6 +352,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     { id: "cashback", title: "Cashback", subtitle: "Demo rewards preview", mediaUrl: "", mediaType: "image", enabled: true },
   ],
   editor: DEFAULT_PHONE_PE_EDITOR,
+  failure: DEFAULT_PHONE_PE_FAILURE_CONFIG,
   navigation: [
     { id: "home", label: "Home", icon: "House", to: "/" },
     { id: "search", label: "Search", icon: "Search", to: "/pay-anyone" },
@@ -498,6 +501,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     actions,
     promos,
     editor: normalizePhonePeEditor(source.editor),
+    failure: normalizePhonePeFailureConfig(source.failure),
     navigation: navigation.length === 5 ? navigation : DEFAULT_PHONE_PE_CONFIG.navigation,
     receipt: {
       headerColor: validColor(receipt.headerColor, DEFAULT_PHONE_PE_CONFIG.receipt.headerColor),

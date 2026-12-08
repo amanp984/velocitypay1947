@@ -12,7 +12,14 @@ import { useBottomNavOffset } from "@/hooks/use-bottom-nav-offset";
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export const Route = createFileRoute("/to-bank/$bankId")({
-  head: () => ({ meta: [{ title: "Enter Account — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Enter Bank Account — FreedomPay" },
+    { name: "description", content: "Enter recipient bank account details to prepare a simulated payment." },
+    { property: "og:title", content: "Enter Bank Account — FreedomPay" },
+    { property: "og:description", content: "Enter recipient bank account details to prepare a simulated payment." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Page,
   notFoundComponent: () => (
     <MobileShell>

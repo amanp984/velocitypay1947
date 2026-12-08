@@ -20,7 +20,14 @@ import upiLogo from "@/assets/upi-logo.png.asset.json";
 
 
 export const Route = createFileRoute("/pay/pin")({
-  head: () => ({ meta: [{ title: "Enter UPI PIN — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Confirm UPI Payment — FreedomPay" },
+    { name: "description", content: "Confirm a simulated payment with the demo PIN; no bank transfer is made." },
+    { property: "og:title", content: "Confirm UPI Payment — FreedomPay" },
+    { property: "og:description", content: "Confirm a simulated payment with the demo PIN; no bank transfer is made." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: PinScreen,
 });
 

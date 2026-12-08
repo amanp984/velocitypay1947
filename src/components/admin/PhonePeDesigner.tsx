@@ -3,7 +3,7 @@ import { RotateCcw, Save, Loader2, Upload, MoveUp, MoveDown, Smartphone, Undo2, 
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PhonePeBottomNav, PhonePeEditorProvider, PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { PhonePeBottomNav, PhonePeEditorProvider, PhonePeFailureResult, PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { useTransactions } from "@/lib/upi-store";
 import { applySettingsRecord, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
@@ -11,21 +11,27 @@ import { splitForSave } from "@/components/admin/AppearanceManager";
 import { Card, SectionTitle } from "@/components/admin/ui";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 import { PHONE_PE_EDITOR_LAYERS, PHONE_PE_EDITOR_VIEWPORTS, setPhonePeEditorElement, type PhonePeEditorElement, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
+import { PHONE_PE_FAILURE_LABELS, type PhonePeFailureConfig } from "@/lib/phone-pe-failure";
+import { FAILED_ICONS, FAILED_TRXN_INT_PRESETS, FAILED_TRXN_INT_VISIBILITY, FONT_STACKS, type FailedTrxnIntPreset } from "@/lib/trxn-int";
 
-const PANES: Array<{ id: PhonePeSectionId | "colors" | "assets" | "advanced"; label: string }> = [
+type PhonePePane = PhonePeSectionId | "colors" | "assets" | "advanced" | "failures";
+
+const PANES: Array<{ id: PhonePePane; label: string }> = [
   { id: "home", label: "Home" }, { id: "history", label: "History" }, { id: "details", label: "Details" },
   { id: "success", label: "Success" }, { id: "receipt", label: "Receipt" }, { id: "navigation", label: "Navigation" },
+  { id: "failures", label: "TRXN INT failures" },
   { id: "colors", label: "Colors & type" }, { id: "assets", label: "Assets & media" }, { id: "advanced", label: "Advanced" },
 ];
 
 const COLOR_CHOICES = ["#5f259f", "#673ab7", "#7b1fa2", "#4527a0", "#3949ab", "#1e88e5", "#00897b", "#2e7d32", "#558b2f", "#c0a000", "#ef6c00", "#d84315", "#c62828", "#ad1457", "#37474f"];
 const PREVIEW_TRANSACTION: import("@/lib/upi-store").Transaction = { id: "phone-pe-preview-only", amount: 845, type: "sent", status: "success", beneficiaryName: "Preview recipient", accountNumber: "1234567890", bankId: "", bankName: "", utr: "DEMO-REFERENCE", txnId: "DEMO-TRANSACTION", fromAccountMasked: "XXXX 4321", fromBankName: "Preview source bank", createdAt: 1_798_848_000_000 };
+const PREVIEW_FAILED_TRANSACTION: import("@/lib/upi-store").Transaction = { ...PREVIEW_TRANSACTION, id: "phone-pe-failure-preview-only", status: "failed", txnId: "DEMO-FAILED", utr: "", note: "Sample only: recipient bank did not respond." };
 export function PhonePeDesigner() {
   const saved = useAppSettings();
   const transactions = useTransactions();
   const save = useServerFn(adminSaveAllSettings);
   const [draft, setDraft] = useState(saved);
-  const [pane, setPane] = useState<typeof PANES[number]["id"]>("home");
+  const [pane, setPane] = useState<PhonePePane>("home");
   const [preview, setPreview] = useState<PhonePeEditorScreen>("home");
   const [viewport, setViewport] = useState<PhonePeEditorViewport>("standardMobile");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -51,7 +57,7 @@ export function PhonePeDesigner() {
     setRedoStack([]);
     setDraft((current) => ({ ...current, phonePeConfig: { ...current.phonePeConfig, editor: setPhonePeEditorElement(current.phonePeConfig.editor, preview, id, patch, viewport) } }));
   };
-  const layerEntries = PHONE_PE_EDITOR_LAYERS[preview].flatMap((layer) => {
+  const layerEntries = (pane === "failures" ? [] : PHONE_PE_EDITOR_LAYERS[preview]).flatMap((layer) => {
     const count = config.editor.elements[preview][layer.id]?.duplicateCount ?? 0;
     return [layer, ...Array.from({ length: Math.min(5, count) }, (_, index) => ({ id: `${layer.id}--copy-${index + 1}`, label: `${layer.label} copy ${index + 1}`, kind: layer.kind }))];
   });
@@ -104,6 +110,18 @@ export function PhonePeDesigner() {
 
   const activeTxn = transactions[0] ?? PREVIEW_TRANSACTION;
   const renderPreview = () => {
+    if (pane === "failures") {
+      const failureSettings = {
+        ...draft,
+        trxnInt: {
+          ...draft.trxnInt,
+          enabled: true,
+          activeFailed: config.failure.active,
+          failedPresets: config.failure.presets,
+        },
+      };
+      return <PhonePeFailureResult txn={PREVIEW_FAILED_TRANSACTION} settings={failureSettings} previewMode />;
+    }
     if (preview === "home") return <PhonePeHome settings={draft} previewMode />;
     if (preview === "history") return <PhonePeHistory settings={draft} txns={transactions} previewMode />;
     if (preview === "receipt") return <PhonePeReceiptPreview settings={draft} txn={activeTxn} previewMode />;
@@ -128,29 +146,31 @@ export function PhonePeDesigner() {
 
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_390px]">
       <div className="min-w-0 space-y-4">
-        <nav aria-label="PHONE PE designer sections" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">{PANES.map((item) => <Button key={item.id} type="button" size="sm" variant={pane === item.id ? "default" : "outline"} onClick={() => setPane(item.id)} className="shrink-0">{item.label}</Button>)}</nav>
-        <div className="space-y-4">{renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}</div>
-        <Card className="space-y-3">
+        <nav aria-label="PHONE PE designer sections" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">{PANES.map((item) => <Button key={item.id} type="button" size="sm" variant={pane === item.id ? "default" : "outline"} onClick={() => { setPane(item.id); setSelectedId(null); }} className="shrink-0">{item.label}</Button>)}</nav>
+        <div className="space-y-4">{pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}</div>
+        {pane !== "failures" && <Card className="space-y-3">
           <SectionTitle title="Selected layer" subtitle="Select a preview item or layer to edit its appearance." />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(["x", "y", "width", "height", "margin", "padding", "rotation", "zIndex", "fontSize", "fontWeight", "borderRadius"] as const).map((key) => <label key={key} className="block text-xs capitalize text-muted-foreground">{key}<input aria-label={key} type="number" value={selectedElement[key] ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { [key]: event.target.value === "" ? undefined : Number(event.target.value) })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>)}</div>
           <label className="block text-xs text-muted-foreground">Text alignment<select aria-label="Text alignment" value={selectedElement.align ?? "stretch"} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { align: event.target.value === "start" || event.target.value === "center" || event.target.value === "end" ? event.target.value : "stretch" })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground"><option value="stretch">Default</option><option value="start">Left</option><option value="center">Center</option><option value="end">Right</option></select></label>
+          <SelectField label="Layer font family" value={selectedElement.fontFamily ?? "roboto"} choices={[["roboto", "Roboto"], ["manrope", "Manrope"], ["jakarta", "Plus Jakarta Sans"], ["system", "System"]]} onChange={(fontFamily) => selectedId && updateEditorElement(selectedId, { fontFamily })} />
           <label className="block text-xs text-muted-foreground">Layer text<input aria-label="Layer text" value={selectedElement.content ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { content: event.target.value })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>
+          <div className="grid gap-2 sm:grid-cols-2"><HexField label="Text color" value={selectedElement.color ?? ""} onChange={(color) => selectedId && updateEditorElement(selectedId, { color: color || undefined })} /><HexField label="Background color" value={selectedElement.backgroundColor ?? ""} onChange={(backgroundColor) => selectedId && updateEditorElement(selectedId, { backgroundColor: backgroundColor || undefined })} /><HexField label="Border color" value={selectedElement.borderColor ?? ""} onChange={(borderColor) => selectedId && updateEditorElement(selectedId, { borderColor: borderColor || undefined })} /><SelectField label="Shadow" value={selectedElement.shadow ?? "none"} choices={[["none", "None"], ["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]} onChange={(shadow) => selectedId && updateEditorElement(selectedId, { shadow: shadow as PhonePeEditorElement["shadow"] })} /></div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { locked: !selectedElement.locked })}><Lock className="h-4 w-4" />{selectedElement.locked ? "Unlock" : "Lock"}</Button>
             <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { visible: selectedElement.visible === false })}><Eye className="h-4 w-4" />{selectedElement.visible === false ? "Show" : "Hide"}</Button>
             <Button type="button" variant="outline" size="sm" disabled={!selectedId || selectedId.includes("--copy-")} onClick={() => selectedId && updateEditorElement(selectedId, { duplicateCount: Math.min(5, (config.editor.elements[preview][selectedId]?.duplicateCount ?? 0) + 1) })}><Copy className="h-4 w-4" />Duplicate</Button>
             <Button type="button" variant="outline" size="sm" disabled={!selectedId || !selectedId.includes("--copy-")} onClick={() => { if (!selectedId) return; const baseId = selectedId.replace(/--copy-\d+$/, ""); updateEditorElement(baseId, { duplicateCount: Math.max(0, (config.editor.elements[preview][baseId]?.duplicateCount ?? 0) - 1) }); setSelectedId(baseId); }}><Trash2 className="h-4 w-4" />Remove copy</Button>
           </div>
-        </Card>
+        </Card>}
       </div>
 
       <aside className="xl:sticky xl:top-4">
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PHONE PE only</span></div>
           <div className="flex gap-1 overflow-x-auto">{PHONE_PE_EDITOR_VIEWPORTS.map((size) => <Button key={size} type="button" size="sm" variant={viewport === size ? "default" : "ghost"} onClick={() => setViewport(size)} className="shrink-0 px-2 text-xs">{size.replace(/([A-Z])/g, " $1")}</Button>)}</div>
-          <div className="no-scrollbar flex gap-1 overflow-x-auto">{(["home", "history", "details", "success", "receipt", "navigation"] as const).map((view) => <Button key={view} type="button" size="sm" variant={preview === view ? "default" : "ghost"} onClick={() => { setPreview(view); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{view === "details" ? "Details" : view === "success" ? "Success" : view[0].toUpperCase() + view.slice(1)}</Button>)}</div>
+          {pane !== "failures" && <div className="no-scrollbar flex gap-1 overflow-x-auto">{(["home", "history", "details", "success", "receipt", "navigation"] as const).map((view) => <Button key={view} type="button" size="sm" variant={preview === view ? "default" : "ghost"} onClick={() => { setPreview(view); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{view === "details" ? "Details" : view === "success" ? "Success" : view[0].toUpperCase() + view.slice(1)}</Button>)}</div>}
           <div className="flex gap-2"><Button type="button" variant="outline" size="icon" aria-label="Undo editor change" disabled={!undoStack.length} onClick={undo}><Undo2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" aria-label="Redo editor change" disabled={!redoStack.length} onClick={redo}><Redo2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="sm" onClick={resetCurrentScreen}><RotateCcw className="h-4 w-4" />Reset screen</Button></div>
-          <div className="max-h-40 space-y-1 overflow-y-auto border-y border-border py-2" aria-label="PHONE PE layer list">{layerEntries.map((layer) => <button key={layer.id} type="button" onClick={() => setSelectedId(layer.id)} className={`flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs ${selectedId === layer.id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}><span className="truncate">{config.editor.elements[preview][layer.id]?.label ?? layer.label}</span><span className="text-muted-foreground">{config.editor.elements[preview][layer.id]?.visible === false ? "Hidden" : ""}</span></button>)}</div>
+          {pane !== "failures" && <div className="max-h-40 space-y-1 overflow-y-auto border-y border-border py-2" aria-label="PHONE PE layer list">{layerEntries.map((layer) => <button key={layer.id} type="button" onClick={() => setSelectedId(layer.id)} className={`flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs ${selectedId === layer.id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}><span className="truncate">{config.editor.elements[preview][layer.id]?.label ?? layer.label}</span><span className="text-muted-foreground">{config.editor.elements[preview][layer.id]?.visible === false ? "Hidden" : ""}</span></button>)}</div>}
           <div className="relative mx-auto h-[min(74dvh,740px)] min-h-[500px] max-h-[740px] w-full overflow-auto rounded-[1.5rem] border-4 border-foreground/80 bg-background shadow-card">
             <PhonePeEditorProvider value={editorValue}><div className="min-h-full">{renderPreview()}</div></PhonePeEditorProvider>
             {(guide.x || guide.y) && <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${guide.x ? "border-x-2 border-dashed border-primary" : ""} ${guide.y ? "border-y-2 border-dashed border-primary" : ""}`} />}
@@ -163,7 +183,7 @@ export function PhonePeDesigner() {
 }
 
 function renderControls(
-  pane: typeof PANES[number]["id"], config: PhonePeConfig,
+  pane: Exclude<PhonePePane, "failures">, config: PhonePeConfig,
   patchConfig: (patch: Partial<PhonePeConfig>) => void,
   patchNested: <K extends "sections" | "homeContent" | "history" | "colors" | "typography" | "layout" | "copy" | "receipt">(key: K, patch: Partial<PhonePeConfig[K]>) => void,
   updateAction: (id: string, patch: Partial<PhonePeAction>) => void,
@@ -229,6 +249,68 @@ function renderControls(
   return <Card><SectionTitle title="Advanced layout" /><SliderField label="Header height" value={config.layout.headerHeight} min={44} max={96} step={2} onChange={(headerHeight) => patchNested("layout", { headerHeight })} /><SliderField label="Hero height" value={config.layout.heroHeight} min={140} max={440} step={4} onChange={(heroHeight) => patchNested("layout", { heroHeight })} /><SliderField label="Card radius" value={config.layout.cardRadius} min={0} max={36} step={1} onChange={(cardRadius) => patchNested("layout", { cardRadius })} /><SliderField label="Button radius" value={config.layout.buttonRadius} min={0} max={36} step={1} onChange={(buttonRadius) => patchNested("layout", { buttonRadius })} /><SliderField label="Section spacing" value={config.layout.sectionSpacing} min={8} max={48} step={2} onChange={(sectionSpacing) => patchNested("layout", { sectionSpacing })} /><SliderField label="Bottom navigation height" value={config.layout.navHeight} min={52} max={100} step={2} onChange={(navHeight) => patchNested("layout", { navHeight })} /><SelectField label="Animation speed" value={config.layout.animationSpeed} choices={[["none", "None"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]]} onChange={(animationSpeed) => patchNested("layout", { animationSpeed: animationSpeed === "none" || animationSpeed === "fast" || animationSpeed === "slow" ? animationSpeed : "normal" })} /><SliderField label="Home grid columns" value={config.layout.homeColumns} min={2} max={5} step={1} onChange={(homeColumns) => patchNested("layout", { homeColumns })} /></Card>;
 }
 
+function PhonePeFailureControls({ config, onChange }: { config: PhonePeFailureConfig; onChange: (config: PhonePeFailureConfig) => void }) {
+  const active = config.active;
+  const preset = config.presets[active];
+  const updateFailure = (patch: Partial<PhonePeFailureConfig>) => onChange({ ...config, ...patch });
+  const updatePreset = (patch: Partial<FailedTrxnIntPreset>) => onChange({
+    ...config,
+    presets: {
+      ...config.presets,
+      [active]: {
+        ...preset,
+        ...patch,
+        style: { ...preset.style, ...patch.style },
+        visibility: { ...preset.visibility, ...patch.visibility },
+        positions: { ...preset.positions, ...patch.positions },
+      },
+    },
+  });
+  const updateStyle = <K extends keyof FailedTrxnIntPreset["style"]>(key: K, value: FailedTrxnIntPreset["style"][K]) => {
+    updatePreset({ style: { ...preset.style, [key]: value } });
+  };
+
+  return <>
+    <Card>
+      <SectionTitle title="PHONE PE · TRXN INT failure layouts" subtitle="These six layouts are saved only with PHONE PE. The payment's saved outcome is never changed." />
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {FAILED_TRXN_INT_PRESETS.map(({ key }) => <Button key={key} type="button" variant={active === key ? "default" : "outline"} onClick={() => updateFailure({ active: key })} className="h-auto min-h-14 justify-start whitespace-normal text-left" aria-pressed={active === key}>{config.titles[key] || PHONE_PE_FAILURE_LABELS[key]}</Button>)}
+      </div>
+      <TextField label="Failure heading" value={config.titles[active]} onChange={(title) => updateFailure({ titles: { ...config.titles, [active]: title } })} />
+    </Card>
+    <Card>
+      <SectionTitle title="Selected failure appearance" subtitle={`Layout: ${FAILED_TRXN_INT_PRESETS.find((item) => item.key === active)?.layout ?? "failure"}`} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <HexField label="Page background" value={preset.style.bg} onChange={(value) => updateStyle("bg", value)} />
+        <HexField label="Header background" value={preset.style.headerBg} onChange={(value) => updateStyle("headerBg", value)} />
+        <HexField label="Card background" value={preset.style.cardBg} onChange={(value) => updateStyle("cardBg", value)} />
+        <HexField label="Accent color" value={preset.style.accent} onChange={(value) => updateStyle("accent", value)} />
+        <HexField label="Text color" value={preset.style.textColor} onChange={(value) => updateStyle("textColor", value)} />
+        <HexField label="Muted text" value={preset.style.mutedColor} onChange={(value) => updateStyle("mutedColor", value)} />
+      </div>
+      <SelectField label="Title font" value={preset.style.titleFont} choices={FONT_STACKS.map((font) => [font.key, font.label])} onChange={(value) => updateStyle("titleFont", value)} />
+      <SelectField label="Amount font" value={preset.style.amountFont} choices={FONT_STACKS.map((font) => [font.key, font.label])} onChange={(value) => updateStyle("amountFont", value)} />
+      <SelectField label="Failure icon" value={preset.style.failedIcon} choices={FAILED_ICONS.map((icon) => [icon, icon])} onChange={(value) => updateStyle("failedIcon", value)} />
+      <SelectField label="Icon style" value={preset.style.iconStyle} choices={[["solid", "Solid"], ["soft", "Soft"], ["outline", "Outline"]]} onChange={(value) => updateStyle("iconStyle", value as FailedTrxnIntPreset["style"]["iconStyle"])} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <SliderField label="Title size" value={preset.style.titleSize} min={12} max={30} step={1} onChange={(value) => updateStyle("titleSize", value)} />
+        <SliderField label="Amount size" value={preset.style.amountSize} min={20} max={56} step={1} onChange={(value) => updateStyle("amountSize", value)} />
+        <SliderField label="Body size" value={preset.style.bodySize} min={10} max={20} step={1} onChange={(value) => updateStyle("bodySize", value)} />
+        <SliderField label="Spacing" value={preset.style.spacing} min={4} max={32} step={1} onChange={(value) => updateStyle("spacing", value)} />
+        <SliderField label="Padding" value={preset.style.padding} min={6} max={32} step={1} onChange={(value) => updateStyle("padding", value)} />
+        <SliderField label="Corner radius" value={preset.style.radius} min={0} max={32} step={1} onChange={(value) => updateStyle("radius", value)} />
+      </div>
+      <div className="mt-3 border-t border-border pt-3">
+        <SectionTitle title="Visible details" subtitle="Status and amount remain visible to preserve the actual result." />
+        <div className="grid gap-x-4 sm:grid-cols-2">{FAILED_TRXN_INT_VISIBILITY.map(({ key, label }) => {
+          const required = key === "status" || key === "amount";
+          return <label key={key} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm"><span>{label}{required ? " · required" : ""}</span><input type="checkbox" checked={required || preset.visibility[key] !== false} disabled={required} onChange={(event) => updatePreset({ visibility: { ...preset.visibility, [key]: event.target.checked } })} className="h-4 w-4 shrink-0 accent-primary" /></label>;
+        })}</div>
+      </div>
+    </Card>
+  </>;
+}
+
 function ImageUpload({ onFile }: { onFile: (url: string) => void }) {
   const read = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -251,7 +333,7 @@ function ImageUpload({ onFile }: { onFile: (url: string) => void }) {
 function TextField({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string }) { return <label className="block py-1"><span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span><input value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm" /></label>; }
 function HexField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="grid grid-cols-[minmax(0,1fr)_3rem_minmax(0,8rem)] items-center gap-2 py-1"><span className="truncate text-xs font-medium text-muted-foreground">{label}</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} aria-label={`${label} picker`} className="h-9 w-12 rounded border border-input bg-background p-1" /><input value={value} onChange={(event) => onChange(event.target.value)} aria-label={`${label} HEX`} className="min-w-0 rounded-md border border-input bg-background px-2 py-2 text-sm" /></label>; }
 function SliderField({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) { return <label className="block py-2"><span className="mb-1 flex items-center justify-between gap-2 text-xs"><span>{label}</span><span className="tabular-nums text-muted-foreground">{value}</span></span><input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="w-full accent-primary" /></label>; }
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) { return <label className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm last:border-b-0"><span>{label}</span><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 shrink-0 accent-primary" /></label>; }
+function Toggle({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) { return <label className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm last:border-b-0"><span>{label}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 shrink-0 accent-primary disabled:opacity-50" /></label>; }
 function SelectField({ label, value, choices, onChange }: { label: string; value: string; choices: string[][]; onChange: (value: string) => void }) { return <label className="block py-1"><span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">{choices.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>; }
 function ColorPresets({ colors, onPick }: { colors: string[]; onPick: (value: string) => void }) { return <div className="mb-3 flex flex-wrap gap-2">{colors.map((color) => <button key={color} type="button" title={color} aria-label={`Use ${color}`} onClick={() => onPick(color)} className="h-8 w-8 rounded-full border border-border" style={{ backgroundColor: color }} />)}</div>; }
 function MoveControl({ label, onUp, onDown }: { label: string; onUp: () => void; onDown: () => void }) { return <div className="flex items-center gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Move ${label} up`} onClick={onUp}><MoveUp className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Move ${label} down`} onClick={onDown}><MoveDown className="h-4 w-4" /></Button></div>; }

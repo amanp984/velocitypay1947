@@ -8,7 +8,14 @@ import { useAppSettings } from "@/lib/app-settings";
 import { parseUpiQrData, resolveRecipientName } from "@/lib/upi-recipient";
 
 export const Route = createFileRoute("/scan")({
-  head: () => ({ meta: [{ title: "Scan QR — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Scan QR — FreedomPay" },
+    { name: "description", content: "Scan or enter UPI QR payment data to prepare a clearly simulated transfer." },
+    { property: "og:title", content: "Scan QR — FreedomPay" },
+    { property: "og:description", content: "Scan or enter UPI QR payment data to prepare a clearly simulated transfer." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Scan,
 });
 

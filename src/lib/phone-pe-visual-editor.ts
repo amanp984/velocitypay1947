@@ -24,6 +24,7 @@ export type PhonePeEditorElement = {
   duplicateCount?: number;
   fontSize?: number;
   fontWeight?: number;
+  fontFamily?: string;
   color?: string;
   backgroundColor?: string;
   borderColor?: string;
@@ -49,6 +50,8 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "home.subtitle", label: "Header subtitle", kind: "text" },
     { id: "home.heroButton", label: "Header button", kind: "text" },
     { id: "home.balanceLabel", label: "Demo balance notice", kind: "text" },
+    { id: "home.search", label: "Search shortcut", kind: "content" },
+    { id: "home.notifications", label: "Notifications shortcut", kind: "content" },
     { id: "home.transfers", label: "Money transfers", kind: "section" },
     { id: "home.transferActions", label: "Transfer shortcuts", kind: "content" },
     { id: "home.offers", label: "Featured offers", kind: "section" },
@@ -114,6 +117,7 @@ const clamp = (value: unknown, min: number, max: number): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
 const cleanColor = (value: unknown): string | undefined =>
   typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
+const PHONE_PE_EDITOR_FONT_KEYS = ["roboto", "manrope", "jakarta", "system"] as const;
 
 function normalizeElement(value: unknown): PhonePeEditorElement {
   const input = value && typeof value === "object" ? value as Record<string, unknown> : {};
@@ -146,6 +150,9 @@ function normalizeElement(value: unknown): PhonePeEditorElement {
   if (fontSize !== undefined) output.fontSize = fontSize;
   const fontWeight = clamp(input.fontWeight, 300, 900);
   if (fontWeight !== undefined) output.fontWeight = Math.round(fontWeight / 100) * 100;
+  if (typeof input.fontFamily === "string" && PHONE_PE_EDITOR_FONT_KEYS.some((key) => key === input.fontFamily)) {
+    output.fontFamily = input.fontFamily;
+  }
   output.color = cleanColor(input.color);
   output.backgroundColor = cleanColor(input.backgroundColor);
   output.borderColor = cleanColor(input.borderColor);

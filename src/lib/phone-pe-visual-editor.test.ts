@@ -10,14 +10,22 @@ import {
 describe("PHONE PE visual editor layout", () => {
   it("clamps geometry and drops unsafe color values", () => {
     const normalized = normalizePhonePeEditor({
-      elements: { home: { "home.hero": { x: 9000, y: -9000, width: 0, fontSize: 200, color: "url(javascript:alert(1))" } } },
+      elements: { home: { "home.hero": { x: 9000, y: -9000, width: 0, fontSize: 200, fontFamily: "invalid-font", color: "url(javascript:alert(1))" } } },
     });
     const hero = normalized.elements.home["home.hero"];
     assert.equal(hero.x, 2000);
     assert.equal(hero.y, -2000);
     assert.equal(hero.width, 1);
     assert.equal(hero.fontSize, 64);
+    assert.equal(hero.fontFamily, undefined);
     assert.equal(hero.color, undefined);
+  });
+
+  it("keeps supported per-layer font families", () => {
+    const normalized = normalizePhonePeEditor({
+      elements: { home: { "home.hero": { fontFamily: "roboto" } } },
+    });
+    assert.equal(normalized.elements.home["home.hero"]?.fontFamily, "roboto");
   });
 
   it("viewport overrides do not overwrite the shared default layout", () => {

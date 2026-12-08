@@ -19,8 +19,9 @@ import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
-import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { PhonePeFailureResult, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { shouldUsePhonePeFailure } from "@/lib/phone-pe-failure";
 import { Button } from "@/components/ui/button";
 import type { SuccessConfig } from "@/lib/success-config";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
@@ -29,7 +30,14 @@ import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/pay/success/$txnId")({
-  head: () => ({ meta: [{ title: "Payment Result — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Payment Result — FreedomPay" },
+    { name: "description", content: "Review the saved outcome of a simulated UPI payment with its receipt details." },
+    { property: "og:title", content: "Payment Result — FreedomPay" },
+    { property: "og:description", content: "Review the saved outcome of a simulated UPI payment with its receipt details." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Success,
 });
 
@@ -94,6 +102,9 @@ export function SuccessScreenRenderer({
 }) {
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
   if (txn.status !== "success") {
+    if (shouldUsePhonePeFailure(settings.trxnInt.enabled, target.kind, txn.status)) {
+      return <PhonePeFailureResult txn={txn} settings={settings} previewMode={previewMode} />;
+    }
     if (settings.trxnInt.enabled) return <TrxnIntFailure txn={txn} settings={settings} presetKey={settings.trxnInt.activeFailed} previewMode={previewMode} />;
     return <PaymentResultScreen txn={txn} previewMode={previewMode} />;
   }

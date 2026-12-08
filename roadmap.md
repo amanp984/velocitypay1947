@@ -66,11 +66,11 @@
 - [ ] Verify settings sync and Admin session behavior in an actual APK; requires APK/device access
 - [x] Refine the active transaction-details screen while preserving saved records, true statuses, configured branding, and existing actions; verify success/failure, masking, copy, navigation, receipt sharing, and desktop/phone layouts
 - [ ] Verify the active transaction-details screen in the Android APK (blocked because no APK or device is available)
-- [x] Generate and test a fresh 12-digit PhonePe display ID per transaction-screen visit without changing saved records
+- [x] Generate and test a fresh display-only PhonePe ID per screen visit without changing saved records (first sample format: 24 characters)
 - [x] Confirm the reported `src/lib/utils.ts` type diagnostic is absent in current source; current preview build is OK
-- [ ] Complete the missing PHONE PE Home header shortcuts without inventing personal profile data
-- [ ] Finish selected-layer styling and direct resizing in the existing PHONE PE editor
-- [ ] Add independent PHONE PE failure presets and route only PHONE PE failures through them
-- [ ] Change the per-visit PhonePe display ID to the user-confirmed format
-- [ ] Run focused tests, production build, and desktop/mobile previews using temporary data only
-- [ ] Verify PHONE PE changes in an Android APK/device (blocked: unavailable)
+- [x] Add PHONE PE Home search and notification shortcuts without inventing personal profile data
+- [x] Finish selected-layer styling and direct resizing in the existing PHONE PE editor
+- [x] Add independent PHONE PE failure presets and route only PHONE PE failures through them
+- [x] Use the first supplied PhonePe ID sample format; disclose its mismatch with the stated 23 digits
+- [x] Run focused tests, preview build, and desktop/mobile checks using temporary data only
+- [ ] Verify PHONE PE changes in an Android APK/device (blocked: no APK or device available)

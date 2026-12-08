@@ -12,7 +12,14 @@ import {
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 
 export const Route = createFileRoute("/self-transfer")({
-  head: () => ({ meta: [{ title: "Self Transfer — FreedomPay" }] }),
+  head: () => ({ meta: [
+    { title: "Self Transfer — FreedomPay" },
+    { name: "description", content: "Prepare a simulated transfer between your linked bank accounts." },
+    { property: "og:title", content: "Self Transfer — FreedomPay" },
+    { property: "og:description", content: "Prepare a simulated transfer between your linked bank accounts." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: SelfTransfer,
 });
 

@@ -3,7 +3,14 @@ import { CreditCard, Smartphone, Lightbulb, Calendar, Wifi, Tv, Droplets, Flame 
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 
 export const Route = createFileRoute("/recharge")({
-  head: () => ({ meta: [{ title: "Recharge & Bills — PayFlow" }] }),
+  head: () => ({ meta: [
+    { title: "Recharge & Bills — PayFlow" },
+    { name: "description", content: "Browse mobile, utility and subscription bill categories available in the PayFlow demo." },
+    { property: "og:title", content: "Recharge & Bills — PayFlow" },
+    { property: "og:description", content: "Browse mobile, utility and subscription bill categories available in the PayFlow demo." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Recharge,
 });
 

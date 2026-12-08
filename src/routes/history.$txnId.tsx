@@ -22,8 +22,9 @@ import { statusUi } from "@/lib/txn-status";
 import { mergeDetailsConfig, useTxnOverrides, type TxnOverride } from "@/lib/txn-overrides";
 import { TrxnIntReceipt } from "@/components/upi/TrxnIntReceipt";
 import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView";
-import { PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
+import { PhonePeFailureResult, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { shouldUsePhonePeFailure } from "@/lib/phone-pe-failure";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
@@ -56,7 +57,12 @@ function Details() {
     );
   }
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
-  if (txn.status !== "success" && settings.trxnInt.enabled) return <TrxnIntFailure txn={txn} settings={settings} presetKey={settings.trxnInt.activeFailed} />;
+  if (txn.status !== "success" && settings.trxnInt.enabled) {
+    if (shouldUsePhonePeFailure(settings.trxnInt.enabled, target.kind, txn.status)) {
+      return <PhonePeFailureResult txn={txn} settings={settings} />;
+    }
+    return <TrxnIntFailure txn={txn} settings={settings} presetKey={settings.trxnInt.activeFailed} />;
+  }
   if (settings.trxnInt.enabled && target.kind === "phone-pe") return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;
   if (settings.trxnInt.enabled && target.kind === "naaavii") return <NaaaviiTransactionView txn={txn} mode="details" purePhoneStyle={target.purePhoneStyle} />;
   if (settings.trxnInt.enabled && target.kind === "trxn-int") {
