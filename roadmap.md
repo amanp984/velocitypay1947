@@ -74,3 +74,6 @@
 - [x] Use the first supplied PhonePe ID sample format; disclose its mismatch with the stated 23 digits
 - [x] Run focused tests, preview build, and desktop/mobile checks using temporary data only
 - [ ] Verify PHONE PE changes in an Android APK/device (blocked: no APK or device available)
+- [ ] Activate PHONE PE across all customer-facing screens with one saved interface selection and explicit Admin activation
+- [ ] Expand the PHONE PE visual editor from grouped layers to independently selectable and editable screen elements
+- [ ] Verify interface switching, individual element edits, persistence, and responsive customer screens (APK/device verification remains blocked)
