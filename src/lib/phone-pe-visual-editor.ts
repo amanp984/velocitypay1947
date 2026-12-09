@@ -14,9 +14,11 @@ export type PhonePeEditorElement = {
   width?: number;
   widthUnit?: "auto" | "px" | "%";
   height?: number;
+  heightUnit?: "px" | "%";
   margin?: number;
   padding?: number;
   align?: "start" | "center" | "end" | "stretch";
+  verticalAlign?: "start" | "center" | "end";
   rotation?: number;
   zIndex?: number;
   visible?: boolean;
@@ -25,6 +27,11 @@ export type PhonePeEditorElement = {
   fontSize?: number;
   fontWeight?: number;
   fontFamily?: string;
+  letterSpacing?: number;
+  lineHeight?: number;
+  textTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
+  textDecoration?: "none" | "underline" | "line-through";
+  imageFit?: "contain" | "cover" | "fill";
   color?: string;
   backgroundColor?: string;
   borderColor?: string;
@@ -43,15 +50,22 @@ export type PhonePeEditorLayer = { id: string; label: string; kind: "section" | 
 export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLayer[]> = {
   home: [
     { id: "home.hero", label: "Promotional header", kind: "section" },
-    { id: "home.brand", label: "App name", kind: "text" },
+    { id: "home.brand", label: "Application branding", kind: "content" },
+    { id: "home.brand.logo", label: "Application logo", kind: "content" },
+    { id: "home.brand.name", label: "Application name text", kind: "text" },
+    { id: "home.brand.tagline", label: "Application tagline", kind: "text" },
     { id: "home.help", label: "Help shortcut", kind: "content" },
     { id: "home.eyebrow", label: "Header eyebrow", kind: "text" },
     { id: "home.title", label: "Header title", kind: "text" },
     { id: "home.subtitle", label: "Header subtitle", kind: "text" },
-    { id: "home.heroButton", label: "Header button", kind: "text" },
+    { id: "home.heroButton", label: "Header button", kind: "content" },
+    { id: "home.heroButton.label", label: "Header button label", kind: "text" },
+    { id: "home.heroButton.icon", label: "Header button icon", kind: "content" },
     { id: "home.balanceLabel", label: "Demo balance notice", kind: "text" },
     { id: "home.search", label: "Search shortcut", kind: "content" },
+    { id: "home.search.icon", label: "Search icon", kind: "content" },
     { id: "home.notifications", label: "Notifications shortcut", kind: "content" },
+    { id: "home.notifications.icon", label: "Notification icon", kind: "content" },
     { id: "home.transfers", label: "Money transfers", kind: "section" },
     { id: "home.transferActions", label: "Transfer shortcuts", kind: "content" },
     { id: "home.offers", label: "Featured offers", kind: "section" },
@@ -60,34 +74,221 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "home.loans", label: "Loans", kind: "section" },
     { id: "home.metals", label: "Metals", kind: "section" },
     { id: "home.disclosure", label: "Demo disclosure", kind: "text" },
+    { id: "home.transfersTitle", label: "Money transfer heading", kind: "text" },
+    { id: "home.transfers.action", label: "Transfer section action", kind: "text" },
+    { id: "home.offersTitle", label: "Offers heading", kind: "text" },
+    { id: "home.offers.action", label: "Offers section action", kind: "text" },
+    { id: "home.billsTitle", label: "Recharge heading", kind: "text" },
+    { id: "home.bills.action", label: "Bills section action", kind: "text" },
+    { id: "home.bills.moreLabel", label: "Bills more label", kind: "text" },
+    { id: "home.loansTitle", label: "Loans heading", kind: "text" },
+    { id: "home.loans.action", label: "Loans section action", kind: "text" },
+    { id: "home.loans.moreLabel", label: "Loans more label", kind: "text" },
+    { id: "home.metalsTitle", label: "Metals heading", kind: "text" },
+    { id: "home.metals.action", label: "Metals section action", kind: "text" },
+    { id: "home.promo.title", label: "Promotion title", kind: "text" },
+    { id: "home.promo.subtitle", label: "Promotion subtitle", kind: "text" },
+    { id: "home.balance.amount", label: "Balance amount", kind: "content" },
+    { id: "home.balance.button", label: "Check balance button", kind: "text" },
+    { id: "home.bill.mobile.icon", label: "Mobile recharge icon", kind: "content" },
+    { id: "home.bill.mobile.label", label: "Mobile recharge label", kind: "text" },
+    { id: "home.bill.electricity.icon", label: "Electricity icon", kind: "content" },
+    { id: "home.bill.electricity.label", label: "Electricity label", kind: "text" },
+    { id: "home.bill.loan.icon", label: "Loan icon", kind: "content" },
+    { id: "home.bill.loan.label", label: "Loan label", kind: "text" },
+    { id: "home.bill.rent.icon", label: "Rent icon", kind: "content" },
+    { id: "home.bill.rent.label", label: "Rent label", kind: "text" },
+    { id: "home.loan.personal.icon", label: "Personal loan icon", kind: "content" },
+    { id: "home.loan.personal.label", label: "Personal loan label", kind: "text" },
+    { id: "home.loan.mutual.icon", label: "Mutual funds loan icon", kind: "content" },
+    { id: "home.loan.mutual.label", label: "Mutual funds loan label", kind: "text" },
+    { id: "home.loan.gold.icon", label: "Gold loan icon", kind: "content" },
+    { id: "home.loan.gold.label", label: "Gold loan label", kind: "text" },
+    { id: "home.loan.score.icon", label: "Credit score icon", kind: "content" },
+    { id: "home.loan.score.label", label: "Credit score label", kind: "text" },
+    { id: "home.metal.gold.icon", label: "Gold icon", kind: "content" },
+    { id: "home.metal.gold.label", label: "Gold label", kind: "text" },
+    { id: "home.metal.silver.icon", label: "Silver icon", kind: "content" },
+    { id: "home.metal.silver.label", label: "Silver label", kind: "text" },
+    { id: "home.metal.platinum.icon", label: "Platinum icon", kind: "content" },
+    { id: "home.metal.platinum.label", label: "Platinum label", kind: "text" },
   ],
   history: [
-    { id: "history.heading", label: "History heading", kind: "text" },
+    { id: "history.heading", label: "History heading", kind: "section" },
     { id: "history.help", label: "Help shortcut", kind: "content" },
+    { id: "history.help.icon", label: "Help icon", kind: "content" },
     { id: "history.statement", label: "Statement download", kind: "content" },
     { id: "history.search", label: "Search and filters", kind: "content" },
     { id: "history.notice", label: "Simulation notice", kind: "text" },
     { id: "history.transactions", label: "Transaction list", kind: "section" },
+    { id: "history.brand", label: "Application brand", kind: "content" },
+    { id: "history.brand.logo", label: "Application logo", kind: "content" },
+    { id: "history.brand.name", label: "Application name text", kind: "text" },
+    { id: "history.brand.tagline", label: "Application tagline", kind: "text" },
+    { id: "history.heading.text", label: "History title text", kind: "text" },
+    { id: "history.search.icon", label: "Search icon", kind: "content" },
+    { id: "history.search.input", label: "Search field", kind: "content" },
+    { id: "history.filter.icon", label: "Filter icon", kind: "content" },
+    { id: "history.statement.icon", label: "Statements icon", kind: "content" },
+    { id: "history.statement.label", label: "Statements label", kind: "text" },
+    { id: "history.month.heading", label: "Month heading", kind: "text" },
+    { id: "history.month.total", label: "Monthly total", kind: "content" },
+    { id: "history.row.receiverLogo", label: "Recipient bank logo", kind: "content" },
+    { id: "history.row.direction", label: "Payment direction label", kind: "text" },
+    { id: "history.row.recipientName", label: "Recipient name", kind: "content" },
+    { id: "history.row.recipientAccount", label: "Recipient account", kind: "content" },
+    { id: "history.row.recipientBank", label: "Recipient bank name", kind: "content" },
+    { id: "history.row.date", label: "Transaction date and time", kind: "content" },
+    { id: "history.row.time", label: "Transaction time", kind: "content" },
+    { id: "history.row.debitedLabel", label: "Debited From label", kind: "text" },
+    { id: "history.row.senderLogo", label: "Sender bank logo", kind: "content" },
+    { id: "history.row.senderBank", label: "Sender bank name", kind: "content" },
+    { id: "history.row.senderAccount", label: "Sender account number", kind: "content" },
+    { id: "history.row.amount", label: "Transaction amount", kind: "content" },
+    { id: "history.row.status", label: "Transaction status", kind: "content" },
+    { id: "history.row.statusIcon", label: "Transaction status icon", kind: "content" },
+    { id: "history.row.statusLabel", label: "Transaction status label", kind: "content" },
   ],
   details: [
     { id: "details.header", label: "Details header", kind: "section" },
+    { id: "details.brand.logo", label: "Application logo", kind: "content" },
+    { id: "details.brand.name", label: "Application name text", kind: "text" },
+    { id: "details.brand.tagline", label: "Application tagline", kind: "text" },
+    { id: "details.header.disclosure", label: "Details simulation notice", kind: "text" },
+    { id: "details.dateTime.label", label: "Date and time label", kind: "text" },
+    { id: "details.dateTime.value", label: "Date and time value", kind: "content" },
+    { id: "details.paymentMethod.label", label: "Payment method label", kind: "text" },
+    { id: "details.paymentMethod.value", label: "Payment method value", kind: "content" },
+    { id: "details.statusRow.label", label: "Status label", kind: "text" },
+    { id: "details.statusRow.value", label: "Status value", kind: "content" },
     { id: "details.recipient", label: "Recipient and amount", kind: "content" },
     { id: "details.account", label: "Recipient account", kind: "content" },
     { id: "details.transfer", label: "Transfer details", kind: "content" },
     { id: "details.actions", label: "Transaction actions", kind: "content" },
     { id: "details.support", label: "Support information", kind: "content" },
     { id: "details.security", label: "Security information", kind: "content" },
-    { id: "details.disclosure", label: "Simulation disclosure", kind: "text" },
+    { id: "details.disclosure", label: "Simulation disclosure", kind: "content" },
+    { id: "details.back", label: "Back arrow", kind: "content" },
+    { id: "details.status", label: "Status heading", kind: "content" },
+    { id: "details.dateTime", label: "Date and time", kind: "content" },
+    { id: "details.recipient.heading", label: "Paid To heading", kind: "text" },
+    { id: "details.recipient.logo", label: "Recipient bank logo", kind: "content" },
+    { id: "details.recipient.name", label: "Recipient name", kind: "content" },
+    { id: "details.recipient.account", label: "Recipient account", kind: "content" },
+    { id: "details.recipient.bank", label: "Recipient bank name", kind: "content" },
+    { id: "details.recipient.amount", label: "Transaction amount", kind: "content" },
+    { id: "details.account.holderLabel", label: "Banking name label", kind: "text" },
+    { id: "details.account.holder", label: "Banking name value", kind: "content" },
+    { id: "details.account.numberLabel", label: "Account label", kind: "text" },
+    { id: "details.account.number", label: "Masked account value", kind: "content" },
+    { id: "details.account.verification", label: "Demo verification note", kind: "text" },
+    { id: "details.transfer.heading", label: "Transfer details heading", kind: "text" },
+    { id: "details.transfer.icon", label: "Transfer details icon", kind: "content" },
+    { id: "details.transaction.label", label: "Transaction ID label", kind: "text" },
+    { id: "details.transaction.value", label: "Transaction ID value", kind: "content" },
+    { id: "details.transaction.copy", label: "Transaction ID copy button", kind: "content" },
+    { id: "details.source.label", label: "Debited From label", kind: "text" },
+    { id: "details.source.logo", label: "Sender bank logo", kind: "content" },
+    { id: "details.source.bank", label: "Sender bank name", kind: "content" },
+    { id: "details.source.account", label: "Sender account number", kind: "content" },
+    { id: "details.source.amount", label: "Debited amount", kind: "content" },
+    { id: "details.reference.label", label: "UTR label", kind: "text" },
+    { id: "details.reference.value", label: "UTR value", kind: "content" },
+    { id: "details.reference.copy", label: "UTR copy button", kind: "content" },
+    { id: "details.paymentMethod", label: "Payment method", kind: "content" },
+    { id: "details.statusRow", label: "Transaction status row", kind: "content" },
+    { id: "details.action.sendAgain", label: "Send again action", kind: "content" },
+    { id: "details.action.sendAgain.icon", label: "Send again icon", kind: "content" },
+    { id: "details.action.sendAgain.label", label: "Send again label", kind: "text" },
+    { id: "details.action.history", label: "History action", kind: "content" },
+    { id: "details.action.history.icon", label: "History icon", kind: "content" },
+    { id: "details.action.history.label", label: "History label", kind: "text" },
+    { id: "details.action.split", label: "Split expense action", kind: "content" },
+    { id: "details.action.split.icon", label: "Split expense icon", kind: "content" },
+    { id: "details.action.split.label", label: "Split expense label", kind: "text" },
+    { id: "details.action.share", label: "Share receipt action", kind: "content" },
+    { id: "details.action.share.icon", label: "Share receipt icon", kind: "content" },
+    { id: "details.action.share.label", label: "Share receipt label", kind: "text" },
+    { id: "details.support.title", label: "Support title", kind: "text" },
+    { id: "details.support.description", label: "Support description", kind: "text" },
+    { id: "details.security.title", label: "Security card title", kind: "text" },
+    { id: "details.security.description", label: "Security card description", kind: "text" },
+    { id: "details.security.action", label: "Security card action", kind: "text" },
+    { id: "details.disclosure.brand", label: "Footer brand name", kind: "content" },
+    { id: "details.disclosure.poweredBy", label: "Powered-by text", kind: "text" },
+    { id: "details.disclosure.paymentStrip", label: "Payment network strip", kind: "content" },
+    { id: "details.disclosure.simulation", label: "Simulation disclosure", kind: "text" },
+    { id: "details.disclosure.footer", label: "Additional footer text", kind: "text" },
   ],
   success: [
     { id: "success.banner", label: "Payment result header", kind: "section" },
+    { id: "success.brand.logo", label: "Application logo", kind: "content" },
+    { id: "success.brand.name", label: "Application name text", kind: "text" },
+    { id: "success.brand.tagline", label: "Application tagline", kind: "text" },
     { id: "success.recipient", label: "Recipient and amount", kind: "content" },
     { id: "success.account", label: "Recipient account", kind: "content" },
     { id: "success.transfer", label: "Transfer details", kind: "content" },
     { id: "success.actions", label: "Transaction actions", kind: "content" },
     { id: "success.support", label: "Support information", kind: "content" },
     { id: "success.security", label: "Security information", kind: "content" },
-    { id: "success.disclosure", label: "Simulation disclosure", kind: "text" },
+    { id: "success.disclosure", label: "Simulation disclosure", kind: "content" },
+    { id: "success.status", label: "Success status heading", kind: "content" },
+    { id: "success.dateTime", label: "Success date and time", kind: "content" },
+    { id: "success.dateTime.label", label: "Date and time label", kind: "text" },
+    { id: "success.dateTime.value", label: "Date and time value", kind: "content" },
+    { id: "success.paymentMethod.label", label: "Payment method label", kind: "text" },
+    { id: "success.paymentMethod.value", label: "Payment method value", kind: "content" },
+    { id: "success.statusRow.label", label: "Status label", kind: "text" },
+    { id: "success.statusRow.value", label: "Status value", kind: "content" },
+    { id: "success.account.holderLabel", label: "Banking name label", kind: "text" },
+    { id: "success.account.holder", label: "Banking name value", kind: "content" },
+    { id: "success.account.numberLabel", label: "Account label", kind: "text" },
+    { id: "success.account.number", label: "Masked account value", kind: "content" },
+    { id: "success.account.verification", label: "Demo verification note", kind: "text" },
+    { id: "success.transfer.icon", label: "Transfer details icon", kind: "content" },
+    { id: "success.icon", label: "Payment result icon", kind: "content" },
+    { id: "success.recipient.heading", label: "Paid To heading", kind: "text" },
+    { id: "success.recipient.logo", label: "Recipient bank logo", kind: "content" },
+    { id: "success.recipient.name", label: "Recipient name", kind: "content" },
+    { id: "success.recipient.account", label: "Recipient account", kind: "content" },
+    { id: "success.recipient.bank", label: "Recipient bank name", kind: "content" },
+    { id: "success.recipient.amount", label: "Transaction amount", kind: "content" },
+    { id: "success.transfer.heading", label: "Transfer details heading", kind: "text" },
+    { id: "success.transaction.label", label: "Transaction ID label", kind: "text" },
+    { id: "success.transaction.value", label: "Transaction ID value", kind: "content" },
+    { id: "success.transaction.copy", label: "Transaction ID copy button", kind: "content" },
+    { id: "success.source.label", label: "Debited From label", kind: "text" },
+    { id: "success.source.logo", label: "Sender bank logo", kind: "content" },
+    { id: "success.source.bank", label: "Sender bank name", kind: "content" },
+    { id: "success.source.account", label: "Sender account number", kind: "content" },
+    { id: "success.source.amount", label: "Debited amount", kind: "content" },
+    { id: "success.reference.label", label: "UTR label", kind: "text" },
+    { id: "success.reference.value", label: "UTR value", kind: "content" },
+    { id: "success.reference.copy", label: "UTR copy button", kind: "content" },
+    { id: "success.action.sendAgain", label: "Send again action", kind: "content" },
+    { id: "success.action.sendAgain.icon", label: "Send again icon", kind: "content" },
+    { id: "success.action.sendAgain.label", label: "Send again label", kind: "text" },
+    { id: "success.action.history", label: "History action", kind: "content" },
+    { id: "success.action.history.icon", label: "History icon", kind: "content" },
+    { id: "success.action.history.label", label: "History label", kind: "text" },
+    { id: "success.action.split", label: "Split expense action", kind: "content" },
+    { id: "success.action.split.icon", label: "Split expense icon", kind: "content" },
+    { id: "success.action.split.label", label: "Split expense label", kind: "text" },
+    { id: "success.action.share", label: "Share receipt action", kind: "content" },
+    { id: "success.action.share.icon", label: "Share receipt icon", kind: "content" },
+    { id: "success.action.share.label", label: "Share receipt label", kind: "text" },
+    { id: "success.support.title", label: "Support title", kind: "text" },
+    { id: "success.support.description", label: "Support description", kind: "text" },
+    { id: "success.security.title", label: "Security card title", kind: "text" },
+    { id: "success.security.description", label: "Security card description", kind: "text" },
+    { id: "success.security.action", label: "Security card action", kind: "text" },
+    { id: "success.disclosure.brand", label: "Footer brand name", kind: "content" },
+    { id: "success.disclosure.poweredBy", label: "Powered-by text", kind: "text" },
+    { id: "success.disclosure.paymentStrip", label: "Payment network strip", kind: "content" },
+    { id: "success.disclosure.simulation", label: "Simulation disclosure", kind: "text" },
+    { id: "success.disclosure.footer", label: "Additional footer text", kind: "text" },
+    { id: "success.done", label: "Done button", kind: "content" },
+    { id: "success.done.label", label: "Done button label", kind: "text" },
   ],
   receipt: [
     { id: "receipt.card", label: "Receipt card", kind: "section" },
@@ -95,7 +296,40 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "receipt.recipient", label: "Recipient bank details", kind: "content" },
     { id: "receipt.source", label: "Source bank details", kind: "content" },
     { id: "receipt.transaction", label: "Reference details", kind: "content" },
-    { id: "receipt.disclosure", label: "Receipt simulation notice", kind: "text" },
+    { id: "receipt.transactionId.label", label: "Transaction ID label", kind: "text" },
+    { id: "receipt.transactionId.value", label: "Transaction ID value", kind: "content" },
+    { id: "receipt.reference.label", label: "Reference label", kind: "text" },
+    { id: "receipt.reference.value", label: "Reference number", kind: "content" },
+    { id: "receipt.disclosure", label: "Receipt simulation notice", kind: "content" },
+    { id: "receipt.brand", label: "Brand name", kind: "content" },
+    { id: "receipt.status", label: "Receipt status", kind: "content" },
+    { id: "receipt.statusRow", label: "Receipt status row", kind: "content" },
+    { id: "receipt.dateTime", label: "Receipt date and time", kind: "content" },
+    { id: "receipt.paymentMethod", label: "Receipt payment method", kind: "content" },
+    { id: "receipt.actions.share", label: "Share receipt button", kind: "content" },
+    { id: "receipt.amount", label: "Receipt amount", kind: "content" },
+    { id: "receipt.header.name", label: "Receipt recipient name", kind: "content" },
+    { id: "receipt.header.dateTime", label: "Receipt header date and time", kind: "content" },
+    { id: "receipt.recipient.logo", label: "Recipient bank logo", kind: "content" },
+    { id: "receipt.recipient.direction", label: "Recipient direction label", kind: "text" },
+    { id: "receipt.recipient.name", label: "Recipient name", kind: "content" },
+    { id: "receipt.recipient.account", label: "Recipient account", kind: "content" },
+    { id: "receipt.source.logo", label: "Sender bank logo", kind: "content" },
+    { id: "receipt.source.label", label: "Debited From label", kind: "text" },
+    { id: "receipt.source.bank", label: "Sender bank name", kind: "content" },
+    { id: "receipt.source.account", label: "Sender account number", kind: "content" },
+    { id: "receipt.dateTime.label", label: "Date and time label", kind: "text" },
+    { id: "receipt.dateTime.value", label: "Date and time value", kind: "content" },
+    { id: "receipt.paymentMethod.label", label: "Payment method label", kind: "text" },
+    { id: "receipt.paymentMethod.value", label: "Payment method value", kind: "content" },
+    { id: "receipt.status.value", label: "Status value", kind: "content" },
+    { id: "receipt.disclosure.brand", label: "Receipt brand name", kind: "content" },
+    { id: "receipt.disclosure.simulation", label: "Receipt simulation notice", kind: "text" },
+    { id: "receipt.disclosure.footer", label: "Receipt footer text", kind: "text" },
+    { id: "receipt.reference", label: "Reference number", kind: "content" },
+    { id: "receipt.remarks", label: "Remarks", kind: "content" },
+    { id: "receipt.additional", label: "Additional details", kind: "content" },
+    { id: "receipt.disclosureText", label: "Receipt disclosure text", kind: "text" },
   ],
   navigation: [
     { id: "navigation.bar", label: "Bottom navigation bar", kind: "section" },
@@ -104,6 +338,16 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "navigation.scan", label: "Scan tab", kind: "content" },
     { id: "navigation.alerts", label: "Alerts tab", kind: "content" },
     { id: "navigation.history", label: "History tab", kind: "content" },
+    { id: "navigation.home.icon", label: "Home icon", kind: "content" },
+    { id: "navigation.home.label", label: "Home label", kind: "text" },
+    { id: "navigation.search.icon", label: "Search icon", kind: "content" },
+    { id: "navigation.search.label", label: "Search label", kind: "text" },
+    { id: "navigation.scan.icon", label: "Scan icon", kind: "content" },
+    { id: "navigation.scan.label", label: "Scan label", kind: "text" },
+    { id: "navigation.alerts.icon", label: "Alerts icon", kind: "content" },
+    { id: "navigation.alerts.label", label: "Alerts label", kind: "text" },
+    { id: "navigation.history.icon", label: "History icon", kind: "content" },
+    { id: "navigation.history.label", label: "History label", kind: "text" },
   ],
 };
 
@@ -133,11 +377,13 @@ function normalizeElement(value: unknown): PhonePeEditorElement {
   const width = clamp(input.width, 1, 2000);
   if (width !== undefined) output.width = width;
   if (input.widthUnit === "auto" || input.widthUnit === "px" || input.widthUnit === "%") output.widthUnit = input.widthUnit;
+  if (input.heightUnit === "px" || input.heightUnit === "%") output.heightUnit = input.heightUnit;
   for (const key of ["height", "margin", "padding", "borderRadius"] as const) {
     const number = clamp(input[key], 0, key === "height" ? 2400 : 160);
     if (number !== undefined) output[key] = number;
   }
   if (input.align === "start" || input.align === "center" || input.align === "end" || input.align === "stretch") output.align = input.align;
+  if (input.verticalAlign === "start" || input.verticalAlign === "center" || input.verticalAlign === "end") output.verticalAlign = input.verticalAlign;
   const rotation = clamp(input.rotation, -180, 180);
   if (rotation !== undefined) output.rotation = rotation;
   const zIndex = clamp(input.zIndex, -50, 50);
@@ -153,6 +399,13 @@ function normalizeElement(value: unknown): PhonePeEditorElement {
   if (typeof input.fontFamily === "string" && PHONE_PE_EDITOR_FONT_KEYS.some((key) => key === input.fontFamily)) {
     output.fontFamily = input.fontFamily;
   }
+  const letterSpacing = clamp(input.letterSpacing, -2, 20);
+  if (letterSpacing !== undefined) output.letterSpacing = letterSpacing;
+  const lineHeight = clamp(input.lineHeight, 0.7, 3);
+  if (lineHeight !== undefined) output.lineHeight = lineHeight;
+  if (input.textTransform === "none" || input.textTransform === "uppercase" || input.textTransform === "lowercase" || input.textTransform === "capitalize") output.textTransform = input.textTransform;
+  if (input.textDecoration === "none" || input.textDecoration === "underline" || input.textDecoration === "line-through") output.textDecoration = input.textDecoration;
+  if (input.imageFit === "contain" || input.imageFit === "cover" || input.imageFit === "fill") output.imageFit = input.imageFit;
   output.color = cleanColor(input.color);
   output.backgroundColor = cleanColor(input.backgroundColor);
   output.borderColor = cleanColor(input.borderColor);
@@ -201,7 +454,10 @@ export function setPhonePeEditorElement(
   patch: Partial<PhonePeEditorElement>,
   viewport?: PhonePeEditorViewport,
 ): PhonePeEditorConfig {
-  if (!PHONE_PE_EDITOR_LAYERS[screen].some((layer) => layer.id === id) && !/^(home|history|details|success|receipt|navigation)\.[a-z0-9.-]+--copy-[1-5]$/i.test(id)) return config;
+  const registered = PHONE_PE_EDITOR_LAYERS[screen].some((layer) => layer.id === id);
+  const dynamicAction = screen === "home" && /^home\.action\.[a-z0-9.-]{1,48}\.(icon|label)$/i.test(id);
+  const duplicate = /^(home|history|details|success|receipt|navigation)\.[a-z0-9.-]+--copy-[1-5]$/i.test(id);
+  if (!registered && !dynamicAction && !duplicate) return config;
   const normalizedPatch = normalizeElement({ ...resolvePhonePeEditorElement(config, screen, id, viewport), ...patch });
   if (viewport) {
     const current = config.overrides[viewport] ?? {};

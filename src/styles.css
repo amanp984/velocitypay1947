@@ -274,6 +274,19 @@ html [data-slot="card"] { border-radius: var(--radius-card) !important; box-shad
   max-width: 28rem;
   margin-inline: auto;
 }
+.phone-pe-shell .app-screen {
+  max-width: 28rem;
+  margin-inline: auto;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.phone-pe-route-header {
+  color: var(--primary-foreground);
+}
+.phone-pe-route-header .header-gap {
+  margin-bottom: 0;
+  background: transparent !important;
+}
 .phone-pe-page {
   transition-duration: var(--pe-motion, 220ms);
   transition-property: background-color, color;
@@ -400,4 +413,16 @@ input, select, textarea, button { font-size: inherit; max-width: 100%; }
 html[data-brand-header-background="set"] .header-gap,
 html[data-brand-header-background="set"] .app-branding-lockup {
   background-color: var(--app-header-background) !important;
+}
+
+.phone-pe-editor-layer[data-phone-pe-image-fit] img {
+  width: 100%;
+  height: 100%;
+}
+.phone-pe-editor-layer[data-phone-pe-image-fit="contain"] img { object-fit: contain; }
+.phone-pe-editor-layer[data-phone-pe-image-fit="cover"] img { object-fit: cover; }
+.phone-pe-editor-layer[data-phone-pe-image-fit="fill"] img { object-fit: fill; }
+.phone-pe-logo-anchor > .phone-pe-editor-layer[data-phone-pe-editor-id$=".brand.logo"] {
+  width: 100%;
+  height: 100%;
 }

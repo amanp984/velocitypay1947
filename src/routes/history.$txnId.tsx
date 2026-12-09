@@ -25,6 +25,7 @@ import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView"
 import { PhonePeFailureResult, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { shouldUsePhonePeFailure } from "@/lib/phone-pe-failure";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
@@ -57,6 +58,10 @@ function Details() {
     );
   }
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (isPhonePeGloballyActive(settings)) {
+    if (txn.status !== "success") return <PhonePeFailureResult txn={txn} settings={settings} />;
+    return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;
+  }
   if (txn.status !== "success" && settings.trxnInt.enabled) {
     if (shouldUsePhonePeFailure(settings.trxnInt.enabled, target.kind, txn.status)) {
       return <PhonePeFailureResult txn={txn} settings={settings} />;

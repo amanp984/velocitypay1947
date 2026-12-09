@@ -14,6 +14,7 @@ import { groupTransactionsByMonth } from "@/lib/pure-phone-history";
 import { PhonePeHistory } from "@/components/upi/PhonePeInterface";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 import { maskUpiId } from "@/lib/upi-recipient";
 import { fontFamily, SHADOWS, type TrxnIntPreset, type TrxnIntPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
 
@@ -54,6 +55,7 @@ function History() {
   const settings = useAppSettings();
   const txns = useTransactions();
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (isPhonePeGloballyActive(settings)) return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
   if (settings.trxnInt.enabled) {
     if (target.kind === "phone-pe") return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
     if (target.kind === "naaavii") return <HistoryScreenRenderer settings={{ ...settings, uiPreset: target.purePhoneStyle ? "pure-phone-style" : "naaavii" }} txns={txns} />;

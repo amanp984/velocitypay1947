@@ -8,9 +8,10 @@ import { useTransactions } from "@/lib/upi-store";
 import { applySettingsRecord, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "@/components/admin/AppearanceManager";
+import { DEFAULT_TRANSACTION_INTERFACE } from "@/lib/transaction-interface";
 import { Card, SectionTitle } from "@/components/admin/ui";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
-import { PHONE_PE_EDITOR_LAYERS, PHONE_PE_EDITOR_VIEWPORTS, setPhonePeEditorElement, type PhonePeEditorElement, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
+import { PHONE_PE_EDITOR_LAYERS, PHONE_PE_EDITOR_VIEWPORTS, setPhonePeEditorElement, type PhonePeEditorElement, type PhonePeEditorLayer, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
 import { PHONE_PE_FAILURE_LABELS, type PhonePeFailureConfig } from "@/lib/phone-pe-failure";
 import { FAILED_ICONS, FAILED_TRXN_INT_PRESETS, FAILED_TRXN_INT_VISIBILITY, FONT_STACKS, type FailedTrxnIntPreset } from "@/lib/trxn-int";
 
@@ -35,12 +36,13 @@ export function PhonePeDesigner() {
   const [preview, setPreview] = useState<PhonePeEditorScreen>("home");
   const [viewport, setViewport] = useState<PhonePeEditorViewport>("standardMobile");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [layerQuery, setLayerQuery] = useState("");
   const [undoStack, setUndoStack] = useState<PhonePeConfig["editor"][]>([]);
   const [redoStack, setRedoStack] = useState<PhonePeConfig["editor"][]>([]);
   const [guide, setGuide] = useState({ x: false, y: false });
   const [saving, setSaving] = useState(false);
   const config = draft.phonePeConfig;
-  const dirty = useMemo(() => JSON.stringify(draft.phonePeConfig) !== JSON.stringify(saved.phonePeConfig) || draft.phonePePresetAvailable !== saved.phonePePresetAvailable || draft.uiPreset !== saved.uiPreset, [draft.phonePeConfig, draft.phonePePresetAvailable, draft.uiPreset, saved.phonePeConfig, saved.phonePePresetAvailable, saved.uiPreset]);
+  const dirty = useMemo(() => JSON.stringify(draft.phonePeConfig) !== JSON.stringify(saved.phonePeConfig) || draft.phonePePresetAvailable !== saved.phonePePresetAvailable || draft.uiPreset !== saved.uiPreset || draft.transactionInterface !== saved.transactionInterface, [draft.phonePeConfig, draft.phonePePresetAvailable, draft.transactionInterface, draft.uiPreset, saved.phonePeConfig, saved.phonePePresetAvailable, saved.transactionInterface, saved.uiPreset]);
 
   useEffect(() => {
     if (!dirty) setDraft(saved);
@@ -57,7 +59,12 @@ export function PhonePeDesigner() {
     setRedoStack([]);
     setDraft((current) => ({ ...current, phonePeConfig: { ...current.phonePeConfig, editor: setPhonePeEditorElement(current.phonePeConfig.editor, preview, id, patch, viewport) } }));
   };
-  const layerEntries = (pane === "failures" ? [] : PHONE_PE_EDITOR_LAYERS[preview]).flatMap((layer) => {
+  const actionLayers: PhonePeEditorLayer[] = preview === "home" ? config.actions.flatMap((action) => [
+    { id: `home.action.${action.id}.icon`, label: `${action.label} icon`, kind: "content" },
+    { id: `home.action.${action.id}.label`, label: `${action.label} label`, kind: "text" },
+  ]) : [];
+  const registeredLayers: PhonePeEditorLayer[] = pane === "failures" ? [] : [...PHONE_PE_EDITOR_LAYERS[preview], ...actionLayers];
+  const layerEntries = registeredLayers.flatMap((layer) => {
     const count = config.editor.elements[preview][layer.id]?.duplicateCount ?? 0;
     return [layer, ...Array.from({ length: Math.min(5, count) }, (_, index) => ({ id: `${layer.id}--copy-${index + 1}`, label: `${layer.label} copy ${index + 1}`, kind: layer.kind }))];
   });
@@ -87,11 +94,11 @@ export function PhonePeDesigner() {
     return { ...current, phonePeConfig: { ...current.phonePeConfig, editor: { ...editor, elements: { ...editor.elements, [preview]: {} }, overrides } } };
   });
 
-  const saveChanges = async () => {
+  const saveChanges = async (source: typeof draft = draft) => {
     setSaving(true);
     try {
-      const normalized = normalizePhonePeConfig(config);
-      const next = { ...draft, phonePeConfig: normalized };
+      const normalized = normalizePhonePeConfig(source.phonePeConfig);
+      const next = { ...source, phonePeConfig: normalized };
       const result = await save({ data: splitForSave(next, saved) });
       if (!result) throw new Error("The settings update was not returned.");
       applySettingsRecord(result);
@@ -102,6 +109,18 @@ export function PhonePeDesigner() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const activateInterface = () => {
+    const next = { ...draft, uiPreset: "phone-pe", phonePeConfig: { ...config, enabled: true } };
+    setDraft(next);
+    void saveChanges(next);
+  };
+
+  const resetToDefault = () => {
+    const next = { ...draft, uiPreset: "classic", transactionInterface: DEFAULT_TRANSACTION_INTERFACE };
+    setDraft(next);
+    void saveChanges(next);
   };
 
   const reset = () => {
@@ -135,48 +154,79 @@ export function PhonePeDesigner() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionTitle title="PHONE PE — Complete Interface Designer" subtitle="Independent settings and previews. Transactions remain in the existing account history." />
         <div className="flex shrink-0 gap-2">
-          <Button type="button" variant="outline" onClick={reset}><RotateCcw className="h-4 w-4" />Reset to Default</Button>
+          <Button type="button" variant="outline" onClick={() => void resetToDefault()} disabled={saving}><RotateCcw className="h-4 w-4" />Reset to Default</Button>
+          <Button type="button" variant="outline" onClick={reset} disabled={saving}>Reset PHONE PE design</Button>
           <Button type="button" onClick={() => void saveChanges()} disabled={!dirty || saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save Changes</Button>
+          <Button type="button" onClick={activateInterface} disabled={saving || (saved.uiPreset === "phone-pe" && saved.phonePeConfig.enabled && !dirty)}>Activate Interface</Button>
         </div>
       </div>
       <label className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm"><span>PHONE PE available in interface choices</span><input type="checkbox" checked={draft.phonePePresetAvailable} onChange={(event) => setDraft((current) => ({ ...current, phonePePresetAvailable: event.target.checked, uiPreset: !event.target.checked && current.uiPreset === "phone-pe" ? "classic" : current.uiPreset }))} className="h-4 w-4 accent-primary" /></label>
-      <label className="mt-3 flex items-center justify-between gap-3 text-sm"><span>Use PHONE PE for customer screens</span><input type="checkbox" checked={draft.uiPreset === "phone-pe"} onChange={(event) => setDraft((current) => ({ ...current, uiPreset: event.target.checked ? "phone-pe" : current.uiPreset === "phone-pe" ? "classic" : current.uiPreset }))} className="h-4 w-4 accent-primary" /></label>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+        <div><p className="text-sm font-medium">Customer interface</p><p className="text-xs text-muted-foreground">Preview is local until you activate the interface.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant={draft.uiPreset === "phone-pe" ? "default" : "outline"} onClick={() => setDraft((current) => ({ ...current, uiPreset: "phone-pe", phonePeConfig: { ...current.phonePeConfig, enabled: true } }))}>Preview PHONE PE</Button>
+          <span className="self-center text-xs text-muted-foreground">Saved: {saved.uiPreset === "phone-pe" && saved.phonePeConfig.enabled ? "PHONE PE" : saved.uiPreset}</span>
+        </div>
+      </div>
       <label className="mt-3 flex items-center justify-between gap-3 text-sm"><span>Enable PHONE PE screens</span><input type="checkbox" checked={config.enabled} onChange={(event) => patchConfig({ enabled: event.target.checked })} className="h-4 w-4 accent-primary" /></label>
     </Card>
 
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_390px]">
-      <div className="min-w-0 space-y-4">
-        <nav aria-label="PHONE PE designer sections" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">{PANES.map((item) => <Button key={item.id} type="button" size="sm" variant={pane === item.id ? "default" : "outline"} onClick={() => { setPane(item.id); setSelectedId(null); }} className="shrink-0">{item.label}</Button>)}</nav>
-        <div className="space-y-4">{pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}</div>
-        {pane !== "failures" && <Card className="space-y-3">
-          <SectionTitle title="Selected layer" subtitle="Select a preview item or layer to edit its appearance." />
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(["x", "y", "width", "height", "margin", "padding", "rotation", "zIndex", "fontSize", "fontWeight", "borderRadius"] as const).map((key) => <label key={key} className="block text-xs capitalize text-muted-foreground">{key}<input aria-label={key} type="number" value={selectedElement[key] ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { [key]: event.target.value === "" ? undefined : Number(event.target.value) })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>)}</div>
-          <label className="block text-xs text-muted-foreground">Text alignment<select aria-label="Text alignment" value={selectedElement.align ?? "stretch"} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { align: event.target.value === "start" || event.target.value === "center" || event.target.value === "end" ? event.target.value : "stretch" })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground"><option value="stretch">Default</option><option value="start">Left</option><option value="center">Center</option><option value="end">Right</option></select></label>
-          <SelectField label="Layer font family" value={selectedElement.fontFamily ?? "roboto"} choices={[["roboto", "Roboto"], ["manrope", "Manrope"], ["jakarta", "Plus Jakarta Sans"], ["system", "System"]]} onChange={(fontFamily) => selectedId && updateEditorElement(selectedId, { fontFamily })} />
-          <label className="block text-xs text-muted-foreground">Layer text<input aria-label="Layer text" value={selectedElement.content ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { content: event.target.value })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>
-          <div className="grid gap-2 sm:grid-cols-2"><HexField label="Text color" value={selectedElement.color ?? ""} onChange={(color) => selectedId && updateEditorElement(selectedId, { color: color || undefined })} /><HexField label="Background color" value={selectedElement.backgroundColor ?? ""} onChange={(backgroundColor) => selectedId && updateEditorElement(selectedId, { backgroundColor: backgroundColor || undefined })} /><HexField label="Border color" value={selectedElement.borderColor ?? ""} onChange={(borderColor) => selectedId && updateEditorElement(selectedId, { borderColor: borderColor || undefined })} /><SelectField label="Shadow" value={selectedElement.shadow ?? "none"} choices={[["none", "None"], ["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]} onChange={(shadow) => selectedId && updateEditorElement(selectedId, { shadow: shadow as PhonePeEditorElement["shadow"] })} /></div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { locked: !selectedElement.locked })}><Lock className="h-4 w-4" />{selectedElement.locked ? "Unlock" : "Lock"}</Button>
-            <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { visible: selectedElement.visible === false })}><Eye className="h-4 w-4" />{selectedElement.visible === false ? "Show" : "Hide"}</Button>
-            <Button type="button" variant="outline" size="sm" disabled={!selectedId || selectedId.includes("--copy-")} onClick={() => selectedId && updateEditorElement(selectedId, { duplicateCount: Math.min(5, (config.editor.elements[preview][selectedId]?.duplicateCount ?? 0) + 1) })}><Copy className="h-4 w-4" />Duplicate</Button>
-            <Button type="button" variant="outline" size="sm" disabled={!selectedId || !selectedId.includes("--copy-")} onClick={() => { if (!selectedId) return; const baseId = selectedId.replace(/--copy-\d+$/, ""); updateEditorElement(baseId, { duplicateCount: Math.max(0, (config.editor.elements[preview][baseId]?.duplicateCount ?? 0) - 1) }); setSelectedId(baseId); }}><Trash2 className="h-4 w-4" />Remove copy</Button>
-          </div>
-        </Card>}
-      </div>
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(190px,0.65fr)_minmax(320px,1fr)_minmax(300px,0.9fr)]">
+      <aside className="space-y-4 xl:sticky xl:top-4">
+        <Card className="space-y-3">
+          <SectionTitle title="Screens & layers" subtitle="Choose a screen, then select one registered element." />
+          <nav aria-label="PHONE PE designer sections" className="grid grid-cols-2 gap-1">{PANES.map((item) => <Button key={item.id} type="button" size="sm" variant={pane === item.id ? "default" : "ghost"} onClick={() => { setPane(item.id); setSelectedId(null); }} className="h-auto min-h-9 justify-start whitespace-normal px-2 text-left text-xs">{item.label}</Button>)}</nav>
+          {pane !== "failures" && <>
+            <label className="block text-xs text-muted-foreground">Search elements<input aria-label="Search elements" value={layerQuery} onChange={(event) => setLayerQuery(event.target.value)} placeholder="Find a layer" className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>
+            <div className="max-h-[55dvh] space-y-1 overflow-y-auto border-y border-border py-2" role="tree" aria-label="PHONE PE element tree">{layerEntries.filter((layer) => layer.label.toLowerCase().includes(layerQuery.toLowerCase())).map((layer) => {
+              const element = config.editor.elements[preview][layer.id] ?? {};
+              return <div key={layer.id} className={`flex items-center gap-1 rounded-sm px-1 ${selectedId === layer.id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+                <button type="button" role="treeitem" aria-selected={selectedId === layer.id} onClick={() => setSelectedId(layer.id)} className="min-w-0 flex-1 truncate px-1 py-2 text-left text-xs">{element.label ?? layer.label}</button>
+                <Button type="button" variant="ghost" size="icon" aria-label={`${element.visible === false ? "Show" : "Hide"} ${element.label ?? layer.label}`} onClick={() => updateEditorElement(layer.id, { visible: element.visible === false })} className="h-8 w-8 shrink-0"><Eye className="h-3.5 w-3.5" /></Button>
+                <Button type="button" variant="ghost" size="icon" aria-label={`${element.locked ? "Unlock" : "Lock"} ${element.label ?? layer.label}`} onClick={() => updateEditorElement(layer.id, { locked: !element.locked })} className="h-8 w-8 shrink-0"><Lock className="h-3.5 w-3.5" /></Button>
+              </div>;
+            })}</div>
+          </>}
+        </Card>
+      </aside>
 
-      <aside className="xl:sticky xl:top-4">
+      <main className="min-w-0 xl:sticky xl:top-4">
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PHONE PE only</span></div>
           <div className="flex gap-1 overflow-x-auto">{PHONE_PE_EDITOR_VIEWPORTS.map((size) => <Button key={size} type="button" size="sm" variant={viewport === size ? "default" : "ghost"} onClick={() => setViewport(size)} className="shrink-0 px-2 text-xs">{size.replace(/([A-Z])/g, " $1")}</Button>)}</div>
           {pane !== "failures" && <div className="no-scrollbar flex gap-1 overflow-x-auto">{(["home", "history", "details", "success", "receipt", "navigation"] as const).map((view) => <Button key={view} type="button" size="sm" variant={preview === view ? "default" : "ghost"} onClick={() => { setPreview(view); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{view === "details" ? "Details" : view === "success" ? "Success" : view[0].toUpperCase() + view.slice(1)}</Button>)}</div>}
           <div className="flex gap-2"><Button type="button" variant="outline" size="icon" aria-label="Undo editor change" disabled={!undoStack.length} onClick={undo}><Undo2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" aria-label="Redo editor change" disabled={!redoStack.length} onClick={redo}><Redo2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="sm" onClick={resetCurrentScreen}><RotateCcw className="h-4 w-4" />Reset screen</Button></div>
-          {pane !== "failures" && <div className="max-h-40 space-y-1 overflow-y-auto border-y border-border py-2" aria-label="PHONE PE layer list">{layerEntries.map((layer) => <button key={layer.id} type="button" onClick={() => setSelectedId(layer.id)} className={`flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs ${selectedId === layer.id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}><span className="truncate">{config.editor.elements[preview][layer.id]?.label ?? layer.label}</span><span className="text-muted-foreground">{config.editor.elements[preview][layer.id]?.visible === false ? "Hidden" : ""}</span></button>)}</div>}
           <div className="relative mx-auto h-[min(74dvh,740px)] min-h-[500px] max-h-[740px] w-full overflow-auto rounded-[1.5rem] border-4 border-foreground/80 bg-background shadow-card">
             <PhonePeEditorProvider value={editorValue}><div className="min-h-full">{renderPreview()}</div></PhonePeEditorProvider>
             {(guide.x || guide.y) && <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${guide.x ? "border-x-2 border-dashed border-primary" : ""} ${guide.y ? "border-y-2 border-dashed border-primary" : ""}`} />}
           </div>
           <p className="text-center text-[11px] text-muted-foreground">{transactions.length ? "Preview uses the latest saved customer transaction." : "Preview only · no customer transaction data is changed."}</p>
         </Card>
+      </main>
+
+      <aside className="min-w-0 space-y-4">
+        {pane !== "failures" && <Card className="space-y-3">
+          <SectionTitle title="Selected element" subtitle={selectedId ? `Editing ${registeredLayers.find((layer) => layer.id === selectedId)?.label ?? selectedId}` : "Select an item from the element tree or preview."} />
+          <label className="block text-xs text-muted-foreground">Layer name<input aria-label="Layer name" value={selectedElement.label ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { label: event.target.value })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(["x", "y", "width", "height", "margin", "padding", "rotation", "zIndex", "fontSize", "fontWeight", "borderRadius", "letterSpacing", "lineHeight"] as const).map((key) => <label key={key} className="block text-xs capitalize text-muted-foreground">{key}<input aria-label={key} type="number" value={selectedElement[key] ?? ""} disabled={!selectedId} onChange={(event) => selectedId && updateEditorElement(selectedId, { [key]: event.target.value === "" ? undefined : Number(event.target.value) })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>)}</div>
+          <div className="grid gap-2 sm:grid-cols-2"><SelectField label="Horizontal position unit" value={selectedElement.xUnit ?? "px"} choices={[["px", "Pixels"], ["%", "Percent"]]} onChange={(xUnit) => selectedId && updateEditorElement(selectedId, { xUnit: xUnit === "%" ? "%" : "px" })} /><SelectField label="Vertical position unit" value={selectedElement.yUnit ?? "px"} choices={[["px", "Pixels"], ["%", "Percent"]]} onChange={(yUnit) => selectedId && updateEditorElement(selectedId, { yUnit: yUnit === "%" ? "%" : "px" })} /></div>
+          <div className="grid gap-2 sm:grid-cols-2"><SelectField label="Width unit" value={selectedElement.widthUnit ?? "px"} choices={[["px", "Pixels"], ["%", "Percent"]]} onChange={(widthUnit) => selectedId && updateEditorElement(selectedId, { widthUnit: widthUnit === "%" ? "%" : "px" })} /><SelectField label="Height unit" value={selectedElement.heightUnit ?? "px"} choices={[["px", "Pixels"], ["%", "Percent"]]} onChange={(heightUnit) => selectedId && updateEditorElement(selectedId, { heightUnit: heightUnit === "%" ? "%" : "px" })} /></div>
+          <div className="grid gap-2 sm:grid-cols-2"><SelectField label="Horizontal alignment" value={selectedElement.align ?? "stretch"} choices={[["stretch", "Default"], ["start", "Left"], ["center", "Center"], ["end", "Right"]]} onChange={(align) => selectedId && updateEditorElement(selectedId, { align: align as PhonePeEditorElement["align"] })} /><SelectField label="Vertical alignment" value={selectedElement.verticalAlign ?? "start"} choices={[["start", "Top"], ["center", "Middle"], ["end", "Bottom"]]} onChange={(verticalAlign) => selectedId && updateEditorElement(selectedId, { verticalAlign: verticalAlign as PhonePeEditorElement["verticalAlign"] })} /></div>
+          <SelectField label="Layer font family" value={selectedElement.fontFamily ?? "roboto"} choices={[["roboto", "Roboto"], ["manrope", "Manrope"], ["jakarta", "Plus Jakarta Sans"], ["system", "System"]]} onChange={(fontFamily) => selectedId && updateEditorElement(selectedId, { fontFamily })} />
+          <label className="block text-xs text-muted-foreground">Layer text<input aria-label="Layer text" value={selectedElement.content ?? ""} disabled={!selectedId || registeredLayers.find((layer) => layer.id === selectedId)?.kind !== "text"} onChange={(event) => selectedId && updateEditorElement(selectedId, { content: event.target.value })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground" /></label>
+          <SelectField label="Image fit" value={selectedElement.imageFit ?? "contain"} choices={[["contain", "Contain"], ["cover", "Cover"], ["fill", "Fill"]]} onChange={(imageFit) => selectedId && updateEditorElement(selectedId, { imageFit: imageFit as PhonePeEditorElement["imageFit"] })} />
+          <div className="grid gap-2 sm:grid-cols-2"><HexField label="Text color" value={selectedElement.color ?? ""} onChange={(color) => selectedId && updateEditorElement(selectedId, { color: color || undefined })} /><HexField label="Background color" value={selectedElement.backgroundColor ?? ""} onChange={(backgroundColor) => selectedId && updateEditorElement(selectedId, { backgroundColor: backgroundColor || undefined })} /><HexField label="Border color" value={selectedElement.borderColor ?? ""} onChange={(borderColor) => selectedId && updateEditorElement(selectedId, { borderColor: borderColor || undefined })} /><SelectField label="Shadow" value={selectedElement.shadow ?? "none"} choices={[["none", "None"], ["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]} onChange={(shadow) => selectedId && updateEditorElement(selectedId, { shadow: shadow as PhonePeEditorElement["shadow"] })} /></div>
+          <div className="grid gap-2 sm:grid-cols-2"><SelectField label="Text case" value={selectedElement.textTransform ?? "none"} choices={[["none", "As written"], ["uppercase", "Uppercase"], ["lowercase", "Lowercase"], ["capitalize", "Capitalize"]]} onChange={(textTransform) => selectedId && updateEditorElement(selectedId, { textTransform: textTransform as PhonePeEditorElement["textTransform"] })} /><SelectField label="Text decoration" value={selectedElement.textDecoration ?? "none"} choices={[["none", "None"], ["underline", "Underline"], ["line-through", "Strike through"]]} onChange={(textDecoration) => selectedId && updateEditorElement(selectedId, { textDecoration: textDecoration as PhonePeEditorElement["textDecoration"] })} /></div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="icon" aria-label="Move layer forward" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { zIndex: (selectedElement.zIndex ?? 0) + 1 })}><MoveUp className="h-4 w-4" /></Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Move layer backward" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { zIndex: (selectedElement.zIndex ?? 0) - 1 })}><MoveDown className="h-4 w-4" /></Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { locked: !selectedElement.locked })}><Lock className="h-4 w-4" />{selectedElement.locked ? "Unlock" : "Lock"}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId} onClick={() => selectedId && updateEditorElement(selectedId, { visible: selectedElement.visible === false })}><Eye className="h-4 w-4" />{selectedElement.visible === false ? "Show" : "Hide"}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId || selectedId.includes("--copy-")} onClick={() => selectedId && updateEditorElement(selectedId, { duplicateCount: Math.min(5, (config.editor.elements[preview][selectedId]?.duplicateCount ?? 0) + 1) })}><Copy className="h-4 w-4" />Duplicate</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!selectedId || !selectedId.includes("--copy-")} onClick={() => { if (!selectedId) return; const baseId = selectedId.replace(/--copy-\d+$/, ""); updateEditorElement(baseId, { duplicateCount: Math.max(0, (config.editor.elements[preview][baseId]?.duplicateCount ?? 0) - 1) }); setSelectedId(baseId); }}><Trash2 className="h-4 w-4" />Remove copy</Button>
+          </div>
+        </Card>}
+        <div className="space-y-4">{pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}</div>
       </aside>
     </div>
   </div>;

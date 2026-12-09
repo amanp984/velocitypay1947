@@ -22,6 +22,7 @@ import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView"
 import { PhonePeFailureResult, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { shouldUsePhonePeFailure } from "@/lib/phone-pe-failure";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 import { Button } from "@/components/ui/button";
 import type { SuccessConfig } from "@/lib/success-config";
 import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
@@ -101,6 +102,16 @@ export function SuccessScreenRenderer({
   previewMode?: boolean;
 }) {
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (!previewMode && isPhonePeGloballyActive(settings)) {
+    if (txn.status !== "success") return <PhonePeFailureResult txn={txn} settings={settings} previewMode={previewMode} />;
+    return <PhonePeTransactionView txn={txn} settings={settings} mode="success" extraSlot={showSave ? (
+      <div className="flex items-center gap-3 rounded-md border border-border bg-muted/50 p-3">
+        <span className="flex-1 text-sm font-semibold">Save as beneficiary?</span>
+        <Button type="button" variant="outline" size="sm" onClick={onDismissSave}>Skip</Button>
+        <Button type="button" size="sm" onClick={onSaveBenf}>Save</Button>
+      </div>
+    ) : null} />;
+  }
   if (txn.status !== "success") {
     if (shouldUsePhonePeFailure(settings.trxnInt.enabled, target.kind, txn.status)) {
       return <PhonePeFailureResult txn={txn} settings={settings} previewMode={previewMode} />;

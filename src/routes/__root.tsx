@@ -19,6 +19,7 @@ import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { NaaaviiBottomNav } from "@/components/upi/NaaaviiBottomNav";
 import { PurePhoneBottomNav } from "@/components/upi/PurePhoneBottomNav";
 import { PhonePeBottomNav } from "@/components/upi/PhonePeInterface";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 import { Button } from "@/components/ui/button";
 
 function NotFoundComponent() {
@@ -132,6 +133,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const settings = useAppSettings();
+  const phonePeActive = isPhonePeGloballyActive(settings);
   const settingsLoad = useAppSettingsLoadState();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
@@ -159,12 +161,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {settingsLoad.status === "ready" ? <>
-        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled ? "phone-pe-shell pb-20" : undefined}>
+        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : phonePeActive ? "phone-pe-shell pb-20" : undefined}>
           <Outlet />
         </div>
         <NaaaviiBottomNav />
         <PurePhoneBottomNav settings={settings} />
-        {(settings.transactionInterface === "phone-pe" || (settings.uiPreset === "phone-pe" && settings.phonePeConfig.enabled)) && <PhonePeBottomNav settings={settings} />}
+        {(settings.transactionInterface === "phone-pe" || phonePeActive) && <PhonePeBottomNav settings={settings} />}
       </> : <SettingsGate status={settingsLoad.status} error={settingsLoad.error} settings={settings} />}
       <Toaster />
     </QueryClientProvider>

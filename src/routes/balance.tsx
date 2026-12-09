@@ -7,6 +7,8 @@ import { formatINR, maskAccount, usePrimaryAccount, useTransactions, type MyAcco
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
 import { BnhScreen } from "@/components/upi/BnhScreen";
+import { PhonePeBalanceScreen } from "@/components/upi/PhonePeInterface";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 
 export const Route = createFileRoute("/balance")({
   head: () => ({
@@ -26,6 +28,9 @@ function Balance() {
   const settings = useAppSettings();
   const primary = usePrimaryAccount();
   const all = useTransactions();
+  if (isPhonePeGloballyActive(settings)) {
+    return <PhonePeBalanceScreen settings={settings} account={primary} txns={all} />;
+  }
   if (settings.bhInt.enabled) {
     return <BnhScreen settings={settings} account={primary} txns={all} />;
   }

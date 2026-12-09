@@ -2,12 +2,21 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_PHONE_PE_EDITOR,
+  PHONE_PE_EDITOR_LAYERS,
+  PHONE_PE_EDITOR_SCREENS,
   normalizePhonePeEditor,
   resolvePhonePeEditorElement,
   setPhonePeEditorElement,
 } from "./phone-pe-visual-editor";
 
 describe("PHONE PE visual editor layout", () => {
+  it("keeps every selectable element ID unique on its screen", () => {
+    for (const screen of PHONE_PE_EDITOR_SCREENS) {
+      const ids = PHONE_PE_EDITOR_LAYERS[screen].map((layer) => layer.id);
+      assert.equal(new Set(ids).size, ids.length, `${screen} contains duplicate selectable IDs`);
+    }
+  });
+
   it("clamps geometry and drops unsafe color values", () => {
     const normalized = normalizePhonePeEditor({
       elements: { home: { "home.hero": { x: 9000, y: -9000, width: 0, fontSize: 200, fontFamily: "invalid-font", color: "url(javascript:alert(1))" } } },
@@ -26,6 +35,31 @@ describe("PHONE PE visual editor layout", () => {
       elements: { home: { "home.hero": { fontFamily: "roboto" } } },
     });
     assert.equal(normalized.elements.home["home.hero"]?.fontFamily, "roboto");
+  });
+
+  it("normalizes independent responsive size and text presentation controls", () => {
+    const normalized = normalizePhonePeEditor({
+      elements: { home: { "home.title": { width: 75, widthUnit: "%", height: 24, heightUnit: "%", verticalAlign: "center", letterSpacing: 1.5, lineHeight: 1.25, textTransform: "uppercase", textDecoration: "underline", imageFit: "cover" } } },
+    });
+    const title = normalized.elements.home["home.title"];
+    assert.equal(title.width, 75);
+    assert.equal(title.widthUnit, "%");
+    assert.equal(title.height, 24);
+    assert.equal(title.heightUnit, "%");
+    assert.equal(title.verticalAlign, "center");
+    assert.equal(title.letterSpacing, 1.5);
+    assert.equal(title.lineHeight, 1.25);
+    assert.equal(title.textTransform, "uppercase");
+    assert.equal(title.textDecoration, "underline");
+    assert.equal(title.imageFit, "cover");
+  });
+
+  it("persists independently registered Home action elements", () => {
+    const configured = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "home", "home.action.scan.icon", { x: 12, xUnit: "%" });
+    const normalized = normalizePhonePeEditor(configured);
+    const layer = resolvePhonePeEditorElement(normalized, "home", "home.action.scan.icon");
+    assert.equal(layer.x, 12);
+    assert.equal(layer.xUnit, "%");
   });
 
   it("viewport overrides do not overwrite the shared default layout", () => {

@@ -2,11 +2,14 @@ import { type ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, HelpCircle } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 
 type Tone = "default" | "success" | "primary";
 
 export function MobileShell({ children, tone = "default" }: { children: ReactNode; tone?: Tone }) {
+  const settings = useAppSettings();
+  const phonePe = isPhonePeGloballyActive(settings);
   const bg =
     tone === "success"
       ? "bg-success-surface"
@@ -14,8 +17,14 @@ export function MobileShell({ children, tone = "default" }: { children: ReactNod
       ? "bg-primary"
       : "bg-background";
   return (
-    <div className="app-screen min-h-[100dvh] w-full bg-muted/40 flex justify-center">
-      <div className={`relative w-full max-w-md min-h-[100dvh] ${bg} shadow-card`}>{children}</div>
+    <div className={`app-screen min-h-[100dvh] w-full flex justify-center ${phonePe ? "phone-pe-route-screen" : "bg-muted/40"}`}>
+      <div
+        className={`relative w-full max-w-md min-h-[100dvh] shadow-card ${phonePe ? "phone-pe-route-content pb-24" : bg}`}
+        style={phonePe ? {
+          backgroundColor: tone === "primary" ? settings.phonePeConfig.colors.primary : settings.phonePeConfig.colors.background,
+          color: tone === "primary" ? "var(--primary-foreground)" : settings.phonePeConfig.colors.text,
+        } : undefined}
+      >{children}</div>
     </div>
   );
 }
@@ -33,9 +42,11 @@ export function TopBar({
 }) {
   const router = useRouter();
   const settings = useAppSettings();
-  const fg = tone === "primary" ? "text-primary-foreground" : "text-foreground";
+  const phonePe = isPhonePeGloballyActive(settings);
+  const fg = tone === "primary" || phonePe ? "text-primary-foreground" : "text-foreground";
+  const headerStyle = phonePe ? { backgroundColor: settings.branding.headerBackground || settings.phonePeConfig.colors.primary } : undefined;
   return (
-    <>
+    <div className={phonePe ? "phone-pe-route-header" : undefined} style={headerStyle}>
       <div className={`header-gap flex items-center justify-between gap-2 px-5 pt-0 pb-2 ${fg}`}>
         <button
           onClick={() => router.history.back()}
@@ -60,8 +71,13 @@ export function TopBar({
           )}
         </div>
       </div>
-      <AppBrandingLockup settings={settings} background={false} foregroundColor={tone === "primary" ? "var(--primary-foreground)" : undefined} />
-    </>
+      <AppBrandingLockup
+        settings={settings}
+        background={false}
+        foregroundColor={tone === "primary" || phonePe ? "var(--primary-foreground)" : undefined}
+        className={phonePe ? "px-5 pb-3" : ""}
+      />
+    </div>
   );
 }
 

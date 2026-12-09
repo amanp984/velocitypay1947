@@ -33,7 +33,7 @@
 - [x] Remove the proposed email/signup/profile flow and restore password-only Admin login bound to the original f097 role, without creating accounts or changing saved data
 - [x] Verify wrong/correct Admin passwords, role revalidation, all dashboard sections, refresh, and sign-out at desktop and mobile preview sizes
 - [ ] Complete desktop/mobile browser, logout/login, and Median APK Admin validation when those client environments are available
-- [ ] Upgrade the existing PHONE PE Designer with direct visual editing, layers, device previews, undo/redo, and persisted responsive layouts (deferred: this request is limited to shared branding and safe-area spacing)
+- [x] Upgrade the existing PHONE PE Designer with direct visual editing, layers, device previews, undo/redo, and persisted responsive layouts
 - [x] Refine PHONE PE History rows and transaction details with consistent account masking and all available transaction fields
 - [x] Add PHONE PE-only Admin controls for detail field visibility, editable labels, layout styling, action visibility, and footer branding
 - [x] Keep downloaded PHONE PE receipts consistent with on-screen details and preserve the existing powered-by logo
@@ -74,6 +74,7 @@
 - [x] Use the first supplied PhonePe ID sample format; disclose its mismatch with the stated 23 digits
 - [x] Run focused tests, preview build, and desktop/mobile checks using temporary data only
 - [ ] Verify PHONE PE changes in an Android APK/device (blocked: no APK or device available)
-- [ ] Activate PHONE PE across all customer-facing screens with one saved interface selection and explicit Admin activation
-- [ ] Expand the PHONE PE visual editor from grouped layers to independently selectable and editable screen elements
-- [ ] Verify interface switching, individual element edits, persistence, and responsive customer screens (APK/device verification remains blocked)
+- [x] Activate PHONE PE across customer-facing screens with one saved interface selection and explicit Admin activation/reset controls
+- [x] Expand the PHONE PE visual editor to independently select, move, resize, style, hide, lock, duplicate, and edit text elements
+- [x] Verify PHONE PE Home, History, Balance, transaction success/failure/incomplete, copy, back navigation, and responsive layouts with temporary fixtures only
+- [ ] Verify Admin activation/save round-trip with the password-gated administrator session and validate the Android APK (APK/device unavailable)
