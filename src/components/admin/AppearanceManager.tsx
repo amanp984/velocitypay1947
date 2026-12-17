@@ -48,6 +48,7 @@ function settingsSaveParts(s: AppSettings): SettingsSaveParts {
     purePhoneStyleConfig: s.purePhoneStyleConfig,
     phonePePresetAvailable: s.phonePePresetAvailable,
     phonePeConfig: s.phonePeConfig,
+    paytmConfig: s.paytmConfig,
     fontKey: s.fontKey,
     buttonStyle: s.buttonStyle,
     animationsEnabled: s.animationsEnabled,

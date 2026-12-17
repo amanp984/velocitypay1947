@@ -26,4 +26,17 @@ describe("independent saved appearance and transaction settings", () => {
     assert.equal((patch.extras.trxnInt as typeof baseline.trxnInt).active, "int7");
     assert.equal("uiPreset" in patch.extras, false);
   });
+
+  it("saves PAYTM configuration without replacing PHONE PE configuration", () => {
+    const baseline = getSettings();
+    const patch = splitForSave({
+      ...baseline,
+      paytmConfig: { ...baseline.paytmConfig, colors: { ...baseline.paytmConfig.colors, accent: "#2468ac" } },
+    }, baseline);
+
+    assert.deepEqual(Object.keys(patch.extras), ["paytmConfig"]);
+    assert.equal((patch.extras.paytmConfig as typeof baseline.paytmConfig).colors.accent, "#2468ac");
+    assert.equal("phonePeConfig" in patch.extras, false);
+    assert.equal("uiPreset" in patch.extras, false);
+  });
 });

@@ -44,6 +44,7 @@ import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
 import { ScheduledTransactions } from "@/components/admin/ScheduledTransactions";
 import { PhonePeDesigner } from "@/components/admin/PhonePeDesigner";
 import { BrandingManager } from "@/components/admin/BrandingManager";
+import { PaytmDesigner } from "@/components/admin/PaytmDesigner";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({
@@ -66,6 +67,7 @@ export const Route = createFileRoute("/admin/dashboard")({
 const SECTIONS = [
   { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
   { id: "phone-pe", label: "PHONE PE", icon: Smartphone, Comp: PhonePeDesigner },
+  { id: "paytm", label: "PAYTM", icon: Smartphone, Comp: PaytmDesigner },
   { id: "size-layout", label: "Size & Layout", icon: Ruler, Comp: SizeLayoutManager },
   { id: "home-int", label: "HOME", icon: Home, Comp: HomeDesigner },
   { id: "branding", label: "NAME & BRANDING", Comp: BrandingManager },

@@ -25,10 +25,11 @@ import { NaaaviiTransactionView } from "@/components/upi/NaaaviiTransactionView"
 import { PhonePeFailureResult, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { shouldUsePhonePeFailure } from "@/lib/phone-pe-failure";
-import { isPhonePeGloballyActive } from "@/lib/active-interface";
+import { isPaytmGloballyActive, isPhonePeGloballyActive } from "@/lib/active-interface";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
+import { PaytmTransactionScreen } from "@/components/upi/PaytmInterface";
 
 export const Route = createFileRoute("/history/$txnId")({
   head: () => ({
@@ -58,6 +59,7 @@ function Details() {
     );
   }
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
+  if (isPaytmGloballyActive(settings)) return <PaytmTransactionScreen txn={txn} settings={settings} />;
   if (isPhonePeGloballyActive(settings)) {
     if (txn.status !== "success") return <PhonePeFailureResult txn={txn} settings={settings} />;
     return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;

@@ -280,6 +280,34 @@ html [data-slot="card"] { border-radius: var(--radius-card) !important; box-shad
   background-color: var(--background);
   color: var(--foreground);
 }
+.paytm-shell > * {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.paytm-shell .app-screen,
+.paytm-shell .paytm-page {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+.paytm-shell .app-screen {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.paytm-route-screen {
+  background: var(--background);
+}
+.paytm-route-content {
+  background: var(--background);
+  color: var(--foreground);
+}
+.paytm-route-header .header-gap {
+  margin-bottom: 0;
+  background: transparent !important;
+}
+.paytm-nav {
+  padding-top: 0.3rem;
+}
 .phone-pe-route-header {
   color: var(--primary-foreground);
 }

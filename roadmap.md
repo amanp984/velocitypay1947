@@ -78,3 +78,7 @@
 - [x] Expand the PHONE PE visual editor to independently select, move, resize, style, hide, lock, duplicate, and edit text elements
 - [x] Verify PHONE PE Home, History, Balance, transaction success/failure/incomplete, copy, back navigation, and responsive layouts with temporary fixtures only
 - [ ] Verify Admin activation/save round-trip with the password-gated administrator session and validate the Android APK (APK/device unavailable)
+- [x] Add independent PAYTM-inspired configuration, private logo upload, 16 Admin design sections, six isolated failure presets, and global activation without changing PHONE PE or transaction records
+- [x] Route PAYTM Home, History, transaction result/details, shell navigation, shared customer forms, and receipt downloads through the saved PAYTM presentation while preserving payment flows
+- [x] Verify PAYTM config normalization/isolation, disclosure locking, temporary success/failure/pending flows, copy, receipt download, phone/desktop customer views, and blocked writes
+- [ ] Verify PAYTM Admin save/logo-upload round-trip and Android APK presentation; the existing Admin password gate and missing APK/device prevented those checks

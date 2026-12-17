@@ -7,10 +7,10 @@ async function assertAdmin() {
 
 /** Create a one-use upload token for an image that will be publicly displayed as app branding. */
 export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
-  .inputValidator((data: { kind: "logo" | "favicon"; contentType: string }) => data)
+  .inputValidator((data: { kind: "logo" | "favicon" | "paytm-logo"; contentType: string }) => data)
   .handler(async ({ data }) => {
     await assertAdmin();
-    if (data.kind !== "logo" && data.kind !== "favicon") throw new Error("Unsupported branding image.");
+    if (data.kind !== "logo" && data.kind !== "favicon" && data.kind !== "paytm-logo") throw new Error("Unsupported branding image.");
     const extensions: Record<string, string> = {
       "image/png": "png",
       "image/jpeg": "jpg",

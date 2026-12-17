@@ -25,3 +25,4 @@
 - Keep app branding in the normalized shared settings record, with Admin-authorized uploads to private storage and signed public display URLs; apply the Android top inset once at the screen boundary while preserving bottom safe areas.
 - Keep TRXN INT failure and incomplete presentation in a dedicated status-selected presenter, so failure presets stay independent and never mutate saved transaction outcomes.
 - Keep PhonePe display transaction IDs in `src/lib/phonepe-transaction-id.ts` and never persist them, so per-visit demo IDs cannot change saved transactions.
+- Keep PAYTM in versioned normalized `paytmConfig` with its own designer and presenter; only global `uiPreset` activates it, and PAYTM edits never change `phonePeConfig` or transaction records.

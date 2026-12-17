@@ -3,6 +3,8 @@ import { rupeesInWords } from "@/lib/amount-in-words";
 import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { getSettings, FONTS } from "@/lib/app-settings";
+import { getPaytmScreenLayers, normalizePaytmConfig, type PaytmLayerBinding } from "@/lib/paytm-config";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
 import { statusUi } from "@/lib/txn-status";
 import { maskPhonePeAccount } from "@/lib/pure-phone-history";
 import { fontFamily as trxnFontFamily, type FailedPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
@@ -41,6 +43,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  */
 export async function renderReceiptImage(txn: Transaction, settings: ReturnType<typeof getSettings> = getSettings()): Promise<Blob> {
   const s = settings;
+  if (isPaytmGloballyActive(s)) return renderPaytmReceiptImage(txn, s);
   const transactionTarget = resolveTransactionInterface(s.transactionInterface, s.trxnInt.active);
   if (s.trxnInt.enabled && txn.status !== "success") {
     return renderTrxnIntFailureReceiptImage(txn, s, s.trxnInt.activeFailed);
@@ -341,6 +344,103 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 1);
+  });
+}
+
+async function renderPaytmReceiptImage(txn: Transaction, settings: ReturnType<typeof getSettings>): Promise<Blob> {
+  const config = normalizePaytmConfig(settings.paytmConfig);
+  const width = 1080;
+  const height = 1750;
+  const scale = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not prepare the simulated receipt.");
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = config.colors.background;
+  ctx.fillRect(0, 0, width, height);
+
+  const fontFamily = FONTS[config.typography.fontKey]?.family ?? FONTS.jakarta.family;
+  const logo = config.branding.logoUrl || settings.appLogoUrl;
+  const logoImage = logo ? await loadImage(logo) : null;
+  const date = new Date(txn.createdAt);
+  const maskedAccount = txn.accountNumber
+    ? `•••• ${txn.accountNumber.slice(-4)}`
+    : txn.upiId
+      ? `${txn.upiId.slice(0, 2)}••••••${txn.upiId.includes("@") ? `@${txn.upiId.split("@").at(-1) ?? ""}` : ""}`
+      : "—";
+  const status = txn.status === "success" ? "Successful · simulated"
+    : txn.status === "pending" || txn.status === "processing" ? "Pending · simulated"
+      : txn.status === "incomplete" ? "Incomplete · simulated" : "Failed · simulated";
+  const bindingValue = (binding: PaytmLayerBinding | undefined, fallback: string) => {
+    switch (binding) {
+      case "appName": return config.branding.displayName || settings.appName;
+      case "amount": return formatINR(txn.amount);
+      case "recipient": return txn.beneficiaryName || "—";
+      case "bank": return txn.bankName || "—";
+      case "account": return maskedAccount;
+      case "reference": return txn.utr || "—";
+      case "transactionId": return txn.txnId || "—";
+      case "dateTime": return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+      case "status": return status;
+      case "paymentMethod": return `${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`;
+      case "balance": return "—";
+      default: return fallback;
+    }
+  };
+  const glyphs: Record<string, string> = {
+    CircleCheck: "✓", CircleX: "×", CircleAlert: "!", TriangleAlert: "!", Clock3: "◷", Clock: "◷",
+    QrCode: "▦", House: "⌂", Search: "⌕", Bell: "•", Send: "↗", Landmark: "▤", Wallet: "▣",
+    ReceiptText: "▤", ArrowRight: "→", ArrowLeft: "←", ShieldCheck: "✓", RefreshCw: "↻", CircleHelp: "?",
+  };
+
+  for (const layer of [...getPaytmScreenLayers(config, "receipt")].sort((a, b) => a.zIndex - b.zIndex)) {
+    if (!layer.visible) continue;
+    const x = width * layer.x / 100;
+    const y = height * layer.y / 100;
+    const boxWidth = width * layer.width / 100;
+    const boxHeight = height * layer.height / 100;
+    const isButton = layer.kind === "button";
+    const isField = layer.kind === "field";
+    const isCard = layer.kind === "card" || isButton || isField;
+    if (isCard) {
+      roundRect(ctx, x, y, boxWidth, boxHeight, Math.min(boxHeight / 3, layer.borderRadius * 2));
+      ctx.fillStyle = isButton ? config.colors.accent : layer.backgroundColor === "transparent" ? config.colors.card : layer.backgroundColor;
+      ctx.fill();
+      if (layer.borderColor !== "transparent") {
+        ctx.strokeStyle = layer.borderColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+    if (layer.kind === "image" && logoImage) {
+      const contain = Math.min((boxWidth - 12) / logoImage.width, (boxHeight - 12) / logoImage.height);
+      const imageWidth = logoImage.width * contain;
+      const imageHeight = logoImage.height * contain;
+      ctx.drawImage(logoImage, x + (boxWidth - imageWidth) / 2, y + (boxHeight - imageHeight) / 2, imageWidth, imageHeight);
+      continue;
+    }
+    const text = layer.kind === "icon" ? glyphs[layer.iconName] ?? "•" : bindingValue(layer.binding, layer.content);
+    if (!text) continue;
+    ctx.fillStyle = isButton ? "#ffffff" : layer.color;
+    ctx.font = `${layer.fontWeight} ${Math.round(layer.fontSize * 2.7)}px ${layer.fontKey ? FONTS[layer.fontKey]?.family ?? fontFamily : fontFamily}, sans-serif`;
+    ctx.textAlign = layer.align;
+    ctx.textBaseline = "middle";
+    const textX = layer.align === "left" ? x + layer.padding * 2 : layer.align === "right" ? x + boxWidth - layer.padding * 2 : x + boxWidth / 2;
+    const maxWidth = Math.max(12, boxWidth - layer.padding * 4);
+    wrapText(ctx, ellipsize(ctx, text, maxWidth), textX, y + boxHeight / 2, maxWidth, Math.max(24, layer.fontSize * 3), 2);
+  }
+
+  ctx.fillStyle = config.colors.error;
+  ctx.font = `700 20px ${fontFamily}, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("TEST / SIMULATED RECEIPT · NOT BANK CONFIRMED", width / 2, height - 24);
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not create the simulated receipt."))), "image/png", 1);
   });
 }
 

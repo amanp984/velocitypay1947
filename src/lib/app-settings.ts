@@ -29,6 +29,7 @@ import { DEFAULT_SIZE_LAYOUT, applySizeLayout, normalizeSizeLayout, rootFontSize
 import { DEFAULT_ACCOUNT_VISIBILITY, normalizeAccountVisibility, type AccountVisibility } from "./account-config";
 import { DEFAULT_PHONE_PE_EDITOR, normalizePhonePeEditor, type PhonePeEditorConfig } from "./phone-pe-visual-editor";
 import { DEFAULT_PHONE_PE_FAILURE_CONFIG, normalizePhonePeFailureConfig, type PhonePeFailureConfig } from "./phone-pe-failure";
+import { DEFAULT_PAYTM_CONFIG, normalizePaytmConfig, type PaytmConfig } from "./paytm-config";
 import {
   DEFAULT_TRANSACTION_INTERFACE,
   normalizeTransactionInterface,
@@ -750,6 +751,7 @@ export type AppSettings = {
   purePhoneStyleConfig: PurePhoneStyleConfig;
   phonePePresetAvailable: boolean;
   phonePeConfig: PhonePeConfig;
+  paytmConfig: PaytmConfig;
   fontKey: string;
   buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
 
@@ -844,6 +846,7 @@ const DEFAULTS: AppSettings = {
   purePhoneStyleConfig: DEFAULT_PURE_PHONE_STYLE_CONFIG,
   phonePePresetAvailable: true,
   phonePeConfig: DEFAULT_PHONE_PE_CONFIG,
+  paytmConfig: DEFAULT_PAYTM_CONFIG,
   fontKey: "jakarta",
   buttonStyle: "rounded",
 
@@ -1008,9 +1011,10 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
+  merged.paytmConfig = normalizePaytmConfig(merged.paytmConfig);
   merged.branding = normalizeBrandingConfig(merged.branding);
   merged.transactionInterface = normalizeTransactionInterface(merged.transactionInterface);
-  if (!UI_PRESETS[merged.uiPreset]) merged.uiPreset = "classic";
+  if (!UI_PRESETS[merged.uiPreset] && merged.uiPreset !== "paytm") merged.uiPreset = "classic";
   return merged;
 }
 
@@ -1040,9 +1044,11 @@ export function applyTheme(s: AppSettings) {
   const naaavii = s.uiPreset === "naaavii";
   const purePhone = s.uiPreset === "pure-phone-style";
   const phonePe = s.uiPreset === "phone-pe" && s.phonePeConfig.enabled;
+  const paytm = s.uiPreset === "paytm";
   const naaaviiConfig = normalizeNaaaviiConfig(s.naaaviiConfig);
   const purePhoneConfig = normalizePurePhoneStyleConfig(s.purePhoneStyleConfig);
   const phonePeConfig = normalizePhonePeConfig(s.phonePeConfig);
+  const paytmConfig = normalizePaytmConfig(s.paytmConfig);
   const branding = normalizeBrandingConfig(s.branding);
   root.dataset.uiPreset = s.uiPreset;
   root.dataset.transactionInterface = s.transactionInterface;
@@ -1057,7 +1063,7 @@ export function applyTheme(s: AppSettings) {
   const sizeLayout = normalizeSizeLayout(s.sizeLayout);
   applySizeLayout(sizeLayout);
   const activeScreenScale = Number(root.dataset.screenScale) || 1;
-  root.style.fontSize = `${rootFontSize(sizeLayout, activeScreenScale) * textScaleFactor}px`;
+  root.style.fontSize = `${(paytm ? paytmConfig.typography.baseSize : rootFontSize(sizeLayout, activeScreenScale)) * textScaleFactor}px`;
 
   const accent = ACCENTS[s.accent] ?? ACCENTS.green;
   const primary = naaavii
@@ -1066,41 +1072,43 @@ export function applyTheme(s: AppSettings) {
       ? purePhoneConfig.accentColor
       : phonePe
         ? phonePeConfig.colors.primary
+        : paytm
+          ? paytmConfig.colors.accent
       : s.primaryOverride || accent.primary;
-  const appBrandColor = branding.brandColor || primary;
+  const appBrandColor = paytm ? paytmConfig.colors.accent : branding.brandColor || primary;
   root.style.setProperty("--primary", appBrandColor);
   root.style.setProperty("--bank", appBrandColor);
   root.style.setProperty("--ring", appBrandColor);
   root.style.setProperty("--app-brand-color", appBrandColor);
-  root.style.setProperty("--app-header-background", branding.headerBackground || "transparent");
-  root.style.setProperty("--app-brand-font", FONTS[branding.fontKey]?.family ?? FONTS.jakarta.family);
+  root.style.setProperty("--app-header-background", (paytm ? paytmConfig.branding.headerBackground : branding.headerBackground) || "transparent");
+  root.style.setProperty("--app-brand-font", FONTS[paytm ? paytmConfig.typography.fontKey : branding.fontKey]?.family ?? FONTS.jakarta.family);
   root.style.setProperty("--app-brand-size", `${branding.fontSize}px`);
   root.style.setProperty("--app-brand-weight", String(branding.fontWeight));
   root.style.setProperty("--app-header-spacing", `${branding.headerSpacing}px`);
-  root.dataset.brandHeaderBackground = branding.headerBackground ? "set" : "clear";
-  root.style.setProperty("--bank-surface", naaavii || purePhone || phonePe ? `color-mix(in oklab, ${primary} 10%, var(--background))` : accent.surface);
+  root.dataset.brandHeaderBackground = (paytm ? paytmConfig.branding.headerBackground : branding.headerBackground) ? "set" : "clear";
+  root.style.setProperty("--bank-surface", naaavii || purePhone || phonePe || paytm ? `color-mix(in oklab, ${primary} 10%, var(--background))` : accent.surface);
   root.style.setProperty("--sidebar-primary", appBrandColor);
   root.style.setProperty("--accent", appBrandColor);
 
-  if ((naaavii || purePhone || phonePe) && s.themeMode === "light") {
-    const bg = phonePe ? phonePeConfig.colors.background : purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
+  if ((naaavii || purePhone || phonePe || paytm) && (s.themeMode === "light" || paytm)) {
+    const bg = phonePe ? phonePeConfig.colors.background : paytm ? paytmConfig.colors.background : purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
     root.style.setProperty("--background", bg);
-    const neutralText = purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)";
+    const neutralText = paytm ? paytmConfig.colors.text : purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)";
     const neutralBorder = purePhone ? "oklch(0.92 0.008 295)" : "oklch(0.92 0.008 155)";
     root.style.setProperty("--foreground", phonePe ? phonePeConfig.colors.text : neutralText);
-    root.style.setProperty("--card", phonePe ? phonePeConfig.colors.card : "oklch(1 0 0)");
+    root.style.setProperty("--card", phonePe ? phonePeConfig.colors.card : paytm ? paytmConfig.colors.card : "oklch(1 0 0)");
     root.style.setProperty("--card-foreground", phonePe ? phonePeConfig.colors.text : neutralText);
-    root.style.setProperty("--secondary", phonePe ? phonePeConfig.colors.background : purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
-    root.style.setProperty("--muted", phonePe ? phonePeConfig.colors.background : purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
-    root.style.setProperty("--muted-foreground", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 64%, ${phonePeConfig.colors.background})` : purePhone ? "oklch(0.52 0.015 295)" : "oklch(0.52 0.015 155)");
-    root.style.setProperty("--border", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 14%, ${phonePeConfig.colors.background})` : neutralBorder);
-    root.style.setProperty("--input", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 20%, ${phonePeConfig.colors.background})` : neutralBorder);
-    const success = phonePe ? phonePeConfig.colors.success : purePhone ? "oklch(0.36 0.07 165)" : primary;
+    root.style.setProperty("--secondary", phonePe ? phonePeConfig.colors.background : paytm ? paytmConfig.colors.card : purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted", phonePe ? phonePeConfig.colors.background : paytm ? paytmConfig.colors.card : purePhone ? "oklch(0.97 0.008 295)" : "oklch(0.97 0.006 155)");
+    root.style.setProperty("--muted-foreground", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 64%, ${phonePeConfig.colors.background})` : paytm ? paytmConfig.colors.muted : purePhone ? "oklch(0.52 0.015 295)" : "oklch(0.52 0.015 155)");
+    root.style.setProperty("--border", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 14%, ${phonePeConfig.colors.background})` : paytm ? `color-mix(in srgb, ${paytmConfig.colors.text} 14%, ${paytmConfig.colors.background})` : neutralBorder);
+    root.style.setProperty("--input", phonePe ? `color-mix(in srgb, ${phonePeConfig.colors.text} 20%, ${phonePeConfig.colors.background})` : paytm ? `color-mix(in srgb, ${paytmConfig.colors.text} 20%, ${paytmConfig.colors.background})` : neutralBorder);
+    const success = phonePe ? phonePeConfig.colors.success : paytm ? paytmConfig.colors.success : purePhone ? "oklch(0.36 0.07 165)" : primary;
     root.style.setProperty("--success", success);
     root.style.setProperty("--success-surface", `color-mix(in oklab, ${success} 12%, white)`);
     root.style.setProperty("--radius", "0.75rem");
-    const cardRadius = phonePe ? `${phonePeConfig.layout.cardRadius}px` : purePhone ? purePhoneConfig.cardRadius : naaaviiConfig.cardRadius;
-    const buttonRadius = phonePe ? `${phonePeConfig.layout.buttonRadius}px` : purePhone ? purePhoneConfig.buttonRadius : naaaviiConfig.buttonRadius;
+    const cardRadius = phonePe ? `${phonePeConfig.layout.cardRadius}px` : paytm ? `${paytmConfig.layout.cardRadius}px` : purePhone ? purePhoneConfig.cardRadius : naaaviiConfig.cardRadius;
+    const buttonRadius = phonePe ? `${phonePeConfig.layout.buttonRadius}px` : paytm ? `${paytmConfig.layout.buttonRadius}px` : purePhone ? purePhoneConfig.buttonRadius : naaaviiConfig.buttonRadius;
     root.style.setProperty("--radius-card", s.cardRadiusOverride || cardRadius);
     root.style.setProperty("--radius-button", s.buttonRadiusOverride || buttonRadius);
   } else {
@@ -1112,8 +1120,8 @@ export function applyTheme(s: AppSettings) {
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
   root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", s.cardRadiusOverride || (phonePe ? `${phonePeConfig.layout.cardRadius}px` : naaavii ? naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : preset.cardRadius));
-  root.style.setProperty("--radius-button", s.buttonRadiusOverride || (phonePe ? `${phonePeConfig.layout.buttonRadius}px` : naaavii ? naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : preset.buttonRadius));
+  root.style.setProperty("--radius-card", s.cardRadiusOverride || (phonePe ? `${phonePeConfig.layout.cardRadius}px` : paytm ? `${paytmConfig.layout.cardRadius}px` : naaavii ? naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : preset.cardRadius));
+  root.style.setProperty("--radius-button", s.buttonRadiusOverride || (phonePe ? `${phonePeConfig.layout.buttonRadius}px` : paytm ? `${paytmConfig.layout.buttonRadius}px` : naaavii ? naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : preset.buttonRadius));
   const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
   root.style.setProperty(
     "--ui-density",
@@ -1148,7 +1156,7 @@ export function applyTheme(s: AppSettings) {
 
 
   // Font
-  const fontKey = naaavii ? naaaviiConfig.fontKey : purePhone ? purePhoneConfig.fontKey : phonePe ? phonePeConfig.typography.fontKey : s.fontKey;
+  const fontKey = naaavii ? naaaviiConfig.fontKey : purePhone ? purePhoneConfig.fontKey : phonePe ? phonePeConfig.typography.fontKey : paytm ? paytmConfig.typography.fontKey : s.fontKey;
   const font = FONTS[fontKey] ?? FONTS.jakarta;
   ensureFontLoaded(fontKey);
   ensureFontLoaded(branding.fontKey);
@@ -1164,7 +1172,7 @@ export function applyTheme(s: AppSettings) {
   root.dataset.animations = s.animationsEnabled ? "on" : "off";
 
   // Document title always reflects current app name — user asked for live update.
-  const documentAppName = s.appName;
+  const documentAppName = paytm ? paytmConfig.branding.displayName || s.appName : s.appName;
   if (documentAppName) {
     document.title = `${documentAppName} — UPI Payments`;
   }
@@ -1191,8 +1199,10 @@ export function applyTheme(s: AppSettings) {
 
 async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSettings> {
   const branding = normalizeBrandingConfig(settings.branding);
+  const paytmConfig = normalizePaytmConfig(settings.paytmConfig);
   let appLogoUrl = settings.appLogoUrl;
   let faviconUrl = branding.faviconUrl;
+  let paytmLogoUrl = paytmConfig.branding.logoUrl;
   const bucket = supabase.storage.from("app-branding");
   if (branding.logoPath) {
     try {
@@ -1210,13 +1220,28 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
       // Keep the last saved URL if the storage service is temporarily unavailable.
     }
   }
-  return { ...settings, appLogoUrl, branding: { ...branding, faviconUrl } };
+  if (paytmConfig.branding.logoPath) {
+    try {
+      const { data } = await bucket.createSignedUrl(paytmConfig.branding.logoPath, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) paytmLogoUrl = data.signedUrl;
+    } catch {
+      // Keep the last signed URL if the storage service is temporarily unavailable.
+    }
+  }
+  return {
+    ...settings,
+    appLogoUrl,
+    branding: { ...branding, faviconUrl },
+    paytmConfig: { ...paytmConfig, branding: { ...paytmConfig.branding, logoUrl: paytmLogoUrl } },
+  };
 }
 
 export async function refreshBrandingAssetUrls() {
   if (!isBrowser) return;
   const refreshed = await resolveBrandingAssetUrls(_settings);
-  if (refreshed.appLogoUrl !== _settings.appLogoUrl || refreshed.branding.faviconUrl !== _settings.branding.faviconUrl) {
+  if (refreshed.appLogoUrl !== _settings.appLogoUrl
+    || refreshed.branding.faviconUrl !== _settings.branding.faviconUrl
+    || refreshed.paytmConfig.branding.logoUrl !== _settings.paytmConfig.branding.logoUrl) {
     setLocal(refreshed);
   }
 }
@@ -1231,7 +1256,6 @@ function setLocal(s: AppSettings) {
       // The database remains authoritative; the local cache is optional.
     }
   }
-  applyTheme(s);
   _settingsLoadState = { status: "ready", error: "" };
   emit();
 }
