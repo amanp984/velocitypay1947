@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, ChevronRight, Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { formatINR, maskAccount, usePrimaryAccount, useTransactions } from "@/lib/upi-store";
 import { BankLogo } from "@/components/upi/BankLogo";
-import { getBankByName } from "@/lib/banks";
+import { useBankRecord } from "@/hooks/use-bank-record";
 import {
   buildStatementCsv,
   downloadStatementCsv,
@@ -15,6 +15,9 @@ import {
 } from "@/lib/statement";
 import { CREDIT_COLOR, DEBIT_COLOR, direction, directionLabel, directionSign, statusUi, txnMode } from "@/lib/txn-status";
 import { toast } from "sonner";
+import { useAppSettings } from "@/lib/app-settings";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { PaytmBrand } from "@/components/upi/PaytmInterface";
 
 export const Route = createFileRoute("/statement")({
   head: () => ({
@@ -31,6 +34,8 @@ export const Route = createFileRoute("/statement")({
 });
 
 function StatementPage() {
+  const settings = useAppSettings();
+  const paytm = isPaytmGloballyActive(settings);
   const account = usePrimaryAccount();
   const all = useTransactions();
   const [filter, setFilter] = useState<StatementFilter>("all");
@@ -43,7 +48,7 @@ function StatementPage() {
   const { openingBalance, closingBalance } = withBalances(rows, account.balance);
   const filterLabel = STATEMENT_FILTERS.find((f) => f.key === filter)?.label ?? "All";
   const slug = filterLabel.toLowerCase().replace(/\s+/g, "-");
-  const bank = getBankByName(account.bankName);
+  const bank = useBankRecord(account.bankId);
 
   const guard = () => {
     if (rows.length === 0) {
@@ -82,6 +87,7 @@ function StatementPage() {
   return (
     <div className="app-screen min-h-[100dvh] bg-background">
       <div className="mx-auto w-full max-w-full overflow-x-hidden">
+        {paytm && <div className="screen-pad pb-2 pt-3"><PaytmBrand settings={settings} compact /><p className="mt-2 text-center text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Saved demo records · not a bank statement</p></div>}
         <div className="header-gap screen-pad pb-3 pt-safe">
           <div className="flex min-w-0 items-center gap-2">
             <Link to="/balance" aria-label="Back" className="-ml-1 grid h-9 w-9 place-items-center rounded-full">

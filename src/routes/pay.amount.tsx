@@ -5,6 +5,8 @@ import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { getDraft, setDraft, usePrimaryAccount, maskAccount, isValidUuid, type PaymentDraft } from "@/lib/upi-store";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { BankLogo } from "@/components/upi/BankLogo";
+import { useAppSettings } from "@/lib/app-settings";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
 
 export const Route = createFileRoute("/pay/amount")({
   head: () => ({ meta: [
@@ -20,6 +22,8 @@ export const Route = createFileRoute("/pay/amount")({
 
 function AmountScreen() {
   const nav = useNavigate();
+  const settings = useAppSettings();
+  const paytm = isPaytmGloballyActive(settings);
   const primary = usePrimaryAccount();
   const fromBank = useBankRecord(primary.bankId);
   const [draft, setLocal] = useState<PaymentDraft | null>(null);
@@ -103,6 +107,8 @@ function AmountScreen() {
           </span>
         </div>
 
+        {paytm && <p className="mt-4 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">TEST PAYMENT ONLY · No real bank or UPI transfer will be made.</p>}
+
         <div className="mt-6 rounded-3xl bg-card shadow-card border border-border overflow-hidden">
           <Keypad onKey={press} />
         </div>
@@ -111,6 +117,7 @@ function AmountScreen() {
           disabled={!canPay}
           onClick={proceed}
           className="mt-5 w-full rounded-2xl bg-success text-success-foreground font-semibold py-4 disabled:opacity-40"
+          style={paytm ? { backgroundColor: settings.paytmConfig.colors.accent, color: "#ffffff", borderRadius: `${settings.paytmConfig.layout.buttonRadius}px` } : undefined}
         >
           Pay ₹{amt || "0"}
         </button>

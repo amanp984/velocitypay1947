@@ -103,7 +103,7 @@ export function SuccessScreenRenderer({
   previewMode?: boolean;
 }) {
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
-  if (!previewMode && isPaytmGloballyActive(settings)) return <PaytmTransactionScreen txn={txn} settings={settings} extraSlot={showSave ? (
+  if (!previewMode && isPaytmGloballyActive(settings)) return <PaytmTransactionScreen txn={txn} settings={settings} mode="result" extraSlot={showSave ? (
     <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/50 p-3">
       <span className="flex-1 text-sm font-semibold">Save as beneficiary?</span>
       <Button type="button" variant="outline" size="sm" onClick={onDismissSave}>Skip</Button>

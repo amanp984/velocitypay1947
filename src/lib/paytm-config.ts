@@ -4,7 +4,10 @@ export const PAYTM_SCREEN_IDS = [
   "scan-qr",
   "bank-transfer",
   "add-bank",
+  "account-management",
   "payment-confirmation",
+  "payment-amount",
+  "payment-pin",
   "history",
   "details",
   "success",
@@ -14,12 +17,18 @@ export const PAYTM_SCREEN_IDS = [
   "navigation",
 ] as const;
 
+export const PAYTM_DESIGNER_SECTION_IDS = [
+  "home", "branding", "pay-anyone", "scan-qr", "bank-transfer", "account-management",
+  "payment-confirmation", "success", "failed", "pending", "history", "details",
+  "receipt", "navigation", "appearance", "assets", "position-editor", "layer-manager",
+] as const;
+
 export type PaytmScreenId = (typeof PAYTM_SCREEN_IDS)[number];
-export type PaytmDesignerSectionId = PaytmScreenId | "branding" | "appearance" | "assets";
+export type PaytmDesignerSectionId = (typeof PAYTM_DESIGNER_SECTION_IDS)[number];
 export type PaytmFailurePresetId = "failed1" | "failed2" | "failed3" | "failed4" | "failed5" | "failed6";
-export type PaytmRoute = "/" | "/pay-anyone" | "/scan" | "/history" | "/manage-accounts" | "/alerts" | "/to-bank" | "/recharge" | "/beneficiaries" | "/beneficiaries/add" | "/pay/amount";
+export type PaytmRoute = "/" | "/pay-anyone" | "/scan" | "/history" | "/balance" | "/statement" | "/manage-accounts" | "/alerts" | "/to-bank" | "/recharge" | "/explore" | "/insurance" | "/travel" | "/beneficiaries" | "/beneficiaries/add" | "/pay/amount" | "/pay/pin";
 export type PaytmLayerKind = "text" | "card" | "icon" | "image" | "field" | "button" | "value";
-export type PaytmLayerBinding = "appName" | "balance" | "recipient" | "amount" | "bank" | "account" | "reference" | "transactionId" | "dateTime" | "status" | "paymentMethod";
+export type PaytmLayerBinding = "appName" | "customerName" | "customerInitials" | "accountName" | "accountNumber" | "balance" | "recipient" | "amount" | "bank" | "account" | "senderBank" | "senderAccount" | "remarks" | "reference" | "transactionId" | "dateTime" | "status" | "paymentMethod";
 
 export type PaytmLayer = {
   id: string;
@@ -33,15 +42,19 @@ export type PaytmLayer = {
   y: number;
   width: number;
   height: number;
+  rotation: number;
+  groupId: string;
   zIndex: number;
   visible: boolean;
   locked: boolean;
   fontSize: number;
   fontKey: "system" | "roboto" | "manrope" | "jakarta" | "inter";
   fontWeight: 400 | 500 | 600 | 700 | 800;
+  shadow: "none" | "soft" | "medium" | "strong";
   color: string;
   backgroundColor: string;
   borderColor: string;
+  borderWidth: number;
   borderRadius: number;
   padding: number;
   margin: number;
@@ -117,15 +130,19 @@ const layer = (
   y,
   width,
   height,
+  rotation: 0,
+  groupId: "",
   zIndex: 1,
   visible: true,
   locked: false,
   fontSize: 14,
   fontKey: "jakarta",
   fontWeight: 500,
+  shadow: "none",
   color: "#17212b",
   backgroundColor: "transparent",
   borderColor: "transparent",
+  borderWidth: 1,
   borderRadius: 12,
   padding: 4,
   margin: 0,
@@ -145,20 +162,35 @@ const DEFAULT_NAVIGATION: PaytmConfig["navigation"] = [
 const DEFAULT_SCREENS: PaytmConfig["screens"] = {
   home: [
     layer("home.logo", "App logo", "image", "", 5, 3, 12, 7, { iconName: "CircleHelp" }),
-    layer("home.appName", "App name", "text", "", 19, 3, 50, 7, { binding: "appName", fontSize: 19, fontWeight: 700 }),
-    layer("home.profile", "Profile section", "button", "Profile", 76, 3, 19, 7, { iconName: "UserRound", align: "center", to: "/manage-accounts" }),
-    layer("home.balanceCard", "Balance card", "card", "", 5, 13, 90, 17, { backgroundColor: "#e8f1fb", padding: 14 }),
-    layer("home.balanceLabel", "Balance caption", "text", "Available balance · demo", 9, 15, 82, 5, { fontSize: 12 }),
-    layer("home.balance", "Balance value", "value", "₹0.00", 9, 21, 82, 8, { binding: "balance", fontSize: 24, fontWeight: 700 }),
-    layer("home.search", "Search shortcut", "button", "Search", 5, 33, 42, 8, { iconName: "Search", to: "/pay-anyone" }),
-    layer("home.notification", "Notification shortcut", "button", "Notifications", 52, 33, 43, 8, { iconName: "Bell", to: "/alerts" }),
-    layer("home.shortcutsTitle", "Payment shortcuts title", "text", "Pay & transfer", 5, 44, 90, 5, { fontSize: 17, fontWeight: 700 }),
-    layer("home.payAnyone", "Pay anyone shortcut", "button", "Pay anyone", 5, 51, 42, 10, { iconName: "Send", to: "/pay-anyone", align: "center" }),
-    layer("home.scan", "Scan QR shortcut", "button", "Scan any QR", 52, 51, 43, 10, { iconName: "QrCode", to: "/scan", align: "center" }),
-    layer("home.bankTransfer", "Bank transfer shortcut", "button", "Bank transfer", 5, 63, 42, 10, { iconName: "Landmark", to: "/to-bank", align: "center" }),
-    layer("home.bills", "Recharge and bills", "button", "Recharge & bills", 52, 63, 43, 10, { iconName: "ReceiptText", to: "/recharge", align: "center" }),
-    layer("home.promo", "Promotional banner", "card", "Demo offers · sample content", 5, 78, 90, 12, { backgroundColor: "#edf5ff", padding: 10 }),
-    layer("home.notice", "Simulation notice", "text", "Demo interface · simulated payments only", 5, 94, 90, 5, { fontSize: 9, align: "center" }),
+    layer("home.appName", "App name", "text", "", 18, 3, 43, 7, { binding: "appName", fontSize: 18, fontWeight: 700 }),
+    layer("home.avatar", "Customer avatar initials", "card", "A", 65, 3, 9, 7, { binding: "customerInitials", backgroundColor: "#e8f1fb", borderRadius: 40, align: "center", fontWeight: 700 }),
+    layer("home.profile", "Customer name and profile", "button", "Customer", 76, 3, 20, 7, { binding: "customerName", iconName: "UserRound", to: "/manage-accounts" }),
+    layer("home.search", "Search people to pay", "field", "Search contacts to pay", 5, 11, 90, 6, { iconName: "Search", to: "/pay-anyone" }),
+    layer("home.shortcutsTitle", "Payment shortcuts title", "text", "Pay & transfer", 5, 19, 68, 4, { fontSize: 16, fontWeight: 700 }),
+    layer("home.notification", "Notifications shortcut", "button", "Alerts", 78, 18, 17, 5, { iconName: "Bell", to: "/alerts" }),
+    layer("home.scan", "Scan QR shortcut", "button", "Scan QR", 3, 24, 22, 10, { iconName: "QrCode", to: "/scan", align: "center" }),
+    layer("home.payAnyone", "Pay anyone shortcut", "button", "Pay anyone", 27, 24, 22, 10, { iconName: "Send", to: "/pay-anyone", align: "center" }),
+    layer("home.bankTransfer", "Bank transfer shortcut", "button", "To bank", 51, 24, 22, 10, { iconName: "Landmark", to: "/to-bank", align: "center" }),
+    layer("home.balanceHistory", "Balance and history shortcut", "button", "Balance & history", 75, 24, 22, 10, { iconName: "Clock3", to: "/balance", align: "center" }),
+    layer("home.receive", "Receive money shortcut", "button", "Receive money", 4, 35, 44, 6, { iconName: "Wallet", to: "/balance", align: "center" }),
+    layer("home.rewards", "Rewards and offers shortcut", "button", "Rewards & offers", 52, 35, 44, 6, { iconName: "ShieldCheck", to: "/explore", align: "center" }),
+    layer("home.balanceCard", "Balance card", "card", "", 5, 42, 90, 12, { backgroundColor: "#e8f1fb", padding: 12, to: "/balance" }),
+    layer("home.balanceLabel", "Balance caption", "text", "Available balance · demo", 9, 44, 82, 4, { fontSize: 12 }),
+    layer("home.balance", "Balance value", "value", "₹0.00", 9, 48, 82, 5, { binding: "balance", fontSize: 23, fontWeight: 700, to: "/balance" }),
+    layer("home.billsTitle", "Recharge and bills title", "text", "Recharge & Bills", 5, 56, 90, 4, { fontSize: 15, fontWeight: 700 }),
+    layer("home.mobile", "Mobile recharge shortcut", "button", "Mobile recharge", 3, 61, 22, 8, { iconName: "CreditCard", to: "/recharge", align: "center" }),
+    layer("home.creditBill", "Credit card bill shortcut", "button", "Credit card bill", 27, 61, 22, 8, { iconName: "CreditCard", to: "/recharge", align: "center" }),
+    layer("home.electricity", "Electricity bill shortcut", "button", "Electricity bill", 51, 61, 22, 8, { iconName: "ShieldCheck", to: "/recharge", align: "center" }),
+    layer("home.loanEmi", "Loan EMI shortcut", "button", "Loan EMI", 75, 61, 22, 8, { iconName: "ReceiptText", to: "/recharge", align: "center" }),
+    layer("home.servicesTitle", "Financial services title", "text", "Explore services", 5, 70, 90, 4, { fontSize: 15, fontWeight: 700 }),
+    layer("home.gold", "Gold savings shortcut", "button", "Gold", 3, 75, 22, 7, { iconName: "Wallet", to: "/explore", align: "center" }),
+    layer("home.silver", "Silver savings shortcut", "button", "Silver", 27, 75, 22, 7, { iconName: "Wallet", to: "/explore", align: "center" }),
+    layer("home.insurance", "Insurance shortcut", "button", "Insurance", 51, 75, 22, 7, { iconName: "ShieldCheck", to: "/insurance", align: "center" }),
+    layer("home.tools", "Free tools shortcut", "button", "Free tools", 75, 75, 22, 7, { iconName: "Search", to: "/explore", align: "center" }),
+    layer("home.personalLoan", "Personal loan shortcut", "button", "Personal loan", 4, 83, 44, 6, { iconName: "CreditCard", to: "/explore", align: "center" }),
+    layer("home.mutualFunds", "Mutual funds shortcut", "button", "Mutual funds", 52, 83, 44, 6, { iconName: "Wallet", to: "/explore", align: "center" }),
+    layer("home.promo", "Promotional banner", "card", "Offers and useful services · demo content", 5, 90, 90, 5, { backgroundColor: "#edf5ff", padding: 8, to: "/explore" }),
+    layer("home.notice", "Simulation notice", "text", "Demo interface · simulated payments only", 5, 96, 90, 3, { fontSize: 8, align: "center" }),
   ],
   "pay-anyone": [
     layer("pay.header", "Page title", "text", "Pay anyone", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
@@ -195,6 +227,18 @@ const DEFAULT_SCREENS: PaytmConfig["screens"] = {
     layer("add.submit", "Save action", "button", "Request account setup", 5, 75, 90, 9, { iconName: "ShieldCheck", align: "center" }),
     layer("add.notice", "Admin-managed data note", "text", "Customer account records are managed by Admin.", 5, 89, 90, 6, { fontSize: 10, align: "center" }),
   ],
+  "account-management": [
+    layer("accounts.header", "Accounts title", "text", "Balance & accounts", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
+    layer("accounts.balanceCard", "Selected account card", "card", "", 5, 17, 90, 20, { backgroundColor: "#ffffff", padding: 12 }),
+    layer("accounts.accountName", "Account name", "value", "Primary account", 9, 20, 82, 5, { binding: "accountName", fontWeight: 700 }),
+    layer("accounts.accountNumber", "Masked account number", "value", "•••• 0000", 9, 26, 82, 5, { binding: "accountNumber", fontSize: 12 }),
+    layer("accounts.balance", "Available balance", "value", "₹0.00", 9, 31, 82, 5, { binding: "balance", fontSize: 20, fontWeight: 700 }),
+    layer("accounts.manage", "Manage accounts action", "button", "Manage accounts", 5, 43, 90, 8, { iconName: "Wallet", to: "/manage-accounts", align: "center" }),
+    layer("accounts.statement", "Statement action", "button", "Statement", 5, 54, 90, 8, { iconName: "ReceiptText", to: "/statement", align: "center" }),
+    layer("accounts.transfer", "Bank transfer action", "button", "To bank or self account", 5, 65, 90, 8, { iconName: "Landmark", to: "/to-bank", align: "center" }),
+    layer("accounts.add", "Add bank account action", "button", "Add a beneficiary bank", 5, 76, 90, 8, { iconName: "ArrowRight", to: "/beneficiaries/add", align: "center" }),
+    layer("accounts.notice", "Account data notice", "text", "Account data comes from saved app records.", 5, 89, 90, 5, { fontSize: 10, align: "center" }),
+  ],
   "payment-confirmation": [
     layer("confirm.header", "Page title", "text", "Confirm payment", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
     layer("confirm.recipient", "Recipient", "value", "Preview recipient", 5, 18, 90, 7, { binding: "recipient", fontSize: 18, fontWeight: 700 }),
@@ -204,6 +248,24 @@ const DEFAULT_SCREENS: PaytmConfig["screens"] = {
     layer("confirm.cancel", "Cancel action", "button", "Back", 5, 68, 42, 9, { iconName: "ArrowLeft", align: "center" }),
     layer("confirm.pay", "Confirm action", "button", "Confirm test payment", 52, 68, 43, 9, { iconName: "LockKeyhole", align: "center" }),
     layer("confirm.notice", "Simulation notice", "text", "Test payment · not bank confirmed", 5, 85, 90, 6, { fontSize: 10, align: "center" }),
+  ],
+  "payment-amount": [
+    layer("amount.header", "Payment amount title", "text", "Enter amount", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
+    layer("amount.recipient", "Recipient name", "value", "Preview recipient", 5, 18, 90, 6, { binding: "recipient", fontSize: 17, fontWeight: 700 }),
+    layer("amount.bank", "Recipient bank or UPI", "value", "Recipient account", 5, 25, 90, 5, { binding: "bank", fontSize: 11 }),
+    layer("amount.value", "Payment amount", "value", "₹0.00", 5, 36, 90, 10, { binding: "amount", fontSize: 30, fontWeight: 700, align: "center" }),
+    layer("amount.sender", "Sender account", "value", "Sender account · masked", 5, 52, 90, 7, { binding: "senderAccount" }),
+    layer("amount.continue", "Continue to review", "button", "Continue to test PIN", 5, 69, 90, 9, { iconName: "ArrowRight", align: "center", to: "/pay/pin" }),
+    layer("amount.notice", "Simulation notice", "text", "TEST PAYMENT · NO BANK TRANSFER", 5, 88, 90, 6, { fontSize: 9, align: "center" }),
+  ],
+  "payment-pin": [
+    layer("pin.header", "Payment confirmation title", "text", "Confirm test payment", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
+    layer("pin.recipient", "Recipient", "value", "Preview recipient", 5, 18, 90, 6, { binding: "recipient", fontWeight: 700 }),
+    layer("pin.amount", "Amount", "value", "₹0.00", 5, 27, 90, 8, { binding: "amount", fontSize: 26, fontWeight: 700 }),
+    layer("pin.sender", "Sender account", "value", "Sender account · masked", 5, 39, 90, 6, { binding: "senderAccount" }),
+    layer("pin.entry", "Demo PIN entry", "field", "Four-digit demo PIN", 5, 53, 90, 8, { iconName: "LockKeyhole" }),
+    layer("pin.submit", "Confirm test payment", "button", "Save test transaction", 5, 68, 90, 9, { iconName: "ShieldCheck", align: "center" }),
+    layer("pin.notice", "Simulation notice", "text", "NO REAL UPI PIN OR BANK TRANSFER", 5, 88, 90, 6, { fontSize: 9, align: "center" }),
   ],
   history: [
     layer("history.header", "Page title", "text", "Transaction history", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
@@ -222,27 +284,33 @@ const DEFAULT_SCREENS: PaytmConfig["screens"] = {
     layer("details.status", "Status label", "value", "Test status", 5, 39, 90, 6, { binding: "status", align: "center" }),
     layer("details.bank", "Bank information", "value", "Recipient bank", 5, 50, 90, 6, { binding: "bank" }),
     layer("details.account", "Masked account", "value", "•••• 1234", 5, 59, 90, 6, { binding: "account" }),
-    layer("details.reference", "Reference number", "value", "Test reference", 5, 68, 90, 6, { binding: "reference" }),
-    layer("details.transactionId", "Transaction ID", "value", "Test transaction ID", 5, 77, 90, 6, { binding: "transactionId" }),
-    layer("details.notice", "Simulation notice", "text", "TEST TRANSACTION · NOT BANK CONFIRMED", 5, 89, 90, 5, { fontSize: 9, align: "center" }),
+    layer("details.senderBank", "Sender bank", "value", "Sender bank · saved record", 5, 67, 90, 4, { binding: "senderBank", fontSize: 10 }),
+    layer("details.senderAccount", "Masked sender account", "value", "Masked sender account", 5, 72, 90, 4, { binding: "senderAccount", fontSize: 10 }),
+    layer("details.dateTime", "Date and time", "value", "Date · time", 5, 77, 90, 4, { binding: "dateTime", fontSize: 10 }),
+    layer("details.paymentMethod", "Payment method", "value", "Payment method · test", 5, 82, 90, 4, { binding: "paymentMethod", fontSize: 10 }),
+    layer("details.reference", "Reference number", "value", "Reference · test", 5, 87, 90, 4, { binding: "reference", fontSize: 10 }),
+    layer("details.transactionId", "Transaction ID", "value", "Transaction ID · test", 5, 92, 90, 4, { binding: "transactionId", fontSize: 10 }),
+    layer("details.notice", "Simulation notice", "text", "TEST TRANSACTION · NOT BANK CONFIRMED", 5, 97, 90, 3, { fontSize: 8, align: "center" }),
   ],
   success: [
     layer("success.icon", "Success icon", "icon", "", 38, 6, 24, 10, { iconName: "CircleCheck", iconSize: 50, align: "center", color: "#117d59" }),
     layer("success.title", "Success status", "text", "Payment successful · test", 5, 20, 90, 7, { fontSize: 20, fontWeight: 700, align: "center" }),
-    layer("success.amount", "Amount", "value", "₹0.00", 5, 31, 90, 9, { binding: "amount", fontSize: 30, fontWeight: 700, align: "center" }),
-    layer("success.recipient", "Recipient", "value", "Preview recipient", 5, 43, 90, 7, { binding: "recipient", align: "center" }),
-    layer("success.dateTime", "Date and time", "value", "Date · time", 5, 53, 90, 6, { binding: "dateTime", align: "center" }),
-    layer("success.view", "View details action", "button", "View transaction details", 5, 66, 90, 9, { iconName: "ReceiptText", align: "center" }),
-    layer("success.notice", "Simulation notice", "text", "SIMULATED · NOT BANK CONFIRMED", 5, 84, 90, 6, { fontSize: 10, align: "center" }),
+    layer("success.savedStatus", "Saved transaction status", "value", "Successful · test", 5, 28, 90, 4, { binding: "status", fontSize: 10, align: "center" }),
+    layer("success.amount", "Amount", "value", "₹0.00", 5, 34, 90, 9, { binding: "amount", fontSize: 30, fontWeight: 700, align: "center" }),
+    layer("success.recipient", "Recipient", "value", "Preview recipient", 5, 47, 90, 7, { binding: "recipient", align: "center" }),
+    layer("success.dateTime", "Date and time", "value", "Date · time", 5, 57, 90, 6, { binding: "dateTime", align: "center" }),
+    layer("success.view", "View details action", "button", "View transaction details", 5, 70, 90, 9, { iconName: "ReceiptText", align: "center" }),
+    layer("success.notice", "Simulation notice", "text", "SIMULATED · NOT BANK CONFIRMED", 5, 87, 90, 6, { fontSize: 10, align: "center" }),
   ],
   pending: [
     layer("pending.icon", "Pending icon", "icon", "", 38, 7, 24, 10, { iconName: "Clock3", iconSize: 48, align: "center", color: "#a36a00" }),
     layer("pending.title", "Pending status", "text", "Payment pending · test", 5, 21, 90, 7, { fontSize: 20, fontWeight: 700, align: "center" }),
-    layer("pending.amount", "Amount", "value", "₹0.00", 5, 32, 90, 9, { binding: "amount", fontSize: 28, fontWeight: 700, align: "center" }),
-    layer("pending.recipient", "Recipient", "value", "Preview recipient", 5, 44, 90, 6, { binding: "recipient", align: "center" }),
-    layer("pending.explanation", "Pending explanation", "text", "This demo status is not a bank confirmation.", 8, 56, 84, 9, { fontSize: 12, align: "center" }),
-    layer("pending.history", "View history action", "button", "Check history", 5, 70, 90, 9, { iconName: "Clock3", align: "center" }),
-    layer("pending.notice", "Simulation notice", "text", "TEST TRANSACTION · NOT BANK CONFIRMED", 5, 87, 90, 5, { fontSize: 9, align: "center" }),
+    layer("pending.savedStatus", "Saved transaction status", "value", "Pending · test", 5, 29, 90, 4, { binding: "status", fontSize: 10, align: "center" }),
+    layer("pending.amount", "Amount", "value", "₹0.00", 5, 36, 90, 9, { binding: "amount", fontSize: 28, fontWeight: 700, align: "center" }),
+    layer("pending.recipient", "Recipient", "value", "Preview recipient", 5, 48, 90, 6, { binding: "recipient", align: "center" }),
+    layer("pending.explanation", "Pending explanation", "text", "This saved test status is not a bank confirmation.", 8, 59, 84, 9, { fontSize: 12, align: "center" }),
+    layer("pending.history", "View history action", "button", "Check history", 5, 73, 90, 9, { iconName: "Clock3", align: "center" }),
+    layer("pending.notice", "Simulation notice", "text", "TEST TRANSACTION · NOT BANK CONFIRMED", 5, 89, 90, 5, { fontSize: 9, align: "center" }),
   ],
   receipt: [
     layer("receipt.brand", "Receipt branding", "text", "", 5, 4, 90, 6, { binding: "appName", fontSize: 16, fontWeight: 700, align: "center" }),
@@ -251,10 +319,14 @@ const DEFAULT_SCREENS: PaytmConfig["screens"] = {
     layer("receipt.recipient", "Recipient", "value", "Preview recipient", 5, 35, 90, 6, { binding: "recipient", align: "center" }),
     layer("receipt.bank", "Bank information", "value", "Recipient bank", 5, 47, 90, 6, { binding: "bank" }),
     layer("receipt.account", "Masked account", "value", "•••• 1234", 5, 56, 90, 6, { binding: "account" }),
-    layer("receipt.reference", "Reference number", "value", "Test reference", 5, 65, 90, 6, { binding: "reference" }),
-    layer("receipt.transactionId", "Transaction ID", "value", "Test transaction ID", 5, 74, 90, 6, { binding: "transactionId" }),
-    layer("receipt.paymentMethod", "Payment method", "value", "Test payment method", 5, 82, 90, 5, { binding: "paymentMethod", fontSize: 11 }),
-    layer("receipt.disclosure", "Simulation disclosure", "text", "TEST RECEIPT · NOT BANK CONFIRMED", 5, 91, 90, 5, { fontSize: 9, align: "center" }),
+    layer("receipt.senderBank", "Sender bank", "value", "Sender bank · saved record", 5, 63, 90, 4, { binding: "senderBank", fontSize: 10 }),
+    layer("receipt.senderAccount", "Masked sender account", "value", "Masked sender account", 5, 67, 90, 4, { binding: "senderAccount", fontSize: 10 }),
+    layer("receipt.dateTime", "Date and time", "value", "Date · time", 5, 71, 90, 4, { binding: "dateTime", fontSize: 10 }),
+    layer("receipt.paymentMethod", "Payment method", "value", "Test payment method", 5, 75, 90, 4, { binding: "paymentMethod", fontSize: 10 }),
+    layer("receipt.reference", "Reference number", "value", "Test reference", 5, 79, 90, 4, { binding: "reference", fontSize: 10 }),
+    layer("receipt.transactionId", "Transaction ID", "value", "Test transaction ID", 5, 83, 90, 4, { binding: "transactionId", fontSize: 10 }),
+    layer("receipt.remarks", "Remarks", "value", "Saved remark", 5, 87, 90, 4, { binding: "remarks", fontSize: 9 }),
+    layer("receipt.disclosure", "Simulation disclosure", "text", "TEST RECEIPT · NOT BANK CONFIRMED", 5, 93, 90, 4, { fontSize: 8, align: "center" }),
   ],
   navigation: DEFAULT_NAVIGATION.map((item, index) => layer(`nav.${item.id}`, `${item.label} navigation item`, "button", item.label, 3 + index * 19, 70, 18, 18, { iconName: item.iconName, to: item.to, align: "center", fontSize: 10 })),
 };
@@ -271,7 +343,8 @@ const FAILURE_DEFINITIONS: Array<Omit<PaytmFailurePreset, "layers"> & { id: Payt
 const BASE_FAILURE_LAYERS = [
   layer("failure.icon", "Failure icon", "icon", "", 38, 7, 24, 10, { iconName: "CircleX", iconSize: 48, align: "center", color: "#b42318" }),
   layer("failure.title", "Failure status", "text", "Payment failed", 5, 21, 90, 7, { fontSize: 20, fontWeight: 700, align: "center" }),
-  layer("failure.amount", "Amount", "value", "₹0.00", 5, 32, 90, 8, { binding: "amount", fontSize: 26, fontWeight: 700, align: "center" }),
+  layer("failure.savedStatus", "Saved transaction status", "value", "Failed · test", 5, 29, 90, 4, { binding: "status", fontSize: 10, align: "center" }),
+  layer("failure.amount", "Amount", "value", "₹0.00", 5, 35, 90, 8, { binding: "amount", fontSize: 26, fontWeight: 700, align: "center" }),
   layer("failure.reason", "Failure reason", "text", "The test payment could not be completed.", 8, 45, 84, 9, { fontSize: 13, align: "center" }),
   layer("failure.retry", "Retry direction", "button", "Try again", 5, 62, 90, 9, { iconName: "RefreshCw", align: "center" }),
   layer("failure.support", "Support direction", "text", "Review the test transaction in History.", 8, 76, 84, 7, { fontSize: 11, align: "center" }),
@@ -283,42 +356,47 @@ const FAILURE_LAYOUT_POSITIONS: Record<PaytmFailurePreset["layout"], Partial<Rec
   compact: {
     "failure.icon": { x: 5, y: 11, width: 14, height: 8 },
     "failure.title": { x: 22, y: 11, width: 72, height: 8, align: "left" },
-    "failure.amount": { y: 23, height: 7 },
-    "failure.reason": { x: 5, y: 35, width: 90, height: 8, align: "left" },
-    "failure.retry": { y: 52, height: 8 },
-    "failure.support": { x: 5, y: 66, width: 90, height: 7, align: "left" },
+    "failure.savedStatus": { x: 22, y: 20, width: 72, height: 4, align: "left" },
+    "failure.amount": { y: 26, height: 7 },
+    "failure.reason": { x: 5, y: 37, width: 90, height: 8, align: "left" },
+    "failure.retry": { y: 54, height: 8 },
+    "failure.support": { x: 5, y: 68, width: 90, height: 7, align: "left" },
     "failure.disclosure": { y: 86, height: 5 },
   },
   banner: {
     "failure.icon": { x: 5, y: 8, width: 14, height: 10 },
     "failure.title": { x: 22, y: 8, width: 72, height: 10, align: "left", backgroundColor: "#b42318", color: "#ffffff" },
-    "failure.amount": { x: 5, y: 23, width: 90, height: 8, align: "left" },
+    "failure.savedStatus": { x: 22, y: 19, width: 72, height: 4, align: "left" },
+    "failure.amount": { x: 5, y: 25, width: 90, height: 8, align: "left" },
     "failure.reason": { x: 5, y: 37, width: 90, height: 9, align: "left" },
     "failure.retry": { y: 57, height: 9 },
     "failure.support": { y: 72, height: 7, align: "left" },
   },
   card: {
     "failure.title": { x: 5, y: 17, width: 90, height: 8 },
-    "failure.amount": { y: 29, height: 9 },
-    "failure.reason": { x: 8, y: 42, width: 84, height: 15, backgroundColor: "#ffffff", borderRadius: 16, padding: 14 },
+    "failure.savedStatus": { y: 26, height: 4 },
+    "failure.amount": { y: 32, height: 9 },
+    "failure.reason": { x: 8, y: 45, width: 84, height: 15, backgroundColor: "#ffffff", borderRadius: 16, padding: 14 },
     "failure.retry": { y: 63, height: 9 },
     "failure.support": { y: 77, height: 7 },
   },
   steps: {
     "failure.icon": { x: 5, y: 7, width: 14, height: 8 },
     "failure.title": { x: 22, y: 7, width: 72, height: 8, align: "left" },
-    "failure.amount": { y: 19, height: 8 },
-    "failure.reason": { x: 8, y: 32, width: 84, height: 9 },
-    "failure.retry": { y: 49, height: 8 },
-    "failure.support": { y: 63, height: 7 },
+    "failure.savedStatus": { x: 22, y: 16, width: 72, height: 4, align: "left" },
+    "failure.amount": { y: 22, height: 8 },
+    "failure.reason": { x: 8, y: 34, width: 84, height: 9 },
+    "failure.retry": { y: 51, height: 8 },
+    "failure.support": { y: 65, height: 7 },
     "failure.disclosure": { y: 82, height: 6 },
   },
   support: {
     "failure.icon": { x: 38, y: 5, width: 24, height: 9 },
     "failure.title": { x: 5, y: 17, width: 90, height: 7 },
-    "failure.amount": { y: 28, height: 8 },
-    "failure.reason": { x: 8, y: 40, width: 84, height: 10, backgroundColor: "#ffffff", padding: 12 },
-    "failure.retry": { y: 58, height: 9 },
+    "failure.savedStatus": { x: 5, y: 25, width: 90, height: 4 },
+    "failure.amount": { y: 31, height: 8 },
+    "failure.reason": { x: 8, y: 43, width: 84, height: 10, backgroundColor: "#ffffff", padding: 12 },
+    "failure.retry": { y: 60, height: 9 },
     "failure.support": { x: 8, y: 72, width: 84, height: 10, backgroundColor: "#ffffff", padding: 8 },
     "failure.disclosure": { y: 89, height: 5 },
   },
@@ -365,7 +443,7 @@ const FONT_KEYS = ["system", "roboto", "manrope", "jakarta", "inter"] as const;
 const ICON_NAMES = new Set([
   "House", "Send", "QrCode", "Clock3", "Wallet", "UserRound", "UserRoundPlus", "Search", "Bell", "Landmark", "ReceiptText", "ArrowRight", "ArrowLeft", "ScanLine", "ShieldCheck", "LockKeyhole", "CircleCheck", "CircleX", "Clock", "CircleAlert", "TriangleAlert", "Ban", "OctagonX", "CircleHelp", "RefreshCw", "CreditCard", "Building2", "Copy", "Share2",
 ]);
-const ROUTES: ReadonlySet<string> = new Set(["/", "/pay-anyone", "/scan", "/history", "/manage-accounts", "/alerts", "/to-bank", "/recharge", "/beneficiaries", "/beneficiaries/add", "/pay/amount"]);
+const ROUTES: ReadonlySet<string> = new Set(["/", "/pay-anyone", "/scan", "/history", "/balance", "/statement", "/manage-accounts", "/alerts", "/to-bank", "/recharge", "/explore", "/insurance", "/travel", "/beneficiaries", "/beneficiaries/add", "/pay/amount", "/pay/pin"]);
 const WEIGHTS = [400, 500, 600, 700, 800] as const;
 const FAILURE_IDS: PaytmFailurePresetId[] = ["failed1", "failed2", "failed3", "failed4", "failed5", "failed6"];
 
@@ -383,6 +461,30 @@ function bounded(value: unknown, min: number, max: number, fallback: number): nu
 
 export function isRequiredPaytmDisclosure(layerId: string): boolean {
   return /(?:\.notice|\.disclosure)$/.test(layerId);
+}
+
+export function translatePaytmLayerGroup(
+  layers: PaytmLayer[],
+  selectedId: string,
+  deltaX: number,
+  deltaY: number,
+  origins?: Record<string, { x: number; y: number }>,
+): PaytmLayer[] {
+  const selected = layers.find((item) => item.id === selectedId);
+  if (!selected) return layers;
+  const groupId = selected.groupId;
+  return layers.map((item) => {
+    const belongsToSelection = item.id === selectedId || (!!groupId && item.groupId === groupId);
+    if (!belongsToSelection || item.locked || isRequiredPaytmDisclosure(item.id)) return item;
+    const origin = origins?.[item.id];
+    const baseX = origin?.x ?? item.x;
+    const baseY = origin?.y ?? item.y;
+    return {
+      ...item,
+      x: Math.max(0, Math.min(100 - item.width, baseX + deltaX)),
+      y: Math.max(0, Math.min(100 - item.height, baseY + deltaY)),
+    };
+  });
 }
 
 function normalizeLayer(value: unknown, fallback: PaytmLayer): PaytmLayer {
@@ -403,21 +505,25 @@ function normalizeLayer(value: unknown, fallback: PaytmLayer): PaytmLayer {
     kind: typeof rawKind === "string" && kinds.includes(rawKind as PaytmLayerKind) ? rawKind as PaytmLayerKind : fallback.kind,
     content: requiredDisclosure ? fallback.content : typeof source.content === "string" ? source.content.slice(0, 400) : fallback.content,
     iconName: typeof source.iconName === "string" && ICON_NAMES.has(source.iconName) ? source.iconName : fallback.iconName,
-    ...(typeof binding === "string" && ["appName", "balance", "recipient", "amount", "bank", "account", "reference", "transactionId", "dateTime", "status", "paymentMethod"].includes(binding) ? { binding: binding as PaytmLayerBinding } : {}),
+    ...(typeof binding === "string" && ["appName", "customerName", "customerInitials", "accountName", "accountNumber", "balance", "recipient", "amount", "bank", "account", "senderBank", "senderAccount", "remarks", "reference", "transactionId", "dateTime", "status", "paymentMethod"].includes(binding) ? { binding: binding as PaytmLayerBinding } : {}),
     ...(typeof to === "string" && ROUTES.has(to) ? { to: to as PaytmRoute } : {}),
     x: requiredDisclosure ? fallback.x : x,
     y: requiredDisclosure ? fallback.y : y,
     width: requiredDisclosure ? fallback.width : width,
     height: requiredDisclosure ? fallback.height : height,
+    rotation: requiredDisclosure ? fallback.rotation : bounded(source.rotation, -180, 180, fallback.rotation),
+    groupId: requiredDisclosure ? fallback.groupId : typeof source.groupId === "string" ? source.groupId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) : fallback.groupId,
     zIndex: requiredDisclosure ? 99 : bounded(source.zIndex, 0, 99, fallback.zIndex),
     visible: requiredDisclosure || source.visible !== false,
     locked: requiredDisclosure || source.locked === true,
     fontSize: bounded(source.fontSize, 8, 44, fallback.fontSize),
     fontKey: typeof source.fontKey === "string" && FONT_KEYS.includes(source.fontKey as (typeof FONT_KEYS)[number]) ? source.fontKey as PaytmLayer["fontKey"] : fallback.fontKey,
     fontWeight: typeof rawWeight === "number" && WEIGHTS.includes(rawWeight as (typeof WEIGHTS)[number]) ? rawWeight as PaytmLayer["fontWeight"] : fallback.fontWeight,
+    shadow: requiredDisclosure ? fallback.shadow : source.shadow === "soft" || source.shadow === "medium" || source.shadow === "strong" ? source.shadow : "none",
     color: requiredDisclosure ? fallback.color : color(source.color, fallback.color),
     backgroundColor: requiredDisclosure ? fallback.backgroundColor : source.backgroundColor === "transparent" ? "transparent" : color(source.backgroundColor, fallback.backgroundColor),
     borderColor: requiredDisclosure ? fallback.borderColor : source.borderColor === "transparent" ? "transparent" : color(source.borderColor, fallback.borderColor),
+    borderWidth: requiredDisclosure ? fallback.borderWidth : bounded(source.borderWidth, 0, 8, fallback.borderWidth),
     borderRadius: bounded(source.borderRadius, 0, 48, fallback.borderRadius),
     padding: requiredDisclosure ? fallback.padding : bounded(source.padding, 0, 48, fallback.padding),
     margin: requiredDisclosure ? fallback.margin : bounded(source.margin, 0, 48, fallback.margin),

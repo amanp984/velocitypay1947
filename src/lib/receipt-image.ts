@@ -382,6 +382,9 @@ async function renderPaytmReceiptImage(txn: Transaction, settings: ReturnType<ty
       case "recipient": return txn.beneficiaryName || "—";
       case "bank": return txn.bankName || "—";
       case "account": return maskedAccount;
+      case "senderBank": return txn.fromBankName || "Not recorded";
+      case "senderAccount": return txn.fromAccountMasked || "Not recorded";
+      case "remarks": return txn.note?.trim() || "No remark recorded";
       case "reference": return txn.utr || "—";
       case "transactionId": return txn.txnId || "—";
       case "dateTime": return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -403,16 +406,28 @@ async function renderPaytmReceiptImage(txn: Transaction, settings: ReturnType<ty
     const y = height * layer.y / 100;
     const boxWidth = width * layer.width / 100;
     const boxHeight = height * layer.height / 100;
+    ctx.save();
+    ctx.translate(x + boxWidth / 2, y + boxHeight / 2);
+    ctx.rotate(layer.rotation * Math.PI / 180);
+    const localX = -boxWidth / 2;
+    const localY = -boxHeight / 2;
     const isButton = layer.kind === "button";
     const isField = layer.kind === "field";
     const isCard = layer.kind === "card" || isButton || isField;
     if (isCard) {
-      roundRect(ctx, x, y, boxWidth, boxHeight, Math.min(boxHeight / 3, layer.borderRadius * 2));
+      const shadowBlur = layer.shadow === "strong" ? 22 : layer.shadow === "medium" ? 12 : layer.shadow === "soft" ? 6 : 0;
+      ctx.shadowColor = shadowBlur ? "rgba(15,35,60,0.2)" : "transparent";
+      ctx.shadowBlur = shadowBlur;
+      ctx.shadowOffsetY = shadowBlur ? shadowBlur / 3 : 0;
+      roundRect(ctx, localX, localY, boxWidth, boxHeight, Math.min(boxHeight / 3, layer.borderRadius * 2));
       ctx.fillStyle = isButton ? config.colors.accent : layer.backgroundColor === "transparent" ? config.colors.card : layer.backgroundColor;
       ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
       if (layer.borderColor !== "transparent") {
         ctx.strokeStyle = layer.borderColor;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = layer.borderWidth * 2;
         ctx.stroke();
       }
     }
@@ -420,18 +435,23 @@ async function renderPaytmReceiptImage(txn: Transaction, settings: ReturnType<ty
       const contain = Math.min((boxWidth - 12) / logoImage.width, (boxHeight - 12) / logoImage.height);
       const imageWidth = logoImage.width * contain;
       const imageHeight = logoImage.height * contain;
-      ctx.drawImage(logoImage, x + (boxWidth - imageWidth) / 2, y + (boxHeight - imageHeight) / 2, imageWidth, imageHeight);
+      ctx.drawImage(logoImage, localX + (boxWidth - imageWidth) / 2, localY + (boxHeight - imageHeight) / 2, imageWidth, imageHeight);
+      ctx.restore();
       continue;
     }
     const text = layer.kind === "icon" ? glyphs[layer.iconName] ?? "•" : bindingValue(layer.binding, layer.content);
-    if (!text) continue;
+    if (!text) {
+      ctx.restore();
+      continue;
+    }
     ctx.fillStyle = isButton ? "#ffffff" : layer.color;
     ctx.font = `${layer.fontWeight} ${Math.round(layer.fontSize * 2.7)}px ${layer.fontKey ? FONTS[layer.fontKey]?.family ?? fontFamily : fontFamily}, sans-serif`;
     ctx.textAlign = layer.align;
     ctx.textBaseline = "middle";
-    const textX = layer.align === "left" ? x + layer.padding * 2 : layer.align === "right" ? x + boxWidth - layer.padding * 2 : x + boxWidth / 2;
+    const textX = layer.align === "left" ? localX + layer.padding * 2 : layer.align === "right" ? localX + boxWidth - layer.padding * 2 : 0;
     const maxWidth = Math.max(12, boxWidth - layer.padding * 4);
-    wrapText(ctx, ellipsize(ctx, text, maxWidth), textX, y + boxHeight / 2, maxWidth, Math.max(24, layer.fontSize * 3), 2);
+    wrapText(ctx, ellipsize(ctx, text, maxWidth), textX, 0, maxWidth, Math.max(24, layer.fontSize * 3), 2);
+    ctx.restore();
   }
 
   ctx.fillStyle = config.colors.error;

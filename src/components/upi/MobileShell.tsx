@@ -81,7 +81,7 @@ export function TopBar({
           )}
         </div>
       </div>
-      {paytm ? <div className="px-5 pb-3"><PaytmBrand settings={settings} compact /></div> : <AppBrandingLockup
+      {paytm ? <><div className="px-5 pb-2"><PaytmBrand settings={settings} compact /></div><p className="px-5 pb-2 text-center text-[9px] font-bold uppercase tracking-wide text-current opacity-75">Test mode · No bank or UPI transfer</p></> : <AppBrandingLockup
         settings={settings}
         background={false}
         foregroundColor={tone === "primary" || phonePe ? "var(--primary-foreground)" : undefined}

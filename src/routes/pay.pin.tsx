@@ -14,6 +14,8 @@ import { TransferAnimation } from "@/components/upi/TransferAnimation";
 import { applyScheduledOutcome } from "@/lib/scheduled";
 import { applyScheduledRule } from "@/lib/demo-schedule";
 import { useAppSettings } from "@/lib/app-settings";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { PaytmBrand } from "@/components/upi/PaytmInterface";
 import upiLogo from "@/assets/upi-logo.png.asset.json";
 
 
@@ -34,6 +36,7 @@ export const Route = createFileRoute("/pay/pin")({
 function PinScreen() {
   const nav = useNavigate();
   const settings = useAppSettings();
+  const paytm = isPaytmGloballyActive(settings);
   const [draft, setDraftLocal] = useState<PaymentDraft | null>(null);
   const [pin, setPin] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -138,8 +141,9 @@ function PinScreen() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-muted/40 flex justify-center">
-      <div className="relative w-full max-w-md min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen w-full bg-muted/40 flex justify-center" style={paytm ? { backgroundColor: settings.paytmConfig.colors.background } : undefined}>
+      <div className="relative w-full max-w-md min-h-screen bg-background flex flex-col" style={paytm ? { backgroundColor: settings.paytmConfig.colors.background, color: settings.paytmConfig.colors.text } : undefined}>
+        {paytm && <div className="border-b bg-card px-5 pb-3 pt-safe"><PaytmBrand settings={settings} compact /><p className="mt-2 text-center text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Test mode · No bank or UPI transfer</p></div>}
         {/* Bank header */}
         <div className="flex items-start justify-between px-5 pt-6 pb-3">
           <div>
@@ -176,7 +180,7 @@ function PinScreen() {
 
         {/* PIN entry */}
         <div className="px-5 pt-10 text-center">
-          <div className="text-sm tracking-wide text-foreground/80">ENTER 4-DIGIT UPI PIN</div>
+          <div className="text-sm tracking-wide text-foreground/80">{paytm ? "ENTER 4-DIGIT DEMO PAYMENT PIN" : "ENTER 4-DIGIT UPI PIN"}</div>
           <div className="mt-8 flex justify-center gap-6">
             {[0, 1, 2, 3].map((i) => (
               <span
@@ -196,6 +200,7 @@ function PinScreen() {
             <b className="uppercase">{draft.recipientName}</b>
           </div>
         </div>
+        {paytm && <p className="mx-5 mt-3 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">THIS TEST FLOW CREATES A SIMULATED APP RECORD ONLY.</p>}
 
         <div className="flex-1" />
 
@@ -208,14 +213,14 @@ function PinScreen() {
                 onClick={() => press(k)}
                 disabled={submitted && k !== "ok"}
                 className="aspect-[2/1.1] grid place-items-center text-3xl font-semibold border-t border-r border-background last:border-r-0 active:bg-muted-foreground/10"
-                style={{ color: "#0a4595" }}
+                style={paytm ? { color: settings.paytmConfig.colors.accent } : { color: "#0a4595" }}
               >
                 {k === "back" ? (
                   <span className="inline-flex items-center justify-center h-8 w-12 rounded-md bg-[#0a4595]/0">
-                    <Delete className="h-7 w-7 text-[#0a4595]" />
+                    <Delete className={`h-7 w-7 ${paytm ? "text-primary" : "text-[#0a4595]"}`} />
                   </span>
                 ) : k === "ok" ? (
-                  <span className="h-12 w-12 rounded-full bg-[#1a4ea5] text-white grid place-items-center">
+                  <span className="h-12 w-12 rounded-full bg-[#1a4ea5] text-white grid place-items-center" style={paytm ? { backgroundColor: settings.paytmConfig.colors.accent } : undefined}>
                     <Check className="h-6 w-6" />
                   </span>
                 ) : (

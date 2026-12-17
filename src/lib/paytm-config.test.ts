@@ -1,17 +1,21 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_PAYTM_CONFIG, getPaytmScreenLayers, isRequiredPaytmDisclosure, normalizePaytmConfig, PAYTM_SCREEN_IDS, type PaytmConfig } from "./paytm-config";
+import { DEFAULT_PAYTM_CONFIG, getPaytmScreenLayers, isRequiredPaytmDisclosure, normalizePaytmConfig, PAYTM_DESIGNER_SECTION_IDS, PAYTM_SCREEN_IDS, translatePaytmLayerGroup, type PaytmConfig } from "./paytm-config";
 
 describe("PAYTM configuration isolation and normalization", () => {
   it("provides a separate editable screen for every requested designer screen", () => {
     const config = normalizePaytmConfig();
-    assert.equal(PAYTM_SCREEN_IDS.length, 13);
+    assert.equal(PAYTM_SCREEN_IDS.length, 16);
+    assert.equal(PAYTM_DESIGNER_SECTION_IDS.length, 18);
     assert.ok(config.screens.home.length > 0);
     assert.ok(config.screens["pay-anyone"].length > 0);
     assert.ok(config.screens["scan-qr"].length > 0);
     assert.ok(config.screens["bank-transfer"].length > 0);
     assert.ok(config.screens["add-bank"].length > 0);
+    assert.ok(config.screens["account-management"].length > 0);
     assert.ok(config.screens["payment-confirmation"].length > 0);
+    assert.ok(config.screens["payment-amount"].length > 0);
+    assert.ok(config.screens["payment-pin"].length > 0);
     assert.ok(config.screens.receipt.length > 0);
     assert.equal(Object.keys(config.failurePresets).length, 6);
   });
@@ -42,7 +46,7 @@ describe("PAYTM configuration isolation and normalization", () => {
     assert.equal(appName.x, 100 - appName.width);
     assert.equal(appName.width, 4);
     assert.equal(appName?.to, undefined);
-    assert.equal(DEFAULT_PAYTM_CONFIG.screens.home[1]?.x, 19);
+    assert.equal(DEFAULT_PAYTM_CONFIG.screens.home[1]?.x, 18);
   });
 
   it("keeps test-payment disclosures visible and locked", () => {
@@ -60,5 +64,45 @@ describe("PAYTM configuration isolation and normalization", () => {
     assert.equal(notice.visible, true);
     assert.equal(notice.locked, true);
     assert.notEqual(notice.content, "");
+  });
+
+  it("moves grouped layers together while independent and locked layers stay put", () => {
+    const layers = DEFAULT_PAYTM_CONFIG.screens.home.map((layer) => ({
+      ...layer,
+      ...(layer.id === "home.appName" || layer.id === "home.logo" ? { groupId: "brand-row" } : {}),
+      ...(layer.id === "home.notice" ? { groupId: "brand-row" } : {}),
+    }));
+    const moved = translatePaytmLayerGroup(layers, "home.appName", 4, 3);
+    const movedName = moved.find((layer) => layer.id === "home.appName");
+    const movedLogo = moved.find((layer) => layer.id === "home.logo");
+    const unchangedNotice = moved.find((layer) => layer.id === "home.notice");
+    const unchangedProfile = moved.find((layer) => layer.id === "home.profile");
+    const originalName = DEFAULT_PAYTM_CONFIG.screens.home.find((layer) => layer.id === "home.appName");
+    const originalLogo = DEFAULT_PAYTM_CONFIG.screens.home.find((layer) => layer.id === "home.logo");
+    assert.ok(originalName);
+    assert.ok(originalLogo);
+
+    assert.equal(movedName?.x, originalName.x + 4);
+    assert.equal(movedLogo?.x, originalLogo.x + 4);
+    assert.equal(unchangedNotice?.x, DEFAULT_PAYTM_CONFIG.screens.home.find((layer) => layer.id === "home.notice")?.x);
+    assert.equal(unchangedProfile?.x, DEFAULT_PAYTM_CONFIG.screens.home.find((layer) => layer.id === "home.profile")?.x);
+  });
+
+  it("normalizes independent layer rotation and group identifiers", () => {
+    const baseHome = DEFAULT_PAYTM_CONFIG.screens.home;
+    const input = {
+      ...DEFAULT_PAYTM_CONFIG,
+      screens: { ...DEFAULT_PAYTM_CONFIG.screens, home: baseHome.map((layer) => layer.id === "home.appName" ? { ...layer, rotation: 38, groupId: "brand row!" } : layer) },
+    } as unknown as Partial<PaytmConfig>;
+    const normalized = normalizePaytmConfig(input).screens.home.find((layer) => layer.id === "home.appName");
+    assert.equal(normalized?.rotation, 38);
+    assert.equal(normalized?.groupId, "brandrow");
+  });
+
+  it("keeps per-layer borders and shadows within the supported control ranges", () => {
+    const home = DEFAULT_PAYTM_CONFIG.screens.home.map((layer) => layer.id === "home.appName" ? { ...layer, borderWidth: 99, shadow: "strong" as const } : layer);
+    const normalized = normalizePaytmConfig({ ...DEFAULT_PAYTM_CONFIG, screens: { ...DEFAULT_PAYTM_CONFIG.screens, home } }).screens.home.find((layer) => layer.id === "home.appName");
+    assert.equal(normalized?.borderWidth, 8);
+    assert.equal(normalized?.shadow, "strong");
   });
 });

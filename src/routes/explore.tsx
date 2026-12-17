@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Compass, Plane, QrCode, ReceiptText } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { useAppSettings } from "@/lib/app-settings";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/explore")({
   head: () => ({ meta: [
@@ -38,6 +40,7 @@ function Explore() {
             <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
         ))}
+        {isPaytmGloballyActive(settings) && <section className="border-t border-border pt-4"><h2 className="text-sm font-bold">Financial services · demo</h2><p className="mt-1 text-xs text-muted-foreground">These services are not connected to a provider in this test build.</p><div className="mt-3 grid grid-cols-2 gap-2">{["Gold & silver", "Personal loan", "Mutual funds", "Free tools"].map((label) => <button key={label} type="button" onClick={() => toast.info(`${label} is not connected in this demo.`)} className="min-h-12 rounded-xl border border-border bg-card px-3 text-left text-xs font-semibold">{label}<span className="mt-1 block text-[10px] font-normal text-muted-foreground">Not connected</span></button>)}</div></section>}
       </main>
     </MobileShell>
   );

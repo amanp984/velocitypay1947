@@ -6,13 +6,18 @@ import {
   buildDraftFrom,
   deleteBeneficiary,
   findBeneficiaryByUpi,
+  formatINR,
   setDraft,
   useBeneficiaries,
+  useTransactions,
 } from "@/lib/upi-store";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
+import { useAppSettings } from "@/lib/app-settings";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/pay-anyone")({
@@ -29,8 +34,10 @@ export const Route = createFileRoute("/pay-anyone")({
 
 function PayAnyone() {
   const nav = useNavigate();
+  const settings = useAppSettings();
   const [upi, setUpi] = useState("");
   const beneficiaries = useBeneficiaries();
+  const transactions = useTransactions();
   const [q, setQ] = useState("");
 
   const filtered = beneficiaries.filter(
@@ -53,6 +60,14 @@ function PayAnyone() {
   const goWithUpi = () => {
     const v = upi.trim();
     if (!v) return;
+    if (/^\+?\d{8,15}$/.test(v)) {
+      toast.error("Mobile-number lookup is not connected. Use a saved recipient or enter their UPI ID.");
+      return;
+    }
+    if (!/^[\w.-]{2,}@[\w.-]{2,}$/.test(v)) {
+      toast.error("Enter a valid UPI ID or choose a saved bank recipient.");
+      return;
+    }
     const saved = findBeneficiaryByUpi(v);
     setDraft(
       buildDraftFrom({
@@ -64,6 +79,20 @@ function PayAnyone() {
         beneficiaryId: saved?.id,
       }),
     );
+    nav({ to: "/pay/amount" });
+  };
+
+  const recentRecipients = transactions.filter((txn) => txn.type === "sent" && txn.beneficiaryName.trim()).filter((txn, index, list) => list.findIndex((candidate) => candidate.beneficiaryName.toLowerCase() === txn.beneficiaryName.toLowerCase()) === index).slice(0, 6);
+  const payRecent = (txn: (typeof recentRecipients)[number]) => {
+    const upiId = txn.upiId || (txn.bankId === "upi" ? txn.accountNumber : undefined);
+    const accountNumber = txn.bankId === "upi" ? undefined : txn.accountNumber;
+    setDraft(buildDraftFrom({
+      recipientName: txn.beneficiaryName,
+      bankId: txn.bankId,
+      bankName: txn.bankName,
+      ...(upiId ? { upiId } : {}),
+      ...(accountNumber ? { accountNumber } : {}),
+    }));
     nav({ to: "/pay/amount" });
   };
 
@@ -194,6 +223,11 @@ function PayAnyone() {
             ))}
           </ul>
         )}
+
+        {isPaytmGloballyActive(settings) && <section className="mt-6">
+          <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recent recipients</h3><span className="text-[10px] text-muted-foreground">From saved transactions</span></div>
+          {recentRecipients.length ? <ul className="divide-y divide-border rounded-2xl border border-border bg-card">{recentRecipients.map((txn) => <li key={txn.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{txn.beneficiaryName}</p><p className="mt-1 truncate text-xs text-muted-foreground">{txn.bankName} · {formatINR(txn.amount)} previously</p></div><button type="button" onClick={() => payRecent(txn)} className="rounded-full border px-3 py-2 text-xs font-semibold">Pay again</button></li>)}</ul> : <p className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">No saved payment recipients yet.</p>}
+        </section>}
       </div>
       <Link
         to="/admin/dashboard"

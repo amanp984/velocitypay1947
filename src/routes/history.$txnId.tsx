@@ -59,7 +59,7 @@ function Details() {
     );
   }
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
-  if (isPaytmGloballyActive(settings)) return <PaytmTransactionScreen txn={txn} settings={settings} />;
+  if (isPaytmGloballyActive(settings)) return <PaytmTransactionScreen txn={txn} settings={settings} mode="details" />;
   if (isPhonePeGloballyActive(settings)) {
     if (txn.status !== "success") return <PhonePeFailureResult txn={txn} settings={settings} />;
     return <PhonePeTransactionView txn={txn} settings={settings} mode="details" />;

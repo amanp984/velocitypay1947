@@ -8,27 +8,29 @@ import { Card, SectionTitle } from "@/components/admin/ui";
 import { adminCreateBrandAssetUpload, adminSaveAllSettings } from "@/lib/admin.functions";
 import { applySettingsRecord, useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_PAYTM_CONFIG, getPaytmScreenLayers, isRequiredPaytmDisclosure, normalizePaytmConfig, PAYTM_SCREEN_IDS, reflowPaytmFailureLayers, type PaytmConfig, type PaytmDesignerSectionId, type PaytmFailurePresetId, type PaytmLayer, type PaytmScreenId } from "@/lib/paytm-config";
+import { DEFAULT_PAYTM_CONFIG, getPaytmScreenLayers, isRequiredPaytmDisclosure, normalizePaytmConfig, PAYTM_SCREEN_IDS, reflowPaytmFailureLayers, translatePaytmLayerGroup, type PaytmConfig, type PaytmDesignerSectionId, type PaytmFailurePresetId, type PaytmLayer, type PaytmScreenId } from "@/lib/paytm-config";
 import { splitForSave } from "./AppearanceManager";
 import { PaytmPreviewCanvas } from "@/components/upi/PaytmInterface";
 
-const SECTIONS: Array<{ id: PaytmDesignerSectionId; label: string; screen?: PaytmScreenId }> = [
-  { id: "home", label: "Home Screen", screen: "home" },
+const SECTIONS: Array<{ id: PaytmDesignerSectionId; label: string; screen?: PaytmScreenId; screens?: PaytmScreenId[] }> = [
+  { id: "home", label: "PAYTM Home Designer", screen: "home" },
+  { id: "branding", label: "Header & Branding" },
   { id: "pay-anyone", label: "Pay Anyone", screen: "pay-anyone" },
   { id: "scan-qr", label: "Scan QR", screen: "scan-qr" },
   { id: "bank-transfer", label: "Bank Account Transfer", screen: "bank-transfer" },
-  { id: "add-bank", label: "Add Bank Account", screen: "add-bank" },
-  { id: "payment-confirmation", label: "Payment Confirmation", screen: "payment-confirmation" },
+  { id: "account-management", label: "Account Management Designer", screen: "account-management" },
+  { id: "payment-confirmation", label: "Payment Flow Designer", screens: ["payment-confirmation", "payment-amount", "payment-pin"] },
+  { id: "success", label: "Success Screen Designer", screen: "success" },
+  { id: "failed", label: "Failed Screen Designer", screen: "failed" },
+  { id: "pending", label: "Pending Screen Designer", screen: "pending" },
   { id: "history", label: "Transaction History", screen: "history" },
   { id: "details", label: "Transaction Details", screen: "details" },
-  { id: "success", label: "Successful Payment", screen: "success" },
-  { id: "failed", label: "Failed Payment", screen: "failed" },
-  { id: "pending", label: "Pending Payment", screen: "pending" },
   { id: "receipt", label: "Receipt Design", screen: "receipt" },
   { id: "navigation", label: "Bottom Navigation", screen: "navigation" },
-  { id: "branding", label: "Branding & App Name" },
-  { id: "appearance", label: "Colors & Typography" },
-  { id: "assets", label: "Icons & Images" },
+  { id: "appearance", label: "Typography & Colors" },
+  { id: "assets", label: "Image & Icon Manager" },
+  { id: "position-editor", label: "Component Position Editor" },
+  { id: "layer-manager", label: "Layer Manager" },
 ];
 
 const ICON_CHOICES = ["House", "Send", "QrCode", "Clock3", "Wallet", "UserRound", "UserRoundPlus", "Search", "Bell", "Landmark", "ReceiptText", "ArrowRight", "ArrowLeft", "ScanLine", "ShieldCheck", "LockKeyhole", "CircleCheck", "CircleX", "Clock", "CircleAlert", "TriangleAlert", "Ban", "OctagonX", "CircleHelp", "RefreshCw", "CreditCard", "Building2", "Copy", "Share2"];
@@ -51,7 +53,7 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-type DragState = { id: string; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number };
+type DragState = { id: string; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number; origins: Record<string, { x: number; y: number }> };
 
 export function PaytmDesigner() {
   const saved = useAppSettings();
@@ -63,6 +65,8 @@ export function PaytmDesigner() {
   const [section, setSection] = useState<PaytmDesignerSectionId>("home");
   const [previewScreen, setPreviewScreen] = useState<PaytmScreenId>("home");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [groupSelection, setGroupSelection] = useState<string[]>([]);
+  const [groupName, setGroupName] = useState("group-one");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -76,8 +80,11 @@ export function PaytmDesigner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved.paytmConfig]);
 
-  const fixedScreen = SECTIONS.find((item) => item.id === section)?.screen;
-  const currentScreen = fixedScreen ?? previewScreen;
+  const currentSection = SECTIONS.find((item) => item.id === section);
+  const fixedScreen = currentSection?.screen;
+  const currentScreen = currentSection?.screens
+    ? currentSection.screens.includes(previewScreen) ? previewScreen : currentSection.screens[0] ?? "payment-confirmation"
+    : fixedScreen ?? previewScreen;
   const layers = getPaytmScreenLayers(config, currentScreen);
   const selected = selectedId ? layers.find((layer) => layer.id === selectedId) ?? null : null;
   const currentFailure = config.failurePresets[config.activeFailurePreset];
@@ -86,27 +93,30 @@ export function PaytmDesigner() {
     : { ...saved, paytmConfig: config };
 
   const setDraftConfig = (patch: Partial<PaytmConfig>) => setConfig((current) => normalizePaytmConfig({ ...current, ...patch }));
-  const updateLayer = (id: string, patch: Partial<PaytmLayer>) => setConfig((current) => {
+  const updateCurrentLayers = (transform: (items: PaytmLayer[]) => PaytmLayer[]) => setConfig((current) => {
     const currentLayers = getPaytmScreenLayers(current, currentScreen);
-    const nextLayers = currentLayers.map((layer) => {
-      if (layer.id !== id) return layer;
-      const safePatch = isRequiredPaytmDisclosure(id)
-        ? { ...patch, content: layer.content, x: layer.x, y: layer.y, width: layer.width, height: layer.height, zIndex: 99, color: layer.color, backgroundColor: layer.backgroundColor, borderColor: layer.borderColor, padding: layer.padding, margin: layer.margin, align: layer.align, visible: true, locked: true }
-        : patch;
-      return { ...layer, ...safePatch };
-    });
+    const nextLayers = transform(currentLayers);
     if (currentScreen === "failed") {
       return { ...current, failurePresets: { ...current.failurePresets, [current.activeFailurePreset]: { ...current.failurePresets[current.activeFailurePreset], layers: nextLayers } } };
     }
     return { ...current, screens: { ...current.screens, [currentScreen]: nextLayers } };
   });
+  const updateLayer = (id: string, patch: Partial<PaytmLayer>) => updateCurrentLayers((currentLayers) => currentLayers.map((layer) => {
+    if (layer.id !== id) return layer;
+    const safePatch = isRequiredPaytmDisclosure(id)
+      ? { ...patch, content: layer.content, x: layer.x, y: layer.y, width: layer.width, height: layer.height, rotation: layer.rotation, groupId: layer.groupId, zIndex: 99, color: layer.color, backgroundColor: layer.backgroundColor, borderColor: layer.borderColor, borderWidth: layer.borderWidth, shadow: layer.shadow, padding: layer.padding, margin: layer.margin, align: layer.align, visible: true, locked: true }
+      : patch;
+    return { ...layer, ...safePatch };
+  }));
 
   const startDrag = (id: string, mode: DragState["mode"], event: ReactPointerEvent<HTMLElement>) => {
     const element = getPaytmScreenLayers(config, currentScreen).find((item) => item.id === id);
     if (!element || element.locked || isRequiredPaytmDisclosure(id) || event.button > 0) return;
     event.preventDefault();
     setSelectedId(id);
-    drag.current = { id, mode, startX: event.clientX, startY: event.clientY, x: element.x, y: element.y, width: element.width, height: element.height };
+    const movingLayers = element.groupId ? getPaytmScreenLayers(config, currentScreen).filter((item) => item.groupId === element.groupId) : [element];
+    const origins = Object.fromEntries(movingLayers.map((item) => [item.id, { x: item.x, y: item.y }]));
+    drag.current = { id, mode, startX: event.clientX, startY: event.clientY, x: element.x, y: element.y, width: element.width, height: element.height, origins };
   };
 
   const handlePointerDown = (id: string, event: ReactPointerEvent<HTMLDivElement>) => startDrag(id, "move", event);
@@ -118,12 +128,26 @@ export function PaytmDesigner() {
     const dx = (event.clientX - active.startX) / bounds.width * 100;
     const dy = (event.clientY - active.startY) / bounds.height * 100;
     if (active.mode === "move") {
-      updateLayer(active.id, { x: Math.max(0, Math.min(100 - active.width, active.x + dx)), y: Math.max(0, Math.min(100 - active.height, active.y + dy)) });
+      updateCurrentLayers((currentLayers) => translatePaytmLayerGroup(currentLayers, active.id, dx, dy, active.origins));
     } else {
-      updateLayer(active.id, { width: Math.max(4, Math.min(100 - active.x, active.width + dx)), height: Math.max(3, Math.min(100 - active.y, active.height + dy)) });
+      updateCurrentLayers((currentLayers) => currentLayers.map((item) => item.id === active.id ? { ...item, width: Math.max(4, Math.min(100 - active.x, active.width + dx)), height: Math.max(3, Math.min(100 - active.y, active.height + dy)) } : item));
     }
   };
   const handlePointerUp = () => { drag.current = null; };
+
+  const toggleGroupLayer = (id: string, checked: boolean) => setGroupSelection((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  const groupSelectedLayers = () => {
+    const safeGroupName = groupName.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
+    if (groupSelection.length < 2 || !safeGroupName) return;
+    updateCurrentLayers((currentLayers) => currentLayers.map((item) => groupSelection.includes(item.id) && !item.locked && !isRequiredPaytmDisclosure(item.id) ? { ...item, groupId: safeGroupName } : item));
+    setGroupSelection([]);
+  };
+  const ungroupSelectedLayers = () => {
+    const selectedGroup = selected?.groupId;
+    const ids = new Set(groupSelection.length ? groupSelection : selectedGroup ? layers.filter((item) => item.groupId === selectedGroup).map((item) => item.id) : selectedId ? [selectedId] : []);
+    updateCurrentLayers((currentLayers) => currentLayers.map((item) => ids.has(item.id) ? { ...item, groupId: "" } : item));
+    setGroupSelection([]);
+  };
 
   const chooseLogo = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -189,7 +213,6 @@ export function PaytmDesigner() {
     }
   };
 
-  const currentSection = SECTIONS.find((item) => item.id === section);
   const availableScreens = PAYTM_SCREEN_IDS;
   const updateColor = (key: keyof PaytmConfig["colors"], value: string) => setConfig((current) => ({ ...current, colors: { ...current.colors, [key]: value } }));
 
@@ -214,10 +237,11 @@ export function PaytmDesigner() {
       <aside className="space-y-4 xl:sticky xl:top-4">
         <Card className="space-y-3">
           <SectionTitle title="Screens & controls" subtitle="Choose one screen, then edit its individual layers." />
-          <nav aria-label="PAYTM designer sections" className="grid grid-cols-2 gap-1">{SECTIONS.map((item) => <Button key={item.id} type="button" size="sm" variant={section === item.id ? "default" : "ghost"} onClick={() => { setSection(item.id); setSelectedId(null); if (item.screen) setPreviewScreen(item.screen); }} className="h-auto min-h-9 justify-start whitespace-normal px-2 text-left text-xs">{item.label}</Button>)}</nav>
-          {!currentSection?.screen && <label className="block text-xs text-muted-foreground">Preview screen<select aria-label="Preview screen" value={previewScreen} onChange={(event) => { setPreviewScreen(event.target.value as PaytmScreenId); setSelectedId(null); }} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{availableScreens.map((screen) => <option key={screen} value={screen}>{SECTIONS.find((item) => item.screen === screen)?.label ?? screen}</option>)}</select></label>}
+          <nav aria-label="PAYTM designer sections" className="grid grid-cols-2 gap-1">{SECTIONS.map((item) => <Button key={item.id} type="button" size="sm" variant={section === item.id ? "default" : "ghost"} onClick={() => { setSection(item.id); setSelectedId(null); setGroupSelection([]); if (item.screen) setPreviewScreen(item.screen); else if (item.screens) setPreviewScreen(item.screens[0] ?? "home"); }} className="h-auto min-h-9 justify-start whitespace-normal px-2 text-left text-xs">{item.label}</Button>)}</nav>
+          {!currentSection?.screen && <label className="block text-xs text-muted-foreground">Preview screen<select aria-label="Preview screen" value={currentScreen} onChange={(event) => { setPreviewScreen(event.target.value as PaytmScreenId); setSelectedId(null); }} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{(currentSection?.screens ?? availableScreens).map((screen) => <option key={screen} value={screen}>{SECTIONS.find((item) => item.screen === screen)?.label ?? screen}</option>)}</select></label>}
           {currentScreen === "failed" && <label className="block text-xs text-muted-foreground">Failure preset<select aria-label="Failure preset" value={config.activeFailurePreset} onChange={(event) => { setDraftConfig({ activeFailurePreset: event.target.value as PaytmFailurePresetId }); setSelectedId(null); }} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{FAILURE_IDS.map((id) => <option key={id} value={id}>{config.failurePresets[id].label}</option>)}</select></label>}
           <div className="max-h-[55dvh] space-y-1 overflow-y-auto border-y border-border py-2" role="tree" aria-label="PAYTM element tree">{layers.map((layer) => { const requiredDisclosure = isRequiredPaytmDisclosure(layer.id); return <div key={layer.id} className={`flex items-center gap-1 rounded-sm px-1 ${selectedId === layer.id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+            <input type="checkbox" aria-label={`Select ${layer.label} for grouping`} checked={groupSelection.includes(layer.id)} disabled={requiredDisclosure} onChange={(event) => toggleGroupLayer(layer.id, event.target.checked)} className="shrink-0" />
             <button type="button" role="treeitem" aria-selected={selectedId === layer.id} onClick={() => setSelectedId(layer.id)} className="min-w-0 flex-1 truncate px-1 py-2 text-left text-xs">{layer.label}</button>
             <Button type="button" variant="ghost" size="icon" aria-label={requiredDisclosure ? `Required disclosure ${layer.label}` : `${layer.visible ? "Hide" : "Show"} ${layer.label}`} disabled={requiredDisclosure} onClick={() => updateLayer(layer.id, { visible: !layer.visible })} className="h-8 w-8 shrink-0">{layer.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}</Button>
             <Button type="button" variant="ghost" size="icon" aria-label={requiredDisclosure ? `Required disclosure locked ${layer.label}` : `${layer.locked ? "Unlock" : "Lock"} ${layer.label}`} disabled={requiredDisclosure} onClick={() => updateLayer(layer.id, { locked: !layer.locked })} className="h-8 w-8 shrink-0"><LockKeyhole className="h-3.5 w-3.5" /></Button>
@@ -228,7 +252,7 @@ export function PaytmDesigner() {
       <main className="min-w-0 xl:sticky xl:top-4">
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PAYTM configuration only</span></div>
-          {!fixedScreen && <div className="flex gap-1 overflow-x-auto">{PAYTM_SCREEN_IDS.map((screen) => <Button key={screen} type="button" size="sm" variant={previewScreen === screen ? "default" : "ghost"} onClick={() => { setPreviewScreen(screen); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{SECTIONS.find((item) => item.screen === screen)?.label ?? screen}</Button>)}</div>}
+          {!fixedScreen && <div className="flex gap-1 overflow-x-auto">{(currentSection?.screens ?? PAYTM_SCREEN_IDS).map((screen) => <Button key={screen} type="button" size="sm" variant={currentScreen === screen ? "default" : "ghost"} onClick={() => { setPreviewScreen(screen); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{SECTIONS.find((item) => item.screen === screen)?.label ?? screen}</Button>)}</div>}
           <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => { setConfig((current) => {
             if (currentScreen === "failed") return { ...current, failurePresets: { ...current.failurePresets, [current.activeFailurePreset]: { ...current.failurePresets[current.activeFailurePreset], layers: DEFAULT_PAYTM_CONFIG.failurePresets[current.activeFailurePreset].layers.map((layer) => ({ ...layer })) } } };
             return { ...current, screens: { ...current.screens, [currentScreen]: DEFAULT_PAYTM_CONFIG.screens[currentScreen].map((layer) => ({ ...layer })) } };
@@ -289,17 +313,30 @@ export function PaytmDesigner() {
           <p className="text-xs text-muted-foreground">Displayed failure layouts do not change the transaction’s saved status or retry automatically.</p>
         </Card>}
 
-        {selected && <Card className="space-y-3">
+        {section === "position-editor" && <Card className="space-y-3">
+          <SectionTitle title="Component Position Editor" subtitle={selected ? `Adjust ${selected.label} without moving its parent.` : "Select an individual layer in the tree to edit its position."} />
+          {selected && <div className="grid grid-cols-2 gap-2">{(["x", "y", "width", "height", "rotation", "margin", "padding"] as const).map((key) => <NumberInput key={key} label={key} value={selected[key]} min={key === "rotation" ? -180 : 0} max={key === "rotation" ? 180 : 100} onChange={(value) => updateLayer(selected.id, { [key]: value })} />)}</div>}
+        </Card>}
+
+        {section === "layer-manager" && <Card className="space-y-3">
+          <SectionTitle title="Layer Manager" subtitle="Select layers in the tree, then group them; grouped layers move together and can be ungrouped later." />
+          <TextInput label="Group name" value={groupName} onChange={setGroupName} />
+          <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={groupSelection.length < 2} onClick={groupSelectedLayers}>Group selected ({groupSelection.length})</Button><Button type="button" variant="outline" disabled={!selectedId && groupSelection.length === 0} onClick={ungroupSelectedLayers}>Ungroup selected</Button></div>
+          <p className="text-xs text-muted-foreground">Locked elements and required test disclosures cannot be grouped or moved.</p>
+        </Card>}
+
+        {selected && section !== "position-editor" && section !== "layer-manager" && <Card className="space-y-3">
           <SectionTitle title="Selected element" subtitle={`Editing ${selected.label}; moving this layer never moves its parent.`} />
           <TextInput label="Layer name" value={selected.label} onChange={(label) => updateLayer(selected.id, { label })} />
           <TextInput label={selected.binding ? "Saved value (read-only)" : "Text / word"} value={selected.content} disabled={!!selected.binding || isRequiredPaytmDisclosure(selected.id)} onChange={(content) => updateLayer(selected.id, { content })} />
           {selected.binding && <p className="text-xs text-muted-foreground">This value is linked to the saved transaction or current account. The editor cannot change financial records.</p>}
           {isRequiredPaytmDisclosure(selected.id) && <p className="text-xs text-muted-foreground">Required test-payment disclosures stay visible and cannot be edited or hidden.</p>}
-          <div className="grid grid-cols-2 gap-2">{(["x", "y", "width", "height", "margin", "padding", "zIndex", "fontSize", "borderRadius", "iconSize"] as const).map((key) => <NumberInput key={key} label={key} value={selected[key]} disabled={isRequiredPaytmDisclosure(selected.id)} min={key === "width" ? 4 : key === "height" ? 3 : key === "fontSize" ? 8 : 0} max={key === "x" || key === "y" || key === "width" || key === "height" ? 100 : key === "fontSize" ? 44 : key === "iconSize" ? 72 : 99} onChange={(value) => updateLayer(selected.id, { [key]: value })} />)}</div>
+          <div className="grid grid-cols-2 gap-2">{(["x", "y", "width", "height", "rotation", "margin", "padding", "zIndex", "fontSize", "borderRadius", "borderWidth", "iconSize"] as const).map((key) => <NumberInput key={key} label={key} value={selected[key]} disabled={isRequiredPaytmDisclosure(selected.id)} min={key === "rotation" ? -180 : key === "width" ? 4 : key === "height" ? 3 : key === "fontSize" ? 8 : 0} max={key === "rotation" ? 180 : key === "borderWidth" ? 8 : key === "x" || key === "y" || key === "width" || key === "height" ? 100 : key === "fontSize" ? 44 : key === "iconSize" ? 72 : 99} onChange={(value) => updateLayer(selected.id, { [key]: value })} />)}</div>
           <label className="block text-xs text-muted-foreground">Element font<select aria-label="Element font" value={selected.fontKey} onChange={(event) => updateLayer(selected.id, { fontKey: event.target.value as PaytmLayer["fontKey"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{FONT_CHOICES.map((font) => <option key={font} value={font}>{font}</option>)}</select></label>
           <label className="block text-xs text-muted-foreground">Font weight<select aria-label="Font weight" value={selected.fontWeight} onChange={(event) => updateLayer(selected.id, { fontWeight: Number(event.target.value) as PaytmLayer["fontWeight"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{[400, 500, 600, 700, 800].map((weight) => <option key={weight} value={weight}>{weight}</option>)}</select></label>
           <div className="grid grid-cols-2 gap-2"><ColorInput label="Text color" value={selected.color} disabled={isRequiredPaytmDisclosure(selected.id)} onChange={(color) => updateLayer(selected.id, { color })} /><ColorInput label="Background" value={selected.backgroundColor === "transparent" ? "#ffffff" : selected.backgroundColor} disabled={isRequiredPaytmDisclosure(selected.id)} onChange={(backgroundColor) => updateLayer(selected.id, { backgroundColor })} /><ColorInput label="Border" value={selected.borderColor === "transparent" ? "#ffffff" : selected.borderColor} disabled={isRequiredPaytmDisclosure(selected.id)} onChange={(borderColor) => updateLayer(selected.id, { borderColor })} /></div>
           <label className="block text-xs text-muted-foreground">Alignment<select aria-label="Layer alignment" disabled={isRequiredPaytmDisclosure(selected.id)} value={selected.align} onChange={(event) => updateLayer(selected.id, { align: event.target.value as PaytmLayer["align"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["left", "center", "right"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          <label className="block text-xs text-muted-foreground">Shadow<select aria-label="Layer shadow" disabled={isRequiredPaytmDisclosure(selected.id)} value={selected.shadow} onChange={(event) => updateLayer(selected.id, { shadow: event.target.value as PaytmLayer["shadow"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["none", "soft", "medium", "strong"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
           <IconInput value={selected.iconName} onChange={(iconName) => updateLayer(selected.id, { iconName })} />
           <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="icon" aria-label="Move layer forward" onClick={() => updateLayer(selected.id, { zIndex: Math.min(99, selected.zIndex + 1) })}><MoveUp className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" aria-label="Move layer backward" onClick={() => updateLayer(selected.id, { zIndex: Math.max(0, selected.zIndex - 1) })}><MoveDown className="h-4 w-4" /></Button><Button type="button" variant="outline" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => updateLayer(selected.id, { locked: !selected.locked })}><LockKeyhole className="h-4 w-4" />{isRequiredPaytmDisclosure(selected.id) ? "Required" : selected.locked ? "Unlock" : "Lock"}</Button><Button type="button" variant="outline" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => updateLayer(selected.id, { visible: !selected.visible })}>{selected.visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{isRequiredPaytmDisclosure(selected.id) ? "Always visible" : selected.visible ? "Hide" : "Show"}</Button></div>
         </Card>}

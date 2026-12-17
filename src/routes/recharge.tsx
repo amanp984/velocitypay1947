@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CreditCard, Smartphone, Lightbulb, Calendar, Wifi, Tv, Droplets, Flame } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
+import { useAppSettings } from "@/lib/app-settings";
+import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/recharge")({
   head: () => ({ meta: [
@@ -26,6 +29,8 @@ const items = [
 ];
 
 function Recharge() {
+  const settings = useAppSettings();
+  const paytm = isPaytmGloballyActive(settings);
   return (
     <MobileShell>
       <TopBar title="Recharge & Bills" />
@@ -34,6 +39,8 @@ function Recharge() {
           {items.map(({ label, icon: Icon }) => (
             <button
               key={label}
+              type="button"
+              onClick={() => { if (paytm) toast.info(`${label} is a demo category; no bill-payment provider is connected.`); }}
               className="rounded-2xl border border-border bg-card p-4 flex flex-col items-center gap-2 active:scale-[0.99]"
             >
               <span className="h-11 w-11 rounded-xl bg-bank-surface text-bank grid place-items-center">

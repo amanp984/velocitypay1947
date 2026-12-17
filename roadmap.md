@@ -81,4 +81,7 @@
 - [x] Add independent PAYTM-inspired configuration, private logo upload, 16 Admin design sections, six isolated failure presets, and global activation without changing PHONE PE or transaction records
 - [x] Route PAYTM Home, History, transaction result/details, shell navigation, shared customer forms, and receipt downloads through the saved PAYTM presentation while preserving payment flows
 - [x] Verify PAYTM config normalization/isolation, disclosure locking, temporary success/failure/pending flows, copy, receipt download, phone/desktop customer views, and blocked writes
-- [ ] Verify PAYTM Admin save/logo-upload round-trip and Android APK presentation; the existing Admin password gate and missing APK/device prevented those checks
+- [x] Add video-led PAYTM customer coverage for Balance & History, QR camera/gallery entry points, recipient recents, and the test-only payment/receipt path without changing saved records
+- [x] Add 18 PAYTM designer sections, independent rotation, layer grouping, and live customer presenters; verify configuration rules with focused tests
+- [x] Verify PAYTM customer routes, recent-recipient draft, failed-result/details/receipt, receipt download, phone-width layout, and blocked database writes using temporary fixtures
+- [ ] Verify QR camera/gallery decoding on a supported mobile browser, PAYTM Admin save/logo-upload round-trip, and Android APK/device presentation; those environments or Admin credentials are unavailable here
