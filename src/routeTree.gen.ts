@@ -17,6 +17,7 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as InsuranceRouteImport } from './routes/insurance'
 import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RechargeRouteImport } from './routes/recharge'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SelfTransferRouteImport } from './routes/self-transfer'
@@ -75,6 +76,11 @@ const InsuranceRoute = InsuranceRouteImport.update({
 const PayAnyoneRoute = PayAnyoneRouteImport.update({
   id: '/pay-anyone',
   path: '/pay-anyone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RechargeRoute = RechargeRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRouteWithChildren
   '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
+  '/profile': typeof ProfileRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
+  '/profile': typeof ProfileRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRouteWithChildren
   '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
+  '/profile': typeof ProfileRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
@@ -269,6 +278,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/insurance'
     | '/pay-anyone'
+    | '/profile'
     | '/recharge'
     | '/scan'
     | '/self-transfer'
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/insurance'
     | '/pay-anyone'
+    | '/profile'
     | '/recharge'
     | '/scan'
     | '/self-transfer'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/insurance'
     | '/pay-anyone'
+    | '/profile'
     | '/recharge'
     | '/scan'
     | '/self-transfer'
@@ -354,6 +366,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRouteWithChildren
   InsuranceRoute: typeof InsuranceRoute
   PayAnyoneRoute: typeof PayAnyoneRoute
+  ProfileRoute: typeof ProfileRoute
   RechargeRoute: typeof RechargeRoute
   ScanRoute: typeof ScanRoute
   SelfTransferRoute: typeof SelfTransferRoute
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       path: '/pay-anyone'
       fullPath: '/pay-anyone'
       preLoaderRoute: typeof PayAnyoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recharge': {
@@ -612,6 +632,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRouteWithChildren,
   InsuranceRoute: InsuranceRoute,
   PayAnyoneRoute: PayAnyoneRoute,
+  ProfileRoute: ProfileRoute,
   RechargeRoute: RechargeRoute,
   ScanRoute: ScanRoute,
   SelfTransferRoute: SelfTransferRoute,

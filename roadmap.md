@@ -78,10 +78,15 @@
 - [x] Expand the PHONE PE visual editor to independently select, move, resize, style, hide, lock, duplicate, and edit text elements
 - [x] Verify PHONE PE Home, History, Balance, transaction success/failure/incomplete, copy, back navigation, and responsive layouts with temporary fixtures only
 - [ ] Verify Admin activation/save round-trip with the password-gated administrator session and validate the Android APK (APK/device unavailable)
-- [x] Add independent PAYTM-inspired configuration, private logo upload, 16 Admin design sections, six isolated failure presets, and global activation without changing PHONE PE or transaction records
+- [x] Add independent PAYTM-inspired configuration, private logo upload, 17 customer screens, 19 Admin design sections, six isolated failure presets, and global activation without changing PHONE PE or transaction records
 - [x] Route PAYTM Home, History, transaction result/details, shell navigation, shared customer forms, and receipt downloads through the saved PAYTM presentation while preserving payment flows
 - [x] Verify PAYTM config normalization/isolation, disclosure locking, temporary success/failure/pending flows, copy, receipt download, phone/desktop customer views, and blocked writes
 - [x] Add video-led PAYTM customer coverage for Balance & History, QR camera/gallery entry points, recipient recents, and the test-only payment/receipt path without changing saved records
-- [x] Add 18 PAYTM designer sections, independent rotation, layer grouping, and live customer presenters; verify configuration rules with focused tests
-- [x] Verify PAYTM customer routes, recent-recipient draft, failed-result/details/receipt, receipt download, phone-width layout, and blocked database writes using temporary fixtures
-- [ ] Verify QR camera/gallery decoding on a supported mobile browser, PAYTM Admin save/logo-upload round-trip, and Android APK/device presentation; those environments or Admin credentials are unavailable here
+- [x] Add 19 PAYTM designer sections, independent rotation, layer grouping, and live customer presenters; verify configuration rules with focused tests
+- [x] Rebuild PAYTM Home into circular payment shortcuts, a horizontally scrolling category row, service groups, offer carousel, and fixed scan action; preserve Admin-driven layer settings
+- [x] Add the PAYTM QR/profile page with account selection, profile sharing, settings links, and a safe no-UPI-address state; no receiving QR is fabricated
+- [x] Rebuild PAYTM bank transfers and History with linked accounts, recent/saved recipients, search, categories, monthly record totals, and transaction rows
+- [x] Rebuild separate PAYTM success, failed, pending, details, and receipt views with consistent saved transaction data and fixed no-real-transfer disclosures
+- [x] Verify Home-to-profile/search, QR scan controls, transfer search/navigation, history filters/month totals, details/results/receipt, 393px overflow, no browser errors, and blocked writes using temporary fixtures
+- [ ] Add a scannable receiving QR only after the owner provides the real UPI ID; then verify QR decoding on a supported mobile browser
+- [ ] Verify PAYTM Admin save/logo-upload round-trip and Android APK/device presentation; Admin credentials and APK/device are unavailable here

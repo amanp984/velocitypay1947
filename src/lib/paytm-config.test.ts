@@ -5,9 +5,10 @@ import { DEFAULT_PAYTM_CONFIG, getPaytmScreenLayers, isRequiredPaytmDisclosure, 
 describe("PAYTM configuration isolation and normalization", () => {
   it("provides a separate editable screen for every requested designer screen", () => {
     const config = normalizePaytmConfig();
-    assert.equal(PAYTM_SCREEN_IDS.length, 16);
-    assert.equal(PAYTM_DESIGNER_SECTION_IDS.length, 18);
+    assert.equal(PAYTM_SCREEN_IDS.length, 17);
+    assert.equal(PAYTM_DESIGNER_SECTION_IDS.length, 19);
     assert.ok(config.screens.home.length > 0);
+    assert.ok(config.screens.profile.length > 0);
     assert.ok(config.screens["pay-anyone"].length > 0);
     assert.ok(config.screens["scan-qr"].length > 0);
     assert.ok(config.screens["bank-transfer"].length > 0);

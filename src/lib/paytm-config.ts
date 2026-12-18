@@ -1,5 +1,6 @@
 export const PAYTM_SCREEN_IDS = [
   "home",
+  "profile",
   "pay-anyone",
   "scan-qr",
   "bank-transfer",
@@ -18,7 +19,7 @@ export const PAYTM_SCREEN_IDS = [
 ] as const;
 
 export const PAYTM_DESIGNER_SECTION_IDS = [
-  "home", "branding", "pay-anyone", "scan-qr", "bank-transfer", "account-management",
+  "home", "profile", "branding", "pay-anyone", "scan-qr", "bank-transfer", "account-management",
   "payment-confirmation", "success", "failed", "pending", "history", "details",
   "receipt", "navigation", "appearance", "assets", "position-editor", "layer-manager",
 ] as const;
@@ -26,7 +27,7 @@ export const PAYTM_DESIGNER_SECTION_IDS = [
 export type PaytmScreenId = (typeof PAYTM_SCREEN_IDS)[number];
 export type PaytmDesignerSectionId = (typeof PAYTM_DESIGNER_SECTION_IDS)[number];
 export type PaytmFailurePresetId = "failed1" | "failed2" | "failed3" | "failed4" | "failed5" | "failed6";
-export type PaytmRoute = "/" | "/pay-anyone" | "/scan" | "/history" | "/balance" | "/statement" | "/manage-accounts" | "/alerts" | "/to-bank" | "/recharge" | "/explore" | "/insurance" | "/travel" | "/beneficiaries" | "/beneficiaries/add" | "/pay/amount" | "/pay/pin";
+export type PaytmRoute = "/" | "/profile" | "/pay-anyone" | "/scan" | "/history" | "/balance" | "/statement" | "/manage-accounts" | "/alerts" | "/to-bank" | "/recharge" | "/explore" | "/insurance" | "/travel" | "/beneficiaries" | "/beneficiaries/add" | "/pay/amount" | "/pay/pin";
 export type PaytmLayerKind = "text" | "card" | "icon" | "image" | "field" | "button" | "value";
 export type PaytmLayerBinding = "appName" | "customerName" | "customerInitials" | "accountName" | "accountNumber" | "balance" | "recipient" | "amount" | "bank" | "account" | "senderBank" | "senderAccount" | "remarks" | "reference" | "transactionId" | "dateTime" | "status" | "paymentMethod";
 
@@ -162,35 +163,57 @@ const DEFAULT_NAVIGATION: PaytmConfig["navigation"] = [
 const DEFAULT_SCREENS: PaytmConfig["screens"] = {
   home: [
     layer("home.logo", "App logo", "image", "", 5, 3, 12, 7, { iconName: "CircleHelp" }),
-    layer("home.appName", "App name", "text", "", 18, 3, 43, 7, { binding: "appName", fontSize: 18, fontWeight: 700 }),
-    layer("home.avatar", "Customer avatar initials", "card", "A", 65, 3, 9, 7, { binding: "customerInitials", backgroundColor: "#e8f1fb", borderRadius: 40, align: "center", fontWeight: 700 }),
-    layer("home.profile", "Customer name and profile", "button", "Customer", 76, 3, 20, 7, { binding: "customerName", iconName: "UserRound", to: "/manage-accounts" }),
-    layer("home.search", "Search people to pay", "field", "Search contacts to pay", 5, 11, 90, 6, { iconName: "Search", to: "/pay-anyone" }),
-    layer("home.shortcutsTitle", "Payment shortcuts title", "text", "Pay & transfer", 5, 19, 68, 4, { fontSize: 16, fontWeight: 700 }),
-    layer("home.notification", "Notifications shortcut", "button", "Alerts", 78, 18, 17, 5, { iconName: "Bell", to: "/alerts" }),
-    layer("home.scan", "Scan QR shortcut", "button", "Scan QR", 3, 24, 22, 10, { iconName: "QrCode", to: "/scan", align: "center" }),
-    layer("home.payAnyone", "Pay anyone shortcut", "button", "Pay anyone", 27, 24, 22, 10, { iconName: "Send", to: "/pay-anyone", align: "center" }),
-    layer("home.bankTransfer", "Bank transfer shortcut", "button", "To bank", 51, 24, 22, 10, { iconName: "Landmark", to: "/to-bank", align: "center" }),
-    layer("home.balanceHistory", "Balance and history shortcut", "button", "Balance & history", 75, 24, 22, 10, { iconName: "Clock3", to: "/balance", align: "center" }),
-    layer("home.receive", "Receive money shortcut", "button", "Receive money", 4, 35, 44, 6, { iconName: "Wallet", to: "/balance", align: "center" }),
-    layer("home.rewards", "Rewards and offers shortcut", "button", "Rewards & offers", 52, 35, 44, 6, { iconName: "ShieldCheck", to: "/explore", align: "center" }),
-    layer("home.balanceCard", "Balance card", "card", "", 5, 42, 90, 12, { backgroundColor: "#e8f1fb", padding: 12, to: "/balance" }),
-    layer("home.balanceLabel", "Balance caption", "text", "Available balance · demo", 9, 44, 82, 4, { fontSize: 12 }),
-    layer("home.balance", "Balance value", "value", "₹0.00", 9, 48, 82, 5, { binding: "balance", fontSize: 23, fontWeight: 700, to: "/balance" }),
-    layer("home.billsTitle", "Recharge and bills title", "text", "Recharge & Bills", 5, 56, 90, 4, { fontSize: 15, fontWeight: 700 }),
-    layer("home.mobile", "Mobile recharge shortcut", "button", "Mobile recharge", 3, 61, 22, 8, { iconName: "CreditCard", to: "/recharge", align: "center" }),
-    layer("home.creditBill", "Credit card bill shortcut", "button", "Credit card bill", 27, 61, 22, 8, { iconName: "CreditCard", to: "/recharge", align: "center" }),
-    layer("home.electricity", "Electricity bill shortcut", "button", "Electricity bill", 51, 61, 22, 8, { iconName: "ShieldCheck", to: "/recharge", align: "center" }),
-    layer("home.loanEmi", "Loan EMI shortcut", "button", "Loan EMI", 75, 61, 22, 8, { iconName: "ReceiptText", to: "/recharge", align: "center" }),
-    layer("home.servicesTitle", "Financial services title", "text", "Explore services", 5, 70, 90, 4, { fontSize: 15, fontWeight: 700 }),
-    layer("home.gold", "Gold savings shortcut", "button", "Gold", 3, 75, 22, 7, { iconName: "Wallet", to: "/explore", align: "center" }),
-    layer("home.silver", "Silver savings shortcut", "button", "Silver", 27, 75, 22, 7, { iconName: "Wallet", to: "/explore", align: "center" }),
-    layer("home.insurance", "Insurance shortcut", "button", "Insurance", 51, 75, 22, 7, { iconName: "ShieldCheck", to: "/insurance", align: "center" }),
-    layer("home.tools", "Free tools shortcut", "button", "Free tools", 75, 75, 22, 7, { iconName: "Search", to: "/explore", align: "center" }),
-    layer("home.personalLoan", "Personal loan shortcut", "button", "Personal loan", 4, 83, 44, 6, { iconName: "CreditCard", to: "/explore", align: "center" }),
-    layer("home.mutualFunds", "Mutual funds shortcut", "button", "Mutual funds", 52, 83, 44, 6, { iconName: "Wallet", to: "/explore", align: "center" }),
-    layer("home.promo", "Promotional banner", "card", "Offers and useful services · demo content", 5, 90, 90, 5, { backgroundColor: "#edf5ff", padding: 8, to: "/explore" }),
-    layer("home.notice", "Simulation notice", "text", "Demo interface · simulated payments only", 5, 96, 90, 3, { fontSize: 8, align: "center" }),
+    layer("home.appName", "App name", "text", "", 18, 3, 48, 6, { binding: "appName", fontSize: 17, fontWeight: 700 }),
+    layer("home.avatar", "Customer avatar initials", "card", "A", 70, 2, 10, 7, { binding: "customerInitials", backgroundColor: "#e7f2ef", borderRadius: 40, align: "center", fontWeight: 700 }),
+    layer("home.profile", "Customer name and profile", "button", "Customer", 81, 2, 15, 7, { binding: "customerName", iconName: "UserRound", to: "/profile", fontSize: 11 }),
+    layer("home.search", "Search people to pay", "field", "Search contacts to pay", 5, 9, 90, 5, { iconName: "Search", zIndex: 5 }),
+    layer("home.categories", "Service categories", "text", "UPI|Recharge|Travel|Insurance|Offers", 5, 13, 90, 5, { padding: 2, borderRadius: 24 }),
+    layer("home.shortcutsTitle", "Payment shortcuts title", "text", "Pay & transfer", 5, 18, 68, 3, { fontSize: 16, fontWeight: 700 }),
+    layer("home.notification", "Notifications shortcut", "button", "Alerts", 80, 18, 16, 5, { iconName: "Bell", to: "/alerts", fontSize: 10 }),
+    layer("home.scan", "Scan QR shortcut", "button", "Scan QR", 3, 22, 22, 9, { iconName: "QrCode", to: "/scan", align: "center" }),
+    layer("home.payAnyone", "Pay anyone shortcut", "button", "Pay anyone", 27, 22, 22, 9, { iconName: "Send", to: "/pay-anyone", align: "center" }),
+    layer("home.bankTransfer", "Bank transfer shortcut", "button", "To Bank", 51, 22, 22, 9, { iconName: "Landmark", to: "/to-bank", align: "center" }),
+    layer("home.balanceHistory", "Balance and history shortcut", "button", "Balance & History", 75, 22, 22, 9, { iconName: "Clock3", to: "/balance", align: "center", fontSize: 10 }),
+    layer("home.receive", "Receive money shortcut", "button", "Receive Money", 3, 32, 22, 8, { iconName: "Wallet", to: "/profile", align: "center", fontSize: 10 }),
+    layer("home.upiServices", "UPI services shortcut", "button", "UPI Services", 27, 32, 22, 8, { iconName: "QrCode", to: "/explore", align: "center", fontSize: 10 }),
+    layer("home.splitBills", "Split bills shortcut", "button", "Split Bills", 51, 32, 22, 8, { iconName: "Users", to: "/pay-anyone", align: "center", fontSize: 10 }),
+    layer("home.rewards", "Rewards and offers shortcut", "button", "Rewards", 75, 32, 22, 8, { iconName: "ShieldCheck", to: "/explore", align: "center", fontSize: 10 }),
+    layer("home.balanceCard", "Balance summary", "card", "", 5, 41, 90, 7, { backgroundColor: "#ffffff", padding: 8, borderRadius: 16 }),
+    layer("home.balanceLabel", "Balance caption", "text", "Available demo balance", 9, 42, 82, 2, { fontSize: 10 }),
+    layer("home.balance", "Balance value", "value", "₹0.00", 9, 45, 82, 3, { binding: "balance", fontSize: 18, fontWeight: 700, to: "/balance" }),
+    layer("home.billsTitle", "Recharge and bills title", "text", "Recharge & Bills", 5, 50, 68, 3, { fontSize: 15, fontWeight: 700 }),
+    layer("home.billsViewAll", "Recharge view all", "button", "View All", 76, 49, 20, 4, { iconName: "ArrowRight", to: "/recharge", fontSize: 10, align: "right" }),
+    layer("home.mobile", "Mobile recharge shortcut", "button", "Mobile Recharge", 3, 54, 22, 8, { iconName: "Smartphone", to: "/recharge", align: "center", fontSize: 10 }),
+    layer("home.creditBill", "Credit card bill shortcut", "button", "Credit Card Bill", 27, 54, 22, 8, { iconName: "CreditCard", to: "/recharge", align: "center", fontSize: 10 }),
+    layer("home.electricity", "Electricity bill shortcut", "button", "Electricity", 51, 54, 22, 8, { iconName: "Zap", to: "/recharge", align: "center", fontSize: 10 }),
+    layer("home.loanEmi", "Loan EMI shortcut", "button", "Loan EMI", 75, 54, 22, 8, { iconName: "ReceiptText", to: "/recharge", align: "center", fontSize: 10 }),
+    layer("home.postpaid", "Postpaid-inspired service card", "card", "Postpaid-style credit tools|Demo only · no credit service is connected", 5, 64, 90, 8, { backgroundColor: "#e7f2ef", padding: 10, borderRadius: 18, to: "/explore" }),
+    layer("home.goldTitle", "Gold and silver section title", "text", "Gold & Silver", 5, 73, 90, 3, { fontSize: 15, fontWeight: 700 }),
+    layer("home.gold", "Gold savings shortcut", "button", "Gold", 20, 77, 28, 8, { iconName: "Wallet", to: "/explore", align: "center" }),
+    layer("home.silver", "Silver savings shortcut", "button", "Silver", 52, 77, 28, 8, { iconName: "Wallet", to: "/explore", align: "center" }),
+    layer("home.servicesTitle", "Financial services title", "text", "Financial Services", 5, 86, 90, 3, { fontSize: 15, fontWeight: 700 }),
+    layer("home.insurance", "Insurance shortcut", "button", "Insurance", 8, 90, 25, 7, { iconName: "ShieldCheck", to: "/insurance", align: "center", fontSize: 10 }),
+    layer("home.personalLoan", "Personal loan shortcut", "button", "Personal Loan", 37, 90, 25, 7, { iconName: "CreditCard", to: "/explore", align: "center", fontSize: 10 }),
+    layer("home.mutualFunds", "Mutual funds shortcut", "button", "Mutual Funds", 66, 90, 25, 7, { iconName: "Wallet", to: "/explore", align: "center", fontSize: 10 }),
+    layer("home.toolsTitle", "Free tools section title", "text", "Free Tools", 5, 98, 90, 3, { fontSize: 15, fontWeight: 700 }),
+    layer("home.tools", "Free tools shortcut", "button", "Explore Free Tools", 5, 102, 90, 6, { iconName: "Search", to: "/explore", align: "center", fontSize: 11 }),
+    layer("home.promoTitle", "Offers carousel title", "text", "Offers & more", 5, 109, 90, 3, { fontSize: 15, fontWeight: 700 }),
+    layer("home.promo", "Promotional banners carousel", "card", "Discover new services|Demo offers only · not redeemable|Explore payment tools", 5, 113, 90, 8, { backgroundColor: "#eef4f0", padding: 8, borderRadius: 18 }),
+    layer("home.notice", "Simulation notice", "text", "Demo interface · simulated payments only", 5, 123, 90, 4, { fontSize: 8, align: "center" }),
+  ],
+  profile: [
+    layer("profile.header", "Profile screen title", "text", "My QR & Profile", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
+    layer("profile.name", "Profile name", "value", "Account holder", 5, 17, 90, 6, { binding: "customerName", fontSize: 18, fontWeight: 700 }),
+    layer("profile.account", "Primary account", "value", "Linked bank account", 5, 24, 90, 5, { binding: "accountName", fontSize: 12 }),
+    layer("profile.qrIcon", "Receive QR icon", "icon", "", 34, 34, 32, 24, { iconName: "QrCode", iconSize: 72, align: "center", color: "#137a68" }),
+    layer("profile.qrTitle", "Receive QR heading", "text", "Receive by UPI QR", 5, 62, 90, 5, { fontSize: 17, fontWeight: 700, align: "center" }),
+    layer("profile.qrStatus", "QR availability message", "text", "No UPI receive address is connected in this demo.", 8, 69, 84, 7, { fontSize: 12, align: "center" }),
+    layer("profile.linkedTitle", "Linked accounts heading", "text", "Linked bank accounts", 5, 80, 90, 5, { fontSize: 16, fontWeight: 700 }),
+    layer("profile.share", "Share profile action", "button", "Share profile", 5, 88, 43, 8, { iconName: "Share2", align: "center" }),
+    layer("profile.manage", "Account settings action", "button", "Account settings", 52, 88, 43, 8, { iconName: "Wallet", to: "/manage-accounts", align: "center" }),
+    layer("profile.alerts", "Notification settings action", "button", "Notifications", 5, 98, 43, 8, { iconName: "Bell", to: "/alerts", align: "center" }),
+    layer("profile.statement", "Statement action", "button", "Statements", 52, 98, 43, 8, { iconName: "ReceiptText", to: "/statement", align: "center" }),
+    layer("profile.notice", "Profile test disclosure", "text", "Profile QR is not a bank-confirmed payment destination.", 5, 110, 90, 6, { fontSize: 9, align: "center" }),
   ],
   "pay-anyone": [
     layer("pay.header", "Page title", "text", "Pay anyone", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
@@ -270,7 +293,10 @@ const DEFAULT_SCREENS: PaytmConfig["screens"] = {
   history: [
     layer("history.header", "Page title", "text", "Transaction history", 5, 5, 90, 7, { fontSize: 22, fontWeight: 700 }),
     layer("history.notice", "Simulation notice", "text", "SIMULATED TRANSACTIONS · NOT BANK CONFIRMED", 5, 15, 90, 5, { fontSize: 9, align: "center" }),
-    layer("history.search", "Search field", "field", "Search transactions", 5, 24, 90, 8),
+    layer("history.balance", "Balance and account summary", "card", "Available demo balance", 5, 22, 90, 10, { backgroundColor: "#ffffff", padding: 10 }),
+    layer("history.monthly", "Monthly totals heading", "text", "Monthly totals · saved test records", 5, 34, 90, 5, { fontSize: 13, fontWeight: 700 }),
+    layer("history.categories", "Transaction category filters", "text", "Filter by", 5, 42, 90, 5, { fontSize: 11 }),
+    layer("history.search", "Search field", "field", "Search transactions", 5, 50, 90, 8),
     layer("history.row.name", "Recipient name", "value", "Preview recipient", 7, 37, 52, 6, { binding: "recipient", fontWeight: 600 }),
     layer("history.row.amount", "Amount", "value", "₹0.00", 63, 37, 30, 6, { binding: "amount", align: "right", fontWeight: 700 }),
     layer("history.row.status", "Status label", "value", "Test status", 7, 45, 40, 5, { binding: "status", fontSize: 11 }),
@@ -429,7 +455,7 @@ function layersForFailure(definition: (typeof FAILURE_DEFINITIONS)[number]): Pay
 export const DEFAULT_PAYTM_CONFIG: PaytmConfig = {
   version: 1,
   branding: { displayName: "", tagline: "A payment demo", logoPath: "", logoUrl: "", headerBackground: "#ffffff" },
-  colors: { accent: "#1756a9", background: "#f3f6fb", card: "#ffffff", text: "#17212b", muted: "#64748b", success: "#117d59", error: "#b42318", warning: "#a36a00" },
+  colors: { accent: "#137a68", background: "#f5f7f5", card: "#ffffff", text: "#152522", muted: "#65716d", success: "#17865a", error: "#b42318", warning: "#a36a00" },
   typography: { fontKey: "jakarta", baseSize: 15, headingWeight: 700 },
   layout: { cardRadius: 16, buttonRadius: 12, screenPadding: 16, navHeight: 64 },
   navigation: DEFAULT_NAVIGATION.map((item) => ({ ...item })),
@@ -441,9 +467,9 @@ export const DEFAULT_PAYTM_CONFIG: PaytmConfig = {
 const COLOR_KEYS = ["accent", "background", "card", "text", "muted", "success", "error", "warning"] as const;
 const FONT_KEYS = ["system", "roboto", "manrope", "jakarta", "inter"] as const;
 const ICON_NAMES = new Set([
-  "House", "Send", "QrCode", "Clock3", "Wallet", "UserRound", "UserRoundPlus", "Search", "Bell", "Landmark", "ReceiptText", "ArrowRight", "ArrowLeft", "ScanLine", "ShieldCheck", "LockKeyhole", "CircleCheck", "CircleX", "Clock", "CircleAlert", "TriangleAlert", "Ban", "OctagonX", "CircleHelp", "RefreshCw", "CreditCard", "Building2", "Copy", "Share2",
+  "House", "Send", "QrCode", "Clock3", "Wallet", "UserRound", "UserRoundPlus", "Users", "Smartphone", "Zap", "Search", "Bell", "Landmark", "ReceiptText", "ArrowRight", "ArrowLeft", "ScanLine", "ShieldCheck", "LockKeyhole", "CircleCheck", "CircleX", "Clock", "CircleAlert", "TriangleAlert", "Ban", "OctagonX", "CircleHelp", "RefreshCw", "CreditCard", "Building2", "Copy", "Share2",
 ]);
-const ROUTES: ReadonlySet<string> = new Set(["/", "/pay-anyone", "/scan", "/history", "/balance", "/statement", "/manage-accounts", "/alerts", "/to-bank", "/recharge", "/explore", "/insurance", "/travel", "/beneficiaries", "/beneficiaries/add", "/pay/amount", "/pay/pin"]);
+const ROUTES: ReadonlySet<string> = new Set(["/", "/profile", "/pay-anyone", "/scan", "/history", "/balance", "/statement", "/manage-accounts", "/alerts", "/to-bank", "/recharge", "/explore", "/insurance", "/travel", "/beneficiaries", "/beneficiaries/add", "/pay/amount", "/pay/pin"]);
 const WEIGHTS = [400, 500, 600, 700, 800] as const;
 const FAILURE_IDS: PaytmFailurePresetId[] = ["failed1", "failed2", "failed3", "failed4", "failed5", "failed6"];
 

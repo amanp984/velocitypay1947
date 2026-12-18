@@ -14,6 +14,7 @@ import { PaytmPreviewCanvas } from "@/components/upi/PaytmInterface";
 
 const SECTIONS: Array<{ id: PaytmDesignerSectionId; label: string; screen?: PaytmScreenId; screens?: PaytmScreenId[] }> = [
   { id: "home", label: "PAYTM Home Designer", screen: "home" },
+  { id: "profile", label: "QR & Profile", screen: "profile" },
   { id: "branding", label: "Header & Branding" },
   { id: "pay-anyone", label: "Pay Anyone", screen: "pay-anyone" },
   { id: "scan-qr", label: "Scan QR", screen: "scan-qr" },
@@ -33,7 +34,7 @@ const SECTIONS: Array<{ id: PaytmDesignerSectionId; label: string; screen?: Payt
   { id: "layer-manager", label: "Layer Manager" },
 ];
 
-const ICON_CHOICES = ["House", "Send", "QrCode", "Clock3", "Wallet", "UserRound", "UserRoundPlus", "Search", "Bell", "Landmark", "ReceiptText", "ArrowRight", "ArrowLeft", "ScanLine", "ShieldCheck", "LockKeyhole", "CircleCheck", "CircleX", "Clock", "CircleAlert", "TriangleAlert", "Ban", "OctagonX", "CircleHelp", "RefreshCw", "CreditCard", "Building2", "Copy", "Share2"];
+const ICON_CHOICES = ["House", "Send", "QrCode", "Clock3", "Wallet", "UserRound", "UserRoundPlus", "Users", "Smartphone", "Zap", "Search", "Bell", "Landmark", "ReceiptText", "ArrowRight", "ArrowLeft", "ScanLine", "ShieldCheck", "LockKeyhole", "CircleCheck", "CircleX", "Clock", "CircleAlert", "TriangleAlert", "Ban", "OctagonX", "CircleHelp", "RefreshCw", "CreditCard", "Building2", "Copy", "Share2"];
 const FONT_CHOICES = ["system", "roboto", "manrope", "jakarta", "inter"] as const;
 const FAILURE_IDS: PaytmFailurePresetId[] = ["failed1", "failed2", "failed3", "failed4", "failed5", "failed6"];
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
