@@ -169,11 +169,7 @@ export function TrxnIntFailure({
   const incomplete = txn.status === "incomplete";
   const actualStatusLabel = failed ? "Failed" : incomplete ? "Incomplete Transaction" : status.label;
   const statusLabel = failed ? displayTitle?.trim() || actualStatusLabel : actualStatusLabel;
-  const statusMessage = failed
-    ? "Payment failed."
-    : incomplete
-      ? "Transaction not completed."
-      : status.message;
+  const statusMessage = status.message;
   const statusColorClass = failed ? "text-destructive" : "text-warning";
   const statusBgClass = failed ? "bg-destructive/10" : "bg-warning/10";
   const statusIconShell = style.iconStyle === "solid"
@@ -224,6 +220,7 @@ export function TrxnIntFailure({
         <h1 className={`font-bold ${statusColorClass}`} style={{ fontSize: style.titleSize }}>{statusLabel}</h1>
         <p className="mt-1 text-sm" style={{ color: style.mutedColor }}>{statusMessage}</p>
         <p className="mt-1 text-[10px] font-medium text-muted-foreground">Simulated transaction · Not bank-confirmed</p>
+        {failed && <p className="mt-1 text-xs font-medium" style={{ color: style.mutedColor }}>Next step: review History before trying again.</p>}
       </div>
     </section>
   ));
@@ -259,8 +256,8 @@ export function TrxnIntFailure({
 
   const referenceBlock = place("reference", (visibility.transactionId || visibility.reference || visibility.paymentMethod) ? (
     <section style={cardStyle}>
-      {visibility.transactionId && <FactRow label="Transaction ID" value={txn.txnId} style={style} />}
-      {visibility.reference && <FactRow label="UTR / Reference" value={txn.utr || "Not available"} style={style} />}
+      {visibility.transactionId && <FactRow label="App transaction reference" value={txn.txnId} style={style} />}
+      {visibility.reference && <FactRow label="Simulated UTR / Reference" value={txn.utr || "Not available"} style={style} />}
       {visibility.paymentMethod && <FactRow label="Payment method" value={paymentMethodLabel(txn.paymentMethod, txn.upiId)} style={style} />}
     </section>
   ) : null);

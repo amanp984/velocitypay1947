@@ -180,6 +180,7 @@ export function DetailsScreenRenderer({
                   {show("time") ? time : ""}{show("time") && show("date") ? ", " : ""}{show("date") ? date : ""}
                 </div>
               )}
+              <p className="mt-2 text-xs opacity-80" style={{ color: theme.amountColor }}>{statusUi(txn.status).message}</p>
             </div>
             {show("paidToChip") && (
               <div className="mt-4 inline-flex rounded-2xl px-4 py-2.5 text-sm font-medium shadow-sm"
@@ -246,15 +247,15 @@ export function DetailsScreenRenderer({
         {show("utr") && (
           <div className="mx-4 mt-4 rounded-3xl border border-border bg-card p-5">
             <div className="flex items-start justify-between gap-3">
-              <CopyField label="UPI Reference (UTR)" value={txn.utr} onCopy={() => copy("UTR", txn.utr)} />
+            <CopyField label="Simulated UTR / reference" value={txn.utr} onCopy={() => copy("Simulated UTR / reference", txn.utr)} />
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${sMeta.tone}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${sMeta.dot}`} /> {sMeta.label}
               </span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
               <div>
-                <div className="text-[11px] text-muted-foreground">Transaction ID</div>
-                <button onClick={() => copy("Transaction ID", txn.txnId)} className="mt-0.5 truncate font-medium">
+                <div className="text-[11px] text-muted-foreground">App transaction reference</div>
+                <button onClick={() => copy("App transaction reference", txn.txnId)} className="mt-0.5 break-all text-left font-medium">
                   {txn.txnId}
                 </button>
               </div>
@@ -314,9 +315,13 @@ export function DetailsScreenRenderer({
 
         {show("footer") && (
           <div className="mt-6 px-5 text-center text-xs text-muted-foreground">
-            {toBank?.name ? `${toBank.name} • ` : ""}{settings.receiptPoweredBy || "Powered by UPI"}
+            {settings.appName || "Application"} · Simulated transaction
           </div>
         )}
+
+        <p className="mx-4 mt-4 rounded-lg bg-muted px-3 py-2 text-center text-[10px] font-bold text-muted-foreground">
+          TEST TRANSACTION · NOT BANK CONFIRMED · NO REAL BANK OR UPI TRANSFER WAS MADE
+        </p>
 
         {/* Bottom actions */}
         {hasAnyAction && (

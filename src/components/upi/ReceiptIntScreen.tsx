@@ -230,7 +230,7 @@ export function ReceiptIntScreen({
       )}
       {v.subtitle && (
         <p className="mt-1" style={{ fontSize: st.bodySize, color: st.mutedColor }}>
-          {isOk ? L.subtitle : sui.message}
+          {sui.message}
         </p>
       )}
     </div>
@@ -360,6 +360,9 @@ export function ReceiptIntScreen({
       >
         <AppBrandingLockup settings={settings} background={false} />
         {body}
+        <p className="rounded-lg border border-dashed border-border px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">
+          TEST / SIMULATED TRANSACTION · NOT BANK CONFIRMED · NO ACTUAL BANK OR UPI TRANSFER WAS MADE
+        </p>
         {extraSlot}
       </div>
     </div>

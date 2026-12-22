@@ -36,13 +36,13 @@ export const Route = createFileRoute("/history/")({
 const FILTERS = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"] as const;
 
 function exportTransactions(transactions: Transaction[]) {
-  const headers = ["Date", "Name", "Description", "Type", "Status", "Amount", "Transaction ID", "Reference"];
+  const headers = ["Date", "Name", "Description", "Type", "Status", "Amount", "App transaction reference", "Simulated UTR / reference"];
   const rows = transactions.map((txn) => [
     new Date(txn.createdAt).toISOString(), txn.beneficiaryName,
     txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName,
     txn.type, txn.status, txn.amount.toFixed(2), txn.txnId, txn.utr,
   ]);
-  const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+  const csv = [["SIMULATED TRANSACTIONS · NOT BANK CONFIRMED"], headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");

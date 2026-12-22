@@ -395,6 +395,11 @@ export function BnhScreen({
   if (st.bannerPosition === "top") order.push(banner);
   order.push(balanceCard);
   if (st.bannerPosition === "belowBalance") order.push(banner);
+  order.push(
+    <p className="rounded-lg border border-dashed px-3 py-2 text-center text-[10px] font-bold" style={{ borderColor: `${st.mutedColor}44`, color: st.mutedColor }}>
+      TEST / SIMULATED TRANSACTION RECORDS · NOT BANK CONFIRMED
+    </p>,
+  );
   order.push(manage, search, chips, listBlock);
   if (st.bannerPosition === "bottom") order.push(banner);
 
@@ -830,6 +835,9 @@ function DarkHistoryScreen({
 
           {searchBar}
           {chips}
+          <p className="rounded-lg border border-dashed px-3 py-2 text-center text-[10px] font-bold" style={{ borderColor: `${st.mutedColor}44`, color: st.mutedColor }}>
+            TEST / SIMULATED TRANSACTION RECORDS · NOT BANK CONFIRMED
+          </p>
 
           {list.length === 0 ? (
             <div

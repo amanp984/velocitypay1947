@@ -145,7 +145,7 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
   const dt = new Date(txn.createdAt);
   const time = dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
   const date = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
-  const pillText = `⚡  Paid in a flash  |  ${time}, ${date}`;
+  const pillText = `Test transaction  |  ${time}, ${date}`;
   ctx.font = font(500, 22);
   const pw = ctx.measureText(pillText).width + 56;
   const px = (W - pw) / 2;
@@ -323,9 +323,8 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
   ctx.font = font(500, 20);
   ctx.textAlign = "center";
   const brand = s.appName || "Application";
-  const footer = phonePe
-    ? `${brand}  •  SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED  •  ${s.phonePeConfig.receipt.footer}`
-    : `${s.receiptPoweredBy || "Powered by UPI"}  •  ${brand}`;
+  const customPhonePeFooter = phonePe ? s.phonePeConfig.receipt.footer.trim() : "";
+  const footer = `${brand}  •  SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED${customPhonePeFooter ? `  •  ${customPhonePeFooter}` : ""}`;
   ctx.fillText(footer, W / 2, cardY + cardH - (phonePe ? 92 : 30));
   if (phonePe) {
     ctx.fillStyle = "#64748b";
@@ -941,10 +940,8 @@ export async function shareReceipt(txn: Transaction, options: { demo?: boolean }
     if (nav.canShare?.({ files: [file] })) {
       await navigator.share({
         files: [file],
-        title: options.demo ? "Demo Transaction Receipt" : "Payment Receipt",
-        text: options.demo
-          ? `Simulated demo transaction for ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. No actual bank or UPI transfer was made.${referenceText}`
-          : `Paid ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}.${referenceText}`,
+        title: "Simulated Test Transaction Receipt",
+        text: `Simulated test transaction for ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. No actual bank or UPI transfer was made.${referenceText}`,
       });
       return;
     }

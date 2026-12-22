@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, Copy, HelpCircle, ReceiptText, Share2, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import { getBankByName } from "@/lib/banks";
 import { useAppSettings } from "@/lib/app-settings";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
-import { createPhonePeTransactionId } from "@/lib/phonepe-transaction-id";
 
 type ViewMode = "details" | "receipt";
 
@@ -87,6 +86,7 @@ export function NaaaviiTransactionView({
               {mode === "receipt" ? isSuccess ? "Payment successful" : status.title : "Transaction details"}
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">{dateTime}</p>
+            <p className="mt-1 text-[10px] text-muted-foreground">{status.message}</p>
           </div>
           <span className="rounded-md bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">DEMO</span>
         </header>
@@ -118,8 +118,8 @@ export function NaaaviiTransactionView({
             <h2 className="text-sm font-bold">Payment information</h2>
             <div className="mt-3 divide-y divide-border">
               <DetailRow label="Payment method" value={paymentMethodLabel(txn.paymentMethod, txn.upiId)} />
-              {txn.txnId.trim() && <DetailRow label="Transaction ID" value={txn.txnId} copy={() => void copy("Transaction ID", txn.txnId)} />}
-              {txn.utr.trim() && <DetailRow label="UTR / reference number" value={txn.utr} copy={() => void copy("Reference number", txn.utr)} />}
+              {txn.txnId.trim() && <DetailRow label="App transaction reference" value={txn.txnId} copy={() => void copy("App transaction reference", txn.txnId)} />}
+              {txn.utr.trim() && <DetailRow label="Simulated UTR / reference" value={txn.utr} copy={() => void copy("Simulated reference", txn.utr)} />}
               <DetailRow label="Date and time" value={dateTime} />
               <DetailRow label="Demo status" value={`${status.label} · simulated`} />
             </div>
@@ -185,11 +185,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
 }) {
   const settings = useAppSettings();
   const [transferOpen, setTransferOpen] = useState(true);
-  const [phonePeTransactionId, setPhonePeTransactionId] = useState<string | null>(null);
   const nav = useNavigate();
-  useEffect(() => {
-    setPhonePeTransactionId(createPhonePeTransactionId());
-  }, [txn.id]);
   const receiverBank = useBankRecord(txn.bankId) ?? getBankByName(txn.bankName);
   const senderBank = useBankRecord(txn.fromBankId) ?? getBankByName(txn.fromBankName);
   const date = new Date(txn.createdAt);
@@ -197,11 +193,12 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
   const fullDate = date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   const receiverAccount = txn.accountNumber ? maskAccount(txn.accountNumber) : "";
   const successful = txn.status === "success";
+  const status = statusUi(txn.status);
   const statusTitle = successful
     ? "Transaction Successful"
     : txn.status === "incomplete"
       ? "Incomplete Transaction"
-      : `Transaction ${status}`;
+      : `Transaction ${status.label}`;
   const headerTone = successful ? "bg-success text-success-foreground" : txn.status === "failed" ? "bg-destructive text-destructive-foreground" : "bg-warning text-foreground";
 
   const copyValue = async (label: string, value: string) => {
@@ -234,9 +231,12 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-lg font-bold">{statusTitle}</h1>
             <p className="mt-0.5 text-sm opacity-90">{time} on {fullDate}</p>
+            <p className="mt-1 text-[10px] opacity-90">{status.message}</p>
           </div>
-          <span className="shrink-0 rounded-sm border border-current/30 px-1.5 py-1 text-[9px] font-bold">{"\n"}</span>
+          <span className="shrink-0 rounded-sm border border-current/30 px-1.5 py-1 text-[9px] font-bold">DEMO</span>
         </header>
+
+        <p className="mx-3 mt-2 rounded-lg bg-muted px-3 py-2 text-center text-[10px] font-bold text-muted-foreground">SIMULATED TRANSACTION · NOT BANK CONFIRMED</p>
 
         <section className="mx-2 mt-3 rounded-xl bg-card px-4 py-4 shadow-sm">
           <h2 className="text-lg font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2>
@@ -262,11 +262,11 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
           </Button>
 
           {transferOpen && <div className="space-y-4 border-t border-border pt-3">
-            {phonePeTransactionId && <div>
-              <p className="text-xs text-muted-foreground">PhonePe Transaction ID</p>
+            {txn.txnId.trim() && <div>
+              <p className="text-xs text-muted-foreground">App transaction reference</p>
               <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 break-all text-sm font-medium">{phonePeTransactionId}</span>
-                <Button type="button" variant="ghost" size="icon" aria-label="Copy transaction ID" onClick={() => void copyValue("Transaction ID", phonePeTransactionId)} className="h-9 w-9 shrink-0 rounded-md text-primary"><Copy className="h-4 w-4" /></Button>
+                <span className="min-w-0 break-all text-sm font-medium">{txn.txnId}</span>
+                <Button type="button" variant="ghost" size="icon" aria-label="Copy app transaction reference" onClick={() => void copyValue("App transaction reference", txn.txnId)} className="h-9 w-9 shrink-0 rounded-md text-primary"><Copy className="h-4 w-4" /></Button>
               </div>
             </div>}
 
@@ -283,7 +283,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
             </div>
 
             {txn.utr.trim() && <div>
-              <p className="text-xs text-muted-foreground">UTR / reference number</p>
+              <p className="text-xs text-muted-foreground">Simulated UTR / reference</p>
               <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0 break-all text-sm">{txn.utr}</span>
                 <Button type="button" variant="ghost" size="icon" aria-label="Copy UTR" onClick={() => void copyValue("UTR", txn.utr)} className="h-9 w-9 shrink-0 rounded-md text-primary"><Copy className="h-4 w-4" /></Button>
@@ -313,8 +313,7 @@ function PurePhoneTransactionView({ txn, mode, extraSlot, previewMode = false }:
         </div>
 
         <p className="mx-auto mt-5 max-w-sm px-6 text-center text-xs leading-relaxed text-muted-foreground">
-          Powered by UPI 
-  
+          {settings.appName || "Application"} · Simulated transaction · Not bank confirmed
         </p>
       </main>
     </div>

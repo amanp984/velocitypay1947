@@ -99,3 +99,8 @@
 - [x] Add independently editable History-row, monthly-summary, transaction-card, support, and status presentation layers; keep the History simulation notice locked
 - [x] Verify search, filters, CSV export, saved amounts/banks/statuses, copy, support navigation, and responsive layouts at 320/390/430px and desktop using intercepted fixtures only
 - [ ] Verify the updated screens in an Android APK after the user provides the APK or native project; file request is pending
+- [x] Generate unique, persistent application references in Lovable Cloud for new test transactions; preserve existing transaction rows and references
+- [x] Reuse the saved application reference and underlying status across customer details, results, history, receipts, and statement exports
+- [x] Add fixed test-only status descriptions and disclosures across payment, transaction, balance/history, receipt, and export surfaces
+- [x] Verify four status outcomes, reference stability after reload, PHONE PE History CSV, statement CSV/PDF contents, mobile width, and zero writes with intercepted fixtures
+- [x] Confirm statement PDF text extraction includes complete application references and the fixed simulation notice; visual screenshots were not created

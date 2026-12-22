@@ -120,7 +120,6 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
       payment_method: viaUpi ? "upi" : "bank_transfer",
       amount: pick(AMOUNTS),
       utr,
-      transaction_id: randomUtr(),
       status,
       type,
       note: null,

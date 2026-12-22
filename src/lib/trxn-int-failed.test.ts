@@ -49,7 +49,7 @@ describe("TRXN INT failed presets", () => {
     assert.equal(normalizeTxnStatus(""), "pending");
     assert.equal(statusUi("failed").label, "Failed");
     assert.equal(statusUi("incomplete").title, "Incomplete Transaction");
-    assert.equal(statusUi("incomplete").message, "Transaction not completed.");
+    assert.equal(statusUi("incomplete").message, "This test transaction was not completed; no real bank or UPI transfer was made.");
     assert.equal(statusUi("processing").color, "#b7791f");
     assert.notEqual(statusUi("incomplete").label, statusUi("success").label);
   });

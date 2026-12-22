@@ -29,6 +29,7 @@ export type Database = {
           is_primary: boolean
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           account_number: string
           account_type?: string
@@ -71,7 +72,7 @@ export type Database = {
         Row: {
           accent: string
           created_at: string
-          extras: Json
+          extras: NonNullable<Json>
           id: string
           receipt_bank_name: string
           receipt_footer: string
@@ -81,10 +82,11 @@ export type Database = {
           theme_mode: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent?: string
           created_at?: string
-          extras?: Json
+          extras?: NonNullable<Json>
           id?: string
           receipt_bank_name?: string
           receipt_footer?: string
@@ -97,7 +99,7 @@ export type Database = {
         Update: {
           accent?: string
           created_at?: string
-          extras?: Json
+          extras?: NonNullable<Json>
           id?: string
           receipt_bank_name?: string
           receipt_footer?: string
@@ -120,6 +122,7 @@ export type Database = {
           logo_url: string | null
           short: string
         }
+        ComputedFields: never
         Insert: {
           bank_name: string
           category?: string
@@ -154,6 +157,7 @@ export type Database = {
           nickname: string | null
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           account_holder: string
           account_number: string
@@ -193,6 +197,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -210,6 +215,7 @@ export type Database = {
       transactions: {
         Row: {
           amount: number
+          app_reference: string | null
           beneficiary_id: string | null
           created_at: string
           id: string
@@ -230,8 +236,10 @@ export type Database = {
           type: string
           utr: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
+          app_reference?: string | null
           beneficiary_id?: string | null
           created_at?: string
           id?: string
@@ -254,6 +262,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          app_reference?: string | null
           beneficiary_id?: string | null
           created_at?: string
           id?: string
@@ -297,6 +306,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -336,6 +346,7 @@ export type Database = {
         }
         Returns: {
           amount: number
+          app_reference: string | null
           beneficiary_id: string | null
           created_at: string
           id: string

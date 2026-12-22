@@ -39,6 +39,7 @@ import { PromoBanner } from "@/components/upi/PromoBanner";
 import { rupeesInWords } from "@/lib/amount-in-words";
 import { shareReceipt } from "@/lib/receipt-image";
 import { statusMeta } from "@/lib/screen-config";
+import { statusUi } from "@/lib/txn-status";
 import type { AppSettings } from "@/lib/app-settings";
 import { normalizeSizeLayout, scaleStyle, screenScale, useScreenScale } from "@/lib/size-layout";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
@@ -221,7 +222,14 @@ export function TrxnIntReceipt({
         fontFamily: fontFamily(st.titleFont),
       }}
     >
-      <div className={previewMode ? "w-full pb-6" : "w-full max-w-md pb-10"}>{body}{extraSlot && <div className="px-4 pb-5">{extraSlot}</div>}</div>
+      <div className={previewMode ? "w-full pb-6" : "w-full max-w-md pb-10"}>
+        {body}
+        <p className="mx-auto max-w-md px-4 text-center text-xs text-muted-foreground">{statusUi(txn.status).message}</p>
+        <p className="mx-auto max-w-md px-4 py-3 text-center text-[10px] font-bold text-muted-foreground">
+          TEST / SIMULATED TRANSACTION · NOT BANK CONFIRMED · NO ACTUAL BANK OR UPI TRANSFER WAS MADE
+        </p>
+        {extraSlot && <div className="px-4 pb-5">{extraSlot}</div>}
+      </div>
     </div>
   );
 }

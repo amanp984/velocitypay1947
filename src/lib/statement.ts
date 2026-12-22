@@ -111,6 +111,7 @@ export function buildStatementCsv(
   const totals = statementTotals(rows);
   const lines: string[] = [];
   lines.push(esc("ACCOUNT STATEMENT"));
+  lines.push(esc("TEST / SIMULATED TRANSACTION RECORDS · NOT BANK CONFIRMED · NO ACTUAL BANK OR UPI TRANSFER WAS MADE"));
   lines.push(esc(`Account holder: ${account.holderName}`));
   lines.push(esc(`Account: ${account.bankName} ${maskAccount(account.accountNumber)}`));
   lines.push(esc(`Filter: ${meta.filterLabel}`));
@@ -135,8 +136,8 @@ export function buildStatementCsv(
       "Bank",
       "Account (masked)",
       "UPI ID",
-      "UTR",
-      "Transaction ID",
+       "Simulated UTR / reference",
+       "App transaction reference",
       "Status",
       "Payment Mode",
       "Remarks",

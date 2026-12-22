@@ -180,7 +180,7 @@ function PinScreen() {
 
         {/* PIN entry */}
         <div className="px-5 pt-10 text-center">
-          <div className="text-sm tracking-wide text-foreground/80">{paytm ? "ENTER 4-DIGIT DEMO PAYMENT PIN" : "ENTER 4-DIGIT UPI PIN"}</div>
+          <div className="text-sm tracking-wide text-foreground/80">ENTER 4-DIGIT DEMO PAYMENT PIN</div>
           <div className="mt-8 flex justify-center gap-6">
             {[0, 1, 2, 3].map((i) => (
               <span
@@ -200,7 +200,7 @@ function PinScreen() {
             <b className="uppercase">{draft.recipientName}</b>
           </div>
         </div>
-        {paytm && <p className="mx-5 mt-3 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">THIS TEST FLOW CREATES A SIMULATED APP RECORD ONLY.</p>}
+        <p className="mx-5 mt-3 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">TEST FLOW ONLY · NO REAL UPI PIN OR BANK TRANSFER</p>
 
         <div className="flex-1" />
 

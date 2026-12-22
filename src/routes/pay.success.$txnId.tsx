@@ -29,6 +29,7 @@ import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PaytmTransactionScreen } from "@/components/upi/PaytmInterface";
+import { statusUi } from "@/lib/txn-status";
 
 
 export const Route = createFileRoute("/pay/success/$txnId")({
@@ -224,6 +225,16 @@ function copyText(label: string, val: string) {
   try { navigator.clipboard.writeText(val); toast.success(`${label} copied`); } catch { /* preview mode */ }
 }
 
+function SimulationDisclosure({ txn, className = "" }: { txn: Transaction; className?: string }) {
+  return (
+    <div className={`text-center text-[10px] leading-relaxed ${className}`}>
+      <p>{statusUi(txn.status).message}</p>
+      <p className="mt-1 font-bold">TEST TRANSACTION · NOT BANK CONFIRMED · NO REAL BANK OR UPI TRANSFER WAS MADE</p>
+      <p className="mt-1 break-all">App reference · {txn.txnId}</p>
+    </div>
+  );
+}
+
 /* =============== Interface 1 – Current FreedomPay (green) ================ */
 function TemplateFreedomPay({ txn, settings, cfg, showSave, onSaveBenf, onDismissSave, previewMode }: TplProps) {
   const { time, date } = useFormatted(txn);
@@ -250,6 +261,7 @@ function TemplateFreedomPay({ txn, settings, cfg, showSave, onSaveBenf, onDismis
               <span className="opacity-90">{time}, {date}</span>
             </div>
           )}
+          <SimulationDisclosure txn={txn} className="mx-5 mt-3 text-white/80" />
           <div className="success-card mx-5 mt-5 rounded-3xl p-6 text-center" style={{ backgroundColor: cardBg }}>
             {s.paidTo && <div className="font-bold text-lg">{txn.beneficiaryName}</div>}
             {s.receiverDetails && (
@@ -325,6 +337,7 @@ function TemplatePhonePe({ txn, settings, cfg, previewMode }: TplProps) {
           <h1 className="mt-4 text-lg font-semibold">{settings.successMessage}</h1>
           {s.amount && <div className="mt-2 text-4xl font-bold">{formatINR(txn.amount)}</div>}
           {s.dateTime && <div className="mt-2 text-xs opacity-80">{time} · {date}</div>}
+          <SimulationDisclosure txn={txn} className="mt-3 text-primary-foreground/80" />
         </div>
         <div className="flex-1 px-5 pt-5 space-y-4">
           {s.paidTo && (
@@ -396,6 +409,7 @@ function TemplateNavi({ txn, settings, cfg, previewMode }: TplProps) {
           </div>
           <h1 className="mt-5 text-lg font-medium text-muted-foreground">{settings.successMessage}</h1>
           {s.amount && <div className="mt-1 text-3xl font-bold">{formatINR(txn.amount)}</div>}
+          <SimulationDisclosure txn={txn} className="mt-3 px-5 text-muted-foreground" />
         </div>
         <div className="mx-5 rounded-2xl bg-muted/50 p-5 space-y-3 text-sm">
           {s.paidTo && <Row k="To" v={txn.beneficiaryName} />}
@@ -445,6 +459,7 @@ function TemplateGPay({ txn, settings, cfg, previewMode }: TplProps) {
           </div>
           <h1 className="mt-4 text-xl font-semibold">{settings.successMessage}</h1>
           {s.dateTime && <div className="mt-1 text-xs text-muted-foreground">{time} · {date}</div>}
+          <SimulationDisclosure txn={txn} className="mt-3 px-5 text-muted-foreground" />
         </div>
         <div className="mx-5 rounded-3xl bg-white shadow-sm p-6 text-center">
           {s.paidTo && <div className="text-sm text-muted-foreground">Paid to</div>}
@@ -514,6 +529,7 @@ function TemplateCustom({ txn, settings, cfg, previewMode }: TplProps) {
           </div>
           <h1 className="mt-6 text-3xl font-bold tracking-tight">{settings.successMessage}</h1>
           {s.amount && <div className="mt-2 text-2xl font-semibold text-muted-foreground">{formatINR(txn.amount)}</div>}
+          <SimulationDisclosure txn={txn} className="mt-3 pr-6 text-muted-foreground" />
         </div>
         <div className="mx-6 mt-6 rounded-2xl border border-border p-5 space-y-3 text-sm">
           {s.paidTo && (

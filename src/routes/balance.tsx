@@ -174,6 +174,9 @@ export function BalanceScreenRenderer({
 
   const body = (
     <div className="space-y-4 px-5 pb-10">
+      <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-[10px] font-bold text-muted-foreground">
+        DEMO BALANCE AND TEST TRANSACTIONS · NOT BANK CONFIRMED
+      </p>
       {sc.balanceSections.map((s) =>
         on(s.id) && blocks[s.id] ? <div key={s.id}>{blocks[s.id]}</div> : null,
       )}

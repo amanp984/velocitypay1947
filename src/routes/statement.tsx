@@ -98,6 +98,9 @@ function StatementPage() {
         </div>
 
         <div className="screen-pad grid gap-4 pb-12">
+          <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-[10px] font-bold text-muted-foreground">
+            TEST / SIMULATED TRANSACTION RECORDS · NOT BANK CONFIRMED
+          </p>
           {/* Account summary card */}
           <div className="rounded-3xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-3">

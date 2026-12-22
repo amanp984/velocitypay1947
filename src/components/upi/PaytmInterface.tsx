@@ -14,6 +14,7 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { buildDraftFrom, setDraft, setPrimaryAccount, useAccounts, useBeneficiaries, formatINR, maskAccount, type Beneficiary, type MyAccount, type Transaction, useTransactions } from "@/lib/upi-store";
 import { maskUpiId, paymentMethodLabel } from "@/lib/upi-recipient";
+import { statusUi } from "@/lib/txn-status";
 import { renderReceiptImage, shareReceipt } from "@/lib/receipt-image";
 import { getPaytmScreenLayers, isRequiredPaytmDisclosure, type PaytmLayer, type PaytmRoute, type PaytmScreenId } from "@/lib/paytm-config";
 import { summarizePaytmMonths } from "@/lib/paytm-history";
@@ -531,9 +532,9 @@ export function PaytmHistoryScreen({ settings, transactions }: { settings: AppSe
   });
   const months = summarizePaytmMonths(filtered);
   const downloadStatement = () => {
-    const header = ["Date", "Name", "Description", "Type", "Status", "Amount", "Transaction ID", "Reference"];
+    const header = ["Date", "Name", "Description", "Type", "Status", "Amount", "App transaction reference", "Simulated UTR / reference"];
     const rows = filtered.map((txn) => [new Date(txn.createdAt).toISOString(), txn.beneficiaryName, txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName, txn.type, txn.status, txn.amount.toFixed(2), txn.txnId, txn.utr]);
-    const csv = [header, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+    const csv = [["SIMULATED TRANSACTIONS · NOT BANK CONFIRMED"], header, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -642,11 +643,12 @@ export function PaytmTransactionScreen({ settings, txn, receipt = false, extraSl
     <header className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3"><Link to="/history" aria-label="Back to history" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><ArrowLeft className="h-4 w-4" /></Link><PaytmBrand settings={settings} compact /></header>
     {view === "receipt" && <div className="mt-3"><Button type="button" variant="outline" onClick={() => setView(returnView)}>Back to {returnView === "result" ? "payment result" : "details"}</Button></div>}
 
+    <p className="mt-3 rounded-xl border border-border bg-card px-3 py-2 text-center text-xs text-muted-foreground">{statusUi(txn.status).message}</p>
     <div className="mt-4"><PaytmPreviewCanvas settings={settings} screen={screen} previewMode={false} transaction={txn} /></div>
 
     {view === "result" && extraSlot}
     {view === "result" && failed && <div className={`mt-4 rounded-2xl border bg-card p-4 ${preset.layout === "card" ? "border-2 shadow-md" : ""}`} style={{ borderColor: `${preset.accentColor}40` }}><p className="text-sm font-semibold" style={{ color: preset.accentColor }}>{layer("failure.reason")?.content ?? preset.reason}</p><p className="mt-2 text-xs text-muted-foreground">{preset.supportText}</p>{preset.layout === "support" && <Link to="/alerts" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary"><CircleHelp className="h-4 w-4" />Open support</Link>}</div>}
-    {view === "result" && pending && <p className="mt-4 rounded-2xl border border-dashed border-border bg-card p-4 text-center text-xs text-muted-foreground">This saved status is pending or processing, not a bank confirmation. Viewing this screen does not change it.</p>}
+    {view === "result" && pending && <p className="mt-4 rounded-2xl border border-dashed border-border bg-card p-4 text-center text-xs text-muted-foreground">{txn.status === "pending" ? "Awaiting a saved test outcome; no bank confirmation is connected." : "This test transaction is still processing. Its saved status changes only when the record is updated."} Viewing this screen does not change the saved status.</p>}
 
     {view === "details" && <section className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
       <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)} className="flex min-h-11 w-full items-center justify-between px-4 text-sm font-semibold">{moreOpen ? "Hide more details" : "More details"}<ArrowRight className={`h-4 w-4 transition-transform ${moreOpen ? "rotate-90" : ""}`} /></button>
@@ -657,8 +659,8 @@ export function PaytmTransactionScreen({ settings, txn, receipt = false, extraSl
       {view === "result" && <Button type="button" variant="outline" onClick={() => setView("details")}><ReceiptText className="h-4 w-4" />Transaction details</Button>}
       {view === "details" && <Button type="button" variant="outline" onClick={() => setView("result")}><ArrowRight className="h-4 w-4" />Payment result</Button>}
       {view !== "receipt" && <Button type="button" variant="outline" onClick={openReceipt}><ReceiptText className="h-4 w-4" />View receipt</Button>}
-      <Button type="button" variant="outline" onClick={() => void copy("Transaction ID", txn.txnId)}><Copy className="h-4 w-4" />Copy ID</Button>
-      <Button type="button" variant="outline" onClick={() => void copy("Reference", txn.utr)}><Copy className="h-4 w-4" />Copy reference</Button>
+      <Button type="button" variant="outline" onClick={() => void copy("App transaction reference", txn.txnId)}><Copy className="h-4 w-4" />Copy app reference</Button>
+      <Button type="button" variant="outline" onClick={() => void copy("Simulated reference", txn.utr)}><Copy className="h-4 w-4" />Copy simulated reference</Button>
       <Button type="button" variant="outline" onClick={() => void download()}><Download className="h-4 w-4" />Download receipt</Button>
       <Button type="button" variant="outline" onClick={() => void share()} disabled={sharing}><Share2 className="h-4 w-4" />{sharing ? "Preparing…" : "Share receipt"}</Button>
       <Button type="button" variant="outline" onClick={payAgain}><RefreshCw className="h-4 w-4" />{failed ? preset.retryLabel : "Pay again"}</Button>

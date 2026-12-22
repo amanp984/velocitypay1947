@@ -132,9 +132,10 @@ export function TransferAnimation({
       <div className={sheet ? "mt-2 text-center" : "absolute inset-x-0 bottom-24 text-center"}
         style={{ animation: "upi-fade-up 0.4s ease-out both" }}>
         <div className="text-base font-semibold text-foreground">
-          {phase === "success" ? (L?.popupSuccessTitle ?? "Payment Successful") : (L?.popupWaitTitle ?? "Please wait...")}
+          {phase === "success" ? `Test · ${L?.popupSuccessTitle ?? "Payment Successful"}` : (L?.popupWaitTitle ?? "Please wait...")}
         </div>
         <div className="mt-1 text-sm text-muted-foreground">{L?.popupWaitSubtitle ?? "Do not close the app"}</div>
+        <div className="mt-1 text-[10px] font-semibold text-muted-foreground">SIMULATED TRANSACTION · NO REAL BANK OR UPI TRANSFER</div>
       </div>
     </>
   );

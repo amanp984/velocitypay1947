@@ -94,6 +94,8 @@ export async function buildStatementPdf(
     doc.text(`Statement period: ${period}`, M, 80);
     doc.text(`Generated: ${generated}`, W - M, 66, { align: "right" });
     doc.text(`Filter: ${meta.filterLabel}`, W - M, 80, { align: "right" });
+    doc.setFontSize(7);
+    doc.text("TEST / SIMULATED TRANSACTION RECORDS · NOT BANK CONFIRMED", M, 92);
   };
 
   const drawFooter = () => {
@@ -164,7 +166,8 @@ export async function buildStatementPdf(
   const cols = [
     { key: "date", label: "Date / Time", w: 74 },
     { key: "desc", label: "Description", w: 132 },
-    { key: "utr", label: "UTR / Mode", w: 92 },
+    { key: "utr", label: "Sim UTR", w: 92 },
+    { key: "appRef", label: "App Reference", w: 132 },
     { key: "status", label: "Status", w: 58 },
     { key: "debit", label: "Debit", w: 62, right: true },
     { key: "credit", label: "Credit", w: 62, right: true },
@@ -235,10 +238,16 @@ export async function buildStatementPdf(
     // utr / mode
     doc.setFontSize(7.5);
     doc.setTextColor(INK[0], INK[1], INK[2]);
-    doc.text(`UTR ${t.utr}`, x + 6, y + 13);
+    doc.text(`Sim UTR ${t.utr}`, x + 6, y + 13);
     doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
     doc.text(txnMode(t), x + 6, y + 24);
     x += cols[2].w;
+
+    // Application-owned reference; the separate UTR field remains above.
+    doc.setFontSize(6.5);
+    doc.setTextColor(INK[0], INK[1], INK[2]);
+    doc.text(t.txnId, x + 6, y + 19);
+    x += cols[3].w;
 
     // status badge
     const label = sui.label;
@@ -247,36 +256,36 @@ export async function buildStatementPdf(
     const rgb = hexToRgb(sui.color);
     const tint = hexToRgb(sui.tint) ?? [240, 244, 246];
     doc.setFillColor(tint[0], tint[1], tint[2]);
-    doc.roundedRect(x + 6, y + 8, Math.min(bw, cols[3].w - 10), 14, 7, 7, "F");
+    doc.roundedRect(x + 6, y + 8, Math.min(bw, cols[4].w - 10), 14, 7, 7, "F");
     doc.setTextColor(rgb?.[0] ?? 40, rgb?.[1] ?? 40, rgb?.[2] ?? 40);
     doc.setFont("helvetica", "bold");
     doc.text(label, x + 12, y + 18);
-    x += cols[3].w;
+    x += cols[4].w;
 
     // debit / credit
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
     if (!credit) {
       doc.setTextColor(DEBIT[0], DEBIT[1], DEBIT[2]);
-      doc.text(`- ${money(t.amount)}`, x + cols[4].w - 6, y + 19, { align: "right" });
-    } else {
-      doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
-      doc.text("—", x + cols[4].w - 6, y + 19, { align: "right" });
-    }
-    x += cols[4].w;
-    if (credit) {
-      doc.setTextColor(CREDIT[0], CREDIT[1], CREDIT[2]);
-      doc.text(`+ ${money(t.amount)}`, x + cols[5].w - 6, y + 19, { align: "right" });
+      doc.text(`- ${money(t.amount)}`, x + cols[5].w - 6, y + 19, { align: "right" });
     } else {
       doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
       doc.text("—", x + cols[5].w - 6, y + 19, { align: "right" });
     }
     x += cols[5].w;
+    if (credit) {
+      doc.setTextColor(CREDIT[0], CREDIT[1], CREDIT[2]);
+      doc.text(`+ ${money(t.amount)}`, x + cols[6].w - 6, y + 19, { align: "right" });
+    } else {
+      doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
+      doc.text("—", x + cols[6].w - 6, y + 19, { align: "right" });
+    }
+    x += cols[6].w;
 
     // balance
     doc.setTextColor(INK[0], INK[1], INK[2]);
     doc.setFont("helvetica", "normal");
-    doc.text(money(t.balanceAfter), x + cols[6].w - 6, y + 19, { align: "right" });
+    doc.text(money(t.balanceAfter), x + cols[7].w - 6, y + 19, { align: "right" });
 
     y += rowH;
   }

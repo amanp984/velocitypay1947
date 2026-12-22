@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { applyBankLogo, getBank as getBankFromCatalog, getBankByName } from "@/lib/banks";
 import { syncBank } from "@/lib/bank-sync.functions";
 import { normalizeTxnStatus } from "@/lib/txn-status";
+import { resolveTransactionReference } from "@/lib/transaction-reference";
 
 /* -------- Types -------- */
 export type Beneficiary = {
@@ -217,6 +218,7 @@ type DBTxn = {
   payment_method?: string | null;
   amount: number | string;
   utr: string;
+  app_reference: string | null;
   transaction_id: string;
   status: string;
   type: string;
@@ -274,7 +276,7 @@ function mapTxn(r: DBTxn): Transaction {
     bankId: r.receiver_bank_id ?? "",
     bankName: r.receiver_bank ?? bankNameFor(r.receiver_bank_id ?? ""),
     utr: r.utr,
-    txnId: r.transaction_id,
+    txnId: resolveTransactionReference(r.app_reference, r.transaction_id),
     note: r.note ?? undefined,
     fromBankId: r.sender_bank_id ?? undefined,
     fromBankName: r.sender_bank_name ?? undefined,
@@ -1013,7 +1015,6 @@ export async function updateTransaction(
     type: "sent" | "received";
     status: string;
     utr: string;
-    txnId: string;
     createdAt: number;
     fromBankId: string;
     fromBankName: string;
@@ -1032,7 +1033,6 @@ export async function updateTransaction(
   if (patch.type !== undefined) dbPatch.type = patch.type;
   if (patch.status !== undefined) dbPatch.status = patch.status;
   if (patch.utr !== undefined) dbPatch.utr = patch.utr;
-  if (patch.txnId !== undefined) dbPatch.transaction_id = patch.txnId;
   if (patch.createdAt !== undefined) dbPatch.created_at = new Date(patch.createdAt).toISOString();
   if (patch.fromBankId !== undefined) dbPatch.sender_bank_id = patch.fromBankId || null;
   if (patch.fromBankName !== undefined) dbPatch.sender_bank_name = patch.fromBankName;

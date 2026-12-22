@@ -210,7 +210,6 @@ export async function applyScheduledRule(
   await updateTransaction(txn.id, {
     status: rule.status,
     utr,
-    txnId: utr,
     createdAt: rule.at,
     ...(rule.remark ? { note: rule.remark } : {}),
   });

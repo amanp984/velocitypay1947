@@ -64,13 +64,16 @@ export function PaymentResultScreen({
         </div>
 
         <div className="screen-pad grid gap-3 py-5">
+          <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-[10px] font-bold text-muted-foreground">
+            TEST TRANSACTION · NOT BANK CONFIRMED · NO REAL BANK OR UPI TRANSFER WAS MADE
+          </p>
           <div className="rounded-2xl border border-border bg-card p-4">
             <Row k="To" v={txn.beneficiaryName} bold />
             <Row k={txn.upiId ? "UPI ID" : "Account"} v={receiver} />
             <Row k="From" v={`${txn.fromBankName ?? ""} ${txn.fromAccountMasked ?? ""}`.trim() || "-"} />
             <Row k="Mode" v={txnMode(txn)} />
-            {showUtr && <Row k="UTR" v={txn.utr} />}
-            <Row k="Transaction ID" v={txn.txnId} />
+            {showUtr && <Row k="Simulated UTR / reference" v={txn.utr} />}
+            <Row k="App transaction reference" v={txn.txnId} />
             <div className="flex items-center justify-between gap-3 py-1.5">
               <span className="text-sm text-muted-foreground">Status</span>
               <span
@@ -82,6 +85,14 @@ export function PaymentResultScreen({
             </div>
             <Row k="Remarks" v={txn.note ?? ""} />
           </div>
+
+          {txn.status === "failed" && (
+            <section className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
+              <p className="font-semibold text-destructive">Failure reason</p>
+              <p className="mt-1 text-foreground/80">{txn.note?.trim() || "This test transaction was marked failed."}</p>
+              <p className="mt-2 text-xs text-muted-foreground">Next step: review the saved record in History before trying again.</p>
+            </section>
+          )}
 
           {!previewMode && (
             <>

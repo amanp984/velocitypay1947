@@ -86,7 +86,7 @@ function AmountScreen() {
             {draft.upiId ?? `${draft.bankName} • xx${draft.accountNumber?.slice(-4)}`}
           </p>
           {!draft.upiId && draft.ifsc && <p className="text-xs text-muted-foreground">IFSC: {draft.ifsc}</p>}
-          <p className="mt-2 rounded-full bg-muted px-3 py-1 text-[11px] text-muted-foreground">{"\n"}</p>
+          <p className="mt-2 rounded-full bg-muted px-3 py-1 text-[10px] font-semibold text-muted-foreground">TEST PAYMENT ONLY · NO REAL BANK OR UPI TRANSFER</p>
         </div>
 
         <div className="mt-8 text-center">
@@ -106,8 +106,6 @@ function AmountScreen() {
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </span>
         </div>
-
-        {paytm && <p className="mt-4 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">TEST PAYMENT ONLY · No real bank or UPI transfer will be made.</p>}
 
         <div className="mt-6 rounded-3xl bg-card shadow-card border border-border overflow-hidden">
           <Keypad onKey={press} />
