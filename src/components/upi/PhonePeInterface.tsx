@@ -342,7 +342,6 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
           <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{config.copy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
-        <PhonePeEditorLayer id="home.balanceLabel"><span className="relative z-10 mx-auto rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-4 py-2 text-[11px] font-bold">DEMO BALANCE · NO BANK CONNECTION</span></PhonePeEditorLayer>
       </section></PhonePeEditorLayer>
 
       {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} titleId="home.transfersTitle" actionId="home.transfers.action" actionLabel="Refer → ₹1200" actionTo="/explore">
