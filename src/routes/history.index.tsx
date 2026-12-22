@@ -130,6 +130,7 @@ function TrxnIntHistoryRow({ txn, style, visibility, previewMode = false }: { tx
       {visibility.receiverName && <span className="block truncate font-semibold">{txn.beneficiaryName}</span>}
       {(visibility.receiverAccount || visibility.receiverBank) && <span className="block truncate text-xs" style={{ color: style.mutedColor }}>{visibility.receiverBank ? receiverBank?.name ?? txn.bankName : ""}{visibility.receiverBank && visibility.receiverAccount ? " · " : ""}{visibility.receiverAccount ? receiverId : ""}</span>}
       {(visibility.date || visibility.time) && <span className="mt-1 block truncate text-[11px]" style={{ color: style.mutedColor }}>{visibility.date ? date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}{visibility.date && visibility.time ? " · " : ""}{visibility.time ? date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }) : ""}</span>}
+      <span className="mt-1 block truncate text-[10px]" style={{ color: style.mutedColor }}>App reference · {txn.txnId}</span>
       {txn.type === "sent" && (visibility.senderBank || visibility.senderAccount) && <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[10px]" style={{ color: style.mutedColor }}>Debited from {visibility.senderLogo && <BankLogo bank={senderBank} size="sm" />} {visibility.senderBank ? txn.fromBankName || senderBank?.name || "Bank" : ""}{visibility.senderBank && visibility.senderAccount ? " · " : ""}{visibility.senderAccount ? txn.fromAccountMasked || "Account" : ""}</span>}
       {visibility.utr && txn.utr && <span className="block truncate text-[10px]" style={{ color: style.mutedColor }}>Reference {txn.utr}</span>}
     </span>
@@ -227,6 +228,7 @@ export function HistoryScreenRenderer({
           </div>
           {t.upiId && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{maskUpiId(t.upiId)}</div>}
           <div className="mt-0.5 text-[11px] text-muted-foreground">{date} · {time}</div>
+      <div className="mt-0.5 truncate text-[10px] text-muted-foreground">App reference · {t.txnId}</div>
           <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.tone}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} /> {meta.label}
           </span>

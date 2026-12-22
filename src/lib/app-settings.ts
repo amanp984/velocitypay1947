@@ -388,7 +388,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
       bankingName: "Banking Name",
       bankAccount: "Bank Account",
       verification: "Demo information · not bank verified",
-      transactionId: "Demo Transaction ID",
+      transactionId: "Application transaction reference",
       reference: "Simulated UTR / reference number",
       debitedFrom: "Debited from",
       paymentMethod: "Payment method",

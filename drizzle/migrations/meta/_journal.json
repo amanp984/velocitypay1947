@@ -78,6 +78,20 @@
       "when": 1797968698182,
       "tag": "0010_generate_payment_reference_in_database",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797970719241,
+      "tag": "0011_random_transaction_reference",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797971004048,
+      "tag": "0012_retire_reference_counter",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,9 @@ import { resolveTransactionReference } from "./transaction-reference";
 
 describe("saved application transaction references", () => {
   it("prefers the persistent application reference over the legacy field", () => {
-    assert.equal(resolveTransactionReference("APP0000000000000001", "1947476863324"), "APP0000000000000001");
+    const savedReference = "T2612222033373019547727";
+    assert.match(savedReference, /^T\d{22}$/);
+    assert.equal(resolveTransactionReference(savedReference, "1947476863324"), savedReference);
   });
 
   it("preserves existing legacy references when no application reference exists", () => {

@@ -1,0 +1,2 @@
+COMMENT ON SEQUENCE public.transactions_app_reference_seq IS
+  'DEPRECATED: replaced by cryptographically generated transaction references in the assign_transaction_app_reference trigger; retained without changing existing records.';

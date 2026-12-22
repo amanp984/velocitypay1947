@@ -82,6 +82,11 @@ describe("PHONE PE visual editor layout", () => {
     assert.equal(resolvePhonePeEditorElement(details, "details", "details.card").y, 8);
   });
 
+  it("registers the saved application reference on Home and every History row", () => {
+    assert.ok(PHONE_PE_EDITOR_LAYERS.home.some((layer) => layer.id === "home.latestReference.value"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.reference"));
+  });
+
   it("keeps simulated-payment disclosure layers visible, locked, and uneditable", () => {
     const config = normalizePhonePeEditor({
       elements: { home: { "home.disclosure": { visible: false, locked: false, content: "" } } },

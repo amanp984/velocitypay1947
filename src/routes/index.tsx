@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/app-settings";
 import { HomeScreenRenderer } from "@/components/upi/HomeScreen";
+import { useTransactions, type Transaction } from "@/lib/upi-store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,5 +19,9 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const s = useAppSettings();
-  return <HomeScreenRenderer settings={s} />;
+  const recentTransaction = useTransactions().reduce<Transaction | undefined>(
+    (latest, txn) => (!latest || txn.createdAt > latest.createdAt ? txn : latest),
+    undefined,
+  );
+  return <HomeScreenRenderer settings={s} {...(recentTransaction ? { recentTransaction } : {})} />;
 }

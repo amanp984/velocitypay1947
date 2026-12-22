@@ -576,7 +576,7 @@ function DarkHistoryScreen({
           )}
           {v.txnIdLine && (
             <div className="truncate" style={{ fontSize: st.dateSize, color: st.mutedColor }}>
-              ID {t.txnId}
+              App reference · {t.txnId}
             </div>
           )}
         </div>

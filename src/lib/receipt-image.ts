@@ -10,7 +10,6 @@ import { maskPhonePeAccount } from "@/lib/pure-phone-history";
 import { fontFamily as trxnFontFamily, type FailedPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
 import { resolveTransactionInterface } from "@/lib/transaction-interface";
 import { paymentMethodLabel } from "@/lib/upi-recipient";
-import upiPoweredStrip from "@/assets/upi-powered-strip.png.asset.json";
 
 import bannerCashback from "@/assets/receipt-banners/cashback.png";
 import bannerCreditCard from "@/assets/receipt-banners/credit-card.png";
@@ -223,7 +222,7 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
   const rows: Array<[string, string]> = [
     ...(showTransaction ? [["Amount in Words", rupeesInWords(txn.amount)] as [string, string]] : []),
     ...(phonePe && s.phonePeConfig.receipt.showBankingInfo && txn.accountNumber ? [[s.phonePeConfig.receipt.labels.bankingName, txn.beneficiaryName] as [string, string], [s.phonePeConfig.receipt.labels.bankAccount, maskPhonePeAccount(txn.accountNumber)] as [string, string], [s.phonePeConfig.receipt.labels.verification, "Demo only · not bank verified"] as [string, string]] : []),
-    ...(showTransaction ? [[phonePe ? s.phonePeConfig.receipt.labels.transactionId : "Transaction ID", txn.txnId] as [string, string]] : []),
+    ...(showTransaction ? [[phonePe && s.phonePeConfig.receipt.labels.transactionId === "Demo Transaction ID" ? "Application transaction reference" : phonePe ? s.phonePeConfig.receipt.labels.transactionId : "Transaction ID", txn.txnId] as [string, string]] : []),
     ...(showTransaction && txn.utr.trim() ? [[phonePe ? s.phonePeConfig.receipt.labels.reference : "Simulated Reference", txn.utr] as [string, string]] : []),
     ...(phonePe && s.phonePeConfig.receipt.showDateTime ? [[s.phonePeConfig.receipt.labels.dateTime, `${date} · ${time}`] as [string, string]] : []),
     ...(phonePe && s.phonePeConfig.receipt.showPaymentMethod ? [[s.phonePeConfig.receipt.labels.paymentMethod, `${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`] as [string, string]] : []),
@@ -325,21 +324,7 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
   const brand = s.appName || "Application";
   const customPhonePeFooter = phonePe ? s.phonePeConfig.receipt.footer.trim() : "";
   const footer = `${brand}  •  SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED${customPhonePeFooter ? `  •  ${customPhonePeFooter}` : ""}`;
-  ctx.fillText(footer, W / 2, cardY + cardH - (phonePe ? 92 : 30));
-  if (phonePe) {
-    ctx.fillStyle = "#64748b";
-    ctx.font = font(500, 20);
-    ctx.fillText(s.phonePeConfig.receipt.labels.poweredBy, W / 2, cardY + cardH - 60);
-    const poweredImage = await loadImage(upiPoweredStrip.url);
-    if (poweredImage) {
-      const maxWidth = 180;
-      const maxHeight = 30;
-      const scale = Math.min(maxWidth / poweredImage.width, maxHeight / poweredImage.height);
-      const width = poweredImage.width * scale;
-      const height = poweredImage.height * scale;
-      ctx.drawImage(poweredImage, (W - width) / 2, cardY + cardH - 48, width, height);
-    }
-  }
+  ctx.fillText(footer, W / 2, cardY + cardH - 30);
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob fail"))), "image/png", 1);

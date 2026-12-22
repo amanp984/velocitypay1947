@@ -15,16 +15,19 @@ import { PhonePeHome } from "@/components/upi/PhonePeInterface";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
 import { PaytmHomeScreen } from "@/components/upi/PaytmInterface";
 import { isPaytmGloballyActive } from "@/lib/active-interface";
+import type { Transaction } from "@/lib/upi-store";
 
 /** Exported so the admin Home designer can render a live preview. */
 export function HomeScreenRenderer({
   settings: s,
   previewMode = false,
   intOverride,
+  recentTransaction,
 }: {
   settings: AppSettings;
   previewMode?: boolean;
   intOverride?: HomeIntKey;
+  recentTransaction?: Transaction;
 }) {
   useScreenScale(normalizeSizeLayout(s.sizeLayout), "home", !previewMode);
   const cfg = s.homeConfig;
@@ -44,7 +47,7 @@ export function HomeScreenRenderer({
   }
 
   if (s.uiPreset === "phone-pe" && s.phonePeConfig.enabled) {
-    return <PhonePeHome settings={s} previewMode={previewMode} />;
+    return <PhonePeHome settings={s} previewMode={previewMode} {...(recentTransaction ? { recentTransaction } : {})} />;
   }
 
   if (s.uiPreset === "naaavii" && !previewMode) {
