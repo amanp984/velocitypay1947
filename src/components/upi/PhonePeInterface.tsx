@@ -50,15 +50,33 @@ type EditorContextValue = {
   screen: PhonePeEditorScreen;
   viewport: PhonePeEditorViewport;
   selectedId: string | null;
+  editable: boolean;
   onSelect: (id: string) => void;
   onChange: (id: string, patch: Record<string, unknown>) => void;
   onGuideChange: (guides: { x: boolean; y: boolean }) => void;
+  onGestureStart: () => void;
+  onGestureEnd: () => void;
 };
 
 const EditorContext = createContext<EditorContextValue | null>(null);
 
 export function PhonePeEditorProvider({ value, children }: { value: EditorContextValue; children: ReactNode }) {
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
+}
+
+function customerEditorContext(config: PhonePeEditorConfig, screen: PhonePeEditorScreen, viewport: PhonePeEditorViewport = "standardMobile"): EditorContextValue {
+  return { config, screen, viewport, selectedId: null, editable: false, onSelect: () => undefined, onChange: () => undefined, onGuideChange: () => undefined, onGestureStart: () => undefined, onGestureEnd: () => undefined };
+}
+
+function useResponsiveEditorViewport(): PhonePeEditorViewport {
+  const [viewport, setViewport] = useState<PhonePeEditorViewport>("standardMobile");
+  useEffect(() => {
+    const updateViewport = () => setViewport(window.innerWidth >= 1024 ? "desktop" : window.innerWidth >= 768 ? "tablet" : window.innerWidth <= 350 ? "smallMobile" : window.innerWidth >= 410 ? "largeMobile" : "standardMobile");
+    updateViewport();
+    window.addEventListener("resize", updateViewport, { passive: true });
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
+  return viewport;
 }
 
 function PhonePeEditorLayer({ id, children, screen }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen }) {
@@ -76,8 +94,13 @@ function PhonePeEditorLayer({ id, children, screen }: { id: string; children: Re
 
 function EditorLayerItem({ id, children, screen }: { id: string; children: ReactNode; screen: PhonePeEditorScreen }) {
   const editor = useContext(EditorContext);
-  if (!editor) return <>{children}</>;
-  const element = resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport);
+  const element = editor ? resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport) : undefined;
+  const [inlineEditing, setInlineEditing] = useState(false);
+  const [inlineText, setInlineText] = useState("");
+  useEffect(() => setInlineText(element?.content ?? ""), [element?.content, id]);
+  if (!editor || !element) return <>{children}</>;
+  const baseId = id.replace(/--copy-\d+$/, "");
+  const textLayer = PHONE_PE_EDITOR_LAYERS[screen].find((item) => item.id === baseId)?.kind === "text" || /^home\.action\.[a-z0-9.-]+\.label$/i.test(baseId);
   if (element.visible === false) return null;
   const style: CSSProperties = {
     position: "relative",
@@ -96,8 +119,11 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
     fontSize: element.fontSize ? `${element.fontSize}px` : undefined,
     fontWeight: element.fontWeight,
     fontFamily: element.fontFamily ? FONTS[element.fontFamily]?.family : undefined,
+    fontStyle: element.italic ? "italic" : undefined,
     letterSpacing: element.letterSpacing !== undefined ? `${element.letterSpacing}px` : undefined,
     lineHeight: element.lineHeight,
+    whiteSpace: element.textWrap === "nowrap" ? "nowrap" : "normal",
+    maxWidth: element.maxWidth !== undefined ? `${element.maxWidth}%` : undefined,
     textTransform: element.textTransform,
     textDecoration: element.textDecoration,
     color: element.color,
@@ -107,15 +133,16 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
     boxShadow: element.shadow && element.shadow !== "none" ? `var(--shadow-card)` : undefined,
     outline: editor.selectedId === id ? "2px solid var(--primary)" : undefined,
     outlineOffset: editor.selectedId === id ? "2px" : undefined,
-    touchAction: "none",
-    cursor: element.locked ? "not-allowed" : "grab",
-    opacity: element.locked ? 0.72 : undefined,
+    touchAction: editor.editable ? "none" : undefined,
+    cursor: editor.editable ? element.locked ? "not-allowed" : "grab" : undefined,
+    opacity: editor.editable && element.locked ? 0.72 : undefined,
   };
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (element.locked) return;
+    if (!editor.editable || element.locked || inlineEditing || (textLayer && event.detail >= 2)) return;
     event.preventDefault();
     event.stopPropagation();
     editor.onSelect(id);
+    editor.onGestureStart();
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.dataset.dragX = String(event.clientX);
     event.currentTarget.dataset.dragY = String(event.clientY);
@@ -144,12 +171,14 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     editor.onGuideChange({ x: false, y: false });
+    editor.onGestureEnd();
   };
   const onResizeStart = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (element.locked) return;
+    if (!editor.editable || element.locked) return;
     event.preventDefault();
     event.stopPropagation();
     editor.onSelect(id);
+    editor.onGestureStart();
     const wrapper = event.currentTarget.parentElement;
     const container = wrapper?.parentElement?.getBoundingClientRect();
     const bounds = wrapper?.getBoundingClientRect();
@@ -183,10 +212,24 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
   };
   const onResizeEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    editor.onGestureEnd();
   };
-  return <div className="phone-pe-editor-layer" data-phone-pe-editor-id={id} data-phone-pe-image-fit={element.imageFit} data-editor-selected={editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} style={style}>
+  const onDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!editor.editable || !textLayer || element.locked || element.content === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setInlineText(element.content);
+    setInlineEditing(true);
+    event.currentTarget.contentEditable = "true";
+    event.currentTarget.focus();
+  };
+  const finishInlineEdit = () => {
+    if (textLayer && inlineText !== element.content) editor.onChange(id, { content: inlineText });
+    setInlineEditing(false);
+  };
+  return <div className="phone-pe-editor-layer" data-phone-pe-editor-id={id} data-phone-pe-image-fit={element.imageFit} data-editor-selected={editor.editable && editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} onInput={(event) => { if (inlineEditing) setInlineText(event.currentTarget.textContent ?? ""); }} onBlur={inlineEditing ? finishInlineEdit : undefined} onKeyDown={(event) => { if (event.key === "Escape" && inlineEditing) { setInlineText(element.content ?? ""); setInlineEditing(false); event.currentTarget.blur(); } }} contentEditable={editor.editable && inlineEditing && textLayer} suppressContentEditableWarning style={style}>
     {element.content !== undefined && isValidElement(children) ? cloneElement(children, {}, element.content) : children}
-    {editor.selectedId === id && !element.locked && <Button type="button" variant="outline" size="icon" aria-label={`Resize ${PHONE_PE_EDITOR_LAYERS[screen].find((layer) => layer.id === id)?.label ?? "selected layer"}`} onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} className="absolute -bottom-2 -right-2 z-30 h-5 w-5 touch-none rounded-sm border-primary bg-background p-0 text-primary shadow-sm" style={{ cursor: "nwse-resize" }}><span aria-hidden="true" className="h-2 w-2 border-b-2 border-r-2 border-current" /></Button>}
+    {editor.editable && editor.selectedId === id && !element.locked && !inlineEditing && <Button type="button" variant="outline" size="icon" aria-label={`Resize ${PHONE_PE_EDITOR_LAYERS[screen].find((layer) => layer.id === baseId)?.label ?? "selected layer"}`} onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} className="absolute -bottom-2 -right-2 z-30 h-5 w-5 touch-none rounded-sm border-primary bg-background p-0 text-primary shadow-sm" style={{ cursor: "nwse-resize" }}><span aria-hidden="true" className="h-2 w-2 border-b-2 border-r-2 border-current" /></Button>}
   </div>;
 }
 
@@ -235,12 +278,15 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
   } as CSSProperties;
 }
 
-function Frame({ settings, children, previewMode = false, onClickCapture }: { settings: AppSettings; children: React.ReactNode; previewMode?: boolean; onClickCapture?: React.MouseEventHandler<HTMLDivElement> }) {
+function Frame({ settings, children, previewMode = false, editorScreen = "home", onClickCapture }: { settings: AppSettings; children: React.ReactNode; previewMode?: boolean; editorScreen?: PhonePeEditorScreen; onClickCapture?: React.MouseEventHandler<HTMLDivElement> }) {
   const config = settings.phonePeConfig;
-  const editor = useContext(EditorContext);
+  const inheritedEditor = useContext(EditorContext);
+  const responsiveViewport = useResponsiveEditorViewport();
+  const editor = inheritedEditor ?? customerEditorContext(config.editor, editorScreen, responsiveViewport);
+  const adminEditing = inheritedEditor?.editable === true;
   const viewportWidth: Record<PhonePeEditorViewport, number> = { smallMobile: 320, standardMobile: 390, largeMobile: 430, tablet: 768, desktop: 1024 };
   const stopPreviewLinks: React.MouseEventHandler<HTMLDivElement> | undefined = previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); onClickCapture?.(event); } : onClickCapture;
-  return <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} phone-pe-page mx-auto min-h-screen w-full ${editor ? "" : "max-w-md"} ${previewMode ? "" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config), maxWidth: editor ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div>;
+  return <PhonePeEditorProvider value={editor}><div className={`app-screen ${previewMode ? "app-screen-preview" : ""} phone-pe-page mx-auto min-h-screen w-full ${adminEditing ? "" : "max-w-md"} ${previewMode ? "" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config), maxWidth: adminEditing ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div></PhonePeEditorProvider>;
 }
 
 function PhonePeBranding({ settings, screen, className = "", foregroundColor }: { settings: AppSettings; screen: PhonePeEditorScreen; className?: string; foregroundColor?: string }) {
@@ -279,7 +325,7 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
     { id: "score", label: "Credit Score", icon: CreditCard },
   ];
   const sections = config.sections;
-  return <Frame settings={settings} previewMode={previewMode}>
+  return <Frame settings={settings} previewMode={previewMode} editorScreen="home">
       {sections.home && <>
       <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, backgroundColor: settings.branding.headerBackground || config.colors.primary }}>
         {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
@@ -354,9 +400,12 @@ const DEFAULT_NAV = [
 export function PhonePeBottomNav({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const config = settings.phonePeConfig;
+  const inheritedEditor = useContext(EditorContext);
+  const viewport = useResponsiveEditorViewport();
+  const editor = inheritedEditor ?? customerEditorContext(config.editor, "navigation", viewport);
   if (!config.sections.navigation || (!previewMode && (pathname.startsWith("/admin") || pathname === "/pay/amount" || pathname === "/pay/pin"))) return null;
   const tabs = config.navigation.length === 5 ? config.navigation : DEFAULT_NAV;
-  return <PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: config.colors.background }}>
+  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: config.colors.background }}>
     {tabs.map((tab, index) => {
       const defaultTab = DEFAULT_NAV.find((item) => item.id === tab.id) ?? DEFAULT_NAV[index] ?? DEFAULT_NAV[0];
       const Icon = iconComponents[tab.icon as keyof typeof iconComponents] ?? defaultTab.icon;
@@ -367,7 +416,7 @@ export function PhonePeBottomNav({ settings, previewMode = false }: { settings: 
         <PhonePeEditorLayer id={`navigation.${tab.id}.icon`} screen="navigation"><span className={scan ? "-mt-5 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground" : "grid h-6 w-8 place-items-center"}><Icon className={scan ? "h-6 w-6" : "h-5 w-5"} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`navigation.${tab.id}.label`} screen="navigation"><span className="max-w-full truncate text-[10px] font-medium">{tab.label}</span></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>;
     })}
-  </nav></PhonePeEditorLayer>;
+  </nav></PhonePeEditorLayer></PhonePeEditorProvider>;
 }
 
 export function PhonePeHistory({ settings, txns, previewMode = false }: { settings: AppSettings; txns: Transaction[]; previewMode?: boolean }) {
@@ -392,7 +441,7 @@ export function PhonePeHistory({ settings, txns, previewMode = false }: { settin
   };
   const filters = ["Sent", "Received", "Success", "Pending", "Processing", "Failed"];
   const config = settings.phonePeConfig;
-  return <Frame settings={settings} previewMode={previewMode} onClickCapture={previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); } : undefined}><main className="min-h-screen pb-24" style={{ backgroundColor: config.history.pageBackground }}>
+  return <Frame settings={settings} previewMode={previewMode} editorScreen="history" onClickCapture={previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); } : undefined}><main className="min-h-screen pb-24" style={{ backgroundColor: config.history.pageBackground }}>
     <PhonePeEditorLayer id="history.heading"><header className="px-5 pb-5 pt-0">
       <PhonePeEditorLayer id="history.brand"><PhonePeBranding settings={settings} screen="history" className="mb-2" /></PhonePeEditorLayer>
       {config.history.showHelp && <div className="flex justify-end"><PhonePeEditorLayer id="history.help"><Link to="/alerts" aria-label="History help" className="grid h-10 w-10 place-items-center rounded-full hover:bg-muted"><PhonePeEditorLayer id="history.help.icon"><HelpCircle className="h-6 w-6" /></PhonePeEditorLayer></Link></PhonePeEditorLayer></div>}
@@ -430,7 +479,7 @@ export function PhonePeBalanceScreen({ settings, account, txns }: { settings: Ap
   const config = settings.phonePeConfig;
   const bank = useBankRecord(account.bankId);
   const recent = [...txns].sort((left, right) => right.createdAt - left.createdAt).slice(0, 5);
-  return <Frame settings={settings}>
+  return <Frame settings={settings} editorScreen="history">
     <header className="px-5 pb-5 pt-4" style={{ backgroundColor: settings.branding.headerBackground || config.colors.primary, color: "var(--primary-foreground)" }}>
       <AppBrandingLockup settings={settings} background={false} foregroundColor="var(--primary-foreground)" className="mb-5" />
       <h1 className="text-2xl font-bold">Balance &amp; accounts</h1>
@@ -499,7 +548,7 @@ export function PhonePeTransactionView({ txn, settings, mode, extraSlot, preview
   const share = () => { if (!previewMode) void shareReceipt(txn, { demo: true }); };
   const statusIcon = successful ? Check : txn.status === "failed" ? CircleAlert : Clock3;
   const StatusIcon = statusIcon;
-  return <Frame settings={settings} previewMode={previewMode}>
+  return <Frame settings={settings} previewMode={previewMode} editorScreen={editorScreen}>
     {mode === "success" && config.sections.success && <PhonePeEditorLayer id="success.brand" screen="success"><PhonePeBranding settings={settings} screen="success" /></PhonePeEditorLayer>}
     {mode === "success" && config.sections.success && <PhonePeEditorLayer id="success.banner" screen="success"><div className="px-5 py-4 text-primary-foreground" style={{ backgroundColor: settings.branding.headerBackground || (successful ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : config.colors.primary) }}>{config.receipt.showSuccessIcon && <PhonePeEditorLayer id="success.icon" screen="success"><div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-foreground" style={{ color: successful ? config.receipt.successIconColor : config.colors.error }}><StatusIcon className="h-8 w-8" /></div></PhonePeEditorLayer>}<PhonePeEditorLayer id="success.status" screen="success"><h1 className="mt-3 text-center text-xl font-bold">{successful ? "Payment Successful" : status.label}</h1></PhonePeEditorLayer><PhonePeEditorLayer id="success.dateTime" screen="success"><p className="mt-1 text-center text-sm">{time}</p></PhonePeEditorLayer><p className="mt-1 text-center text-[10px] font-semibold">SIMULATED · NOT BANK CONFIRMED</p></div></PhonePeEditorLayer>}
     {(mode === "details" || !config.sections.success) && <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 flex-col gap-1 px-4 py-3 text-primary-foreground" style={{ backgroundColor: settings.branding.headerBackground || (successful ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : config.colors.primary) }}><div className="flex min-w-0 items-center gap-3"><PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><ArrowLeft className="h-6 w-6" /></Link></PhonePeEditorLayer><PhonePeBranding settings={settings} screen="details" className="min-w-0 flex-1" foregroundColor="var(--primary-foreground)" /></div><div className="pl-[3.25rem]"><PhonePeEditorLayer id="details.status" screen="details"><h1 className="text-xl font-bold">{successful ? "Transaction Successful" : status.label}</h1></PhonePeEditorLayer><PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-1 text-sm opacity-90">{time}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.header.disclosure" screen="details"><p className="mt-1 text-[10px] font-semibold">SIMULATED · NOT BANK CONFIRMED</p></PhonePeEditorLayer></div></header></PhonePeEditorLayer>}
@@ -552,7 +601,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
   const senderByName = useBankRecord(senderFallback?.id);
   const senderBank = senderById ?? senderByName ?? senderFallback;
   const date = new Date(txn.createdAt);
-  return <Frame settings={settings} previewMode={previewMode}><div className="min-h-screen p-3" style={{ backgroundColor: config.receipt.headerColor }}>
+  return <Frame settings={settings} previewMode={previewMode} editorScreen="receipt"><div className="min-h-screen p-3" style={{ backgroundColor: config.receipt.headerColor }}>
     <PhonePeEditorLayer id="receipt.card"><article className="mx-auto flex w-full max-w-[340px] flex-col overflow-hidden border border-border shadow-card" style={{ aspectRatio: `${config.receipt.width} / ${config.receipt.height}`, borderRadius: `${config.layout.cardRadius}px`, backgroundColor: config.receipt.backgroundColor, color: config.colors.text, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
       <PhonePeEditorLayer id="receipt.header"><div className="px-3 pt-3 text-center">
         {config.receipt.showSuccessIcon && <span className="mx-auto grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: config.receipt.successIconColor, color: "white" }}><Check className="h-5 w-5" /></span>}

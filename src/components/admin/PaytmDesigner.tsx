@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { Loader2, LockKeyhole, MoveDown, MoveUp, RotateCcw, Save, Smartphone, Upload, Eye, EyeOff } from "lucide-react";
+import { LockKeyhole, MoveDown, MoveUp, RotateCcw, Smartphone, Upload, Eye, EyeOff } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/admin/ui";
+import { DesignerSaveBar } from "@/components/admin/DesignerSaveBar";
+import { recordDesignerSnapshot, redoDesignerSnapshot, undoDesignerSnapshot, type DesignerHistory } from "@/lib/designer-history";
 import { adminCreateBrandAssetUpload, adminSaveAllSettings } from "@/lib/admin.functions";
 import { applySettingsRecord, useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,7 +56,8 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-type DragState = { id: string; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number; origins: Record<string, { x: number; y: number }> };
+type PaytmDraftSnapshot = { config: PaytmConfig; logoFile: File | null };
+type DragState = { id: string; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number; origins: Record<string, { x: number; y: number }>; changed: boolean };
 
 export function PaytmDesigner() {
   const saved = useAppSettings();
@@ -63,8 +66,12 @@ export function PaytmDesigner() {
   const saveMutation = useMutation({ mutationFn: saveSettings });
   const logoUploadMutation = useMutation({ mutationFn: prepareLogoUpload });
   const [config, setConfig] = useState<PaytmConfig>(saved.paytmConfig);
+  const [history, setHistory] = useState<DesignerHistory<PaytmDraftSnapshot>>({ past: [], future: [] });
   const [section, setSection] = useState<PaytmDesignerSectionId>("home");
   const [previewScreen, setPreviewScreen] = useState<PaytmScreenId>("home");
+  const [previewWidth, setPreviewWidth] = useState(390);
+  const [zoom, setZoom] = useState(100);
+  const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [groupSelection, setGroupSelection] = useState<string[]>([]);
   const [groupName, setGroupName] = useState("group-one");
@@ -93,15 +100,40 @@ export function PaytmDesigner() {
     ? { ...saved, paytmConfig: { ...config, branding: { ...config.branding, logoUrl: logoPreviewUrl } } }
     : { ...saved, paytmConfig: config };
 
-  const setDraftConfig = (patch: Partial<PaytmConfig>) => setConfig((current) => normalizePaytmConfig({ ...current, ...patch }));
-  const updateCurrentLayers = (transform: (items: PaytmLayer[]) => PaytmLayer[]) => setConfig((current) => {
+  const snapshot = (): PaytmDraftSnapshot => ({ config, logoFile });
+  const recordChange = () => setHistory((current) => recordDesignerSnapshot(current, snapshot()));
+  const mutateConfig = (update: (current: PaytmConfig) => PaytmConfig, record = true) => {
+    if (record) recordChange();
+    setConfig(update);
+  };
+  const restoreSnapshot = (value: PaytmDraftSnapshot) => { setConfig(value.config); setLogoFile(value.logoFile); };
+  const undo = () => {
+    const result = undoDesignerSnapshot(history, snapshot());
+    if (!result) return;
+    setHistory(result.history);
+    restoreSnapshot(result.value);
+  };
+  const redo = () => {
+    const result = redoDesignerSnapshot(history, snapshot());
+    if (!result) return;
+    setHistory(result.history);
+    restoreSnapshot(result.value);
+  };
+  const discardChanges = () => {
+    setConfig(saved.paytmConfig);
+    setLogoFile(null);
+    setHistory({ past: [], future: [] });
+    toast.info("PAYTM draft discarded");
+  };
+  const setDraftConfig = (patch: Partial<PaytmConfig>) => mutateConfig((current) => normalizePaytmConfig({ ...current, ...patch }));
+  const updateCurrentLayers = (transform: (items: PaytmLayer[]) => PaytmLayer[], record = true) => mutateConfig((current) => {
     const currentLayers = getPaytmScreenLayers(current, currentScreen);
     const nextLayers = transform(currentLayers);
     if (currentScreen === "failed") {
       return { ...current, failurePresets: { ...current.failurePresets, [current.activeFailurePreset]: { ...current.failurePresets[current.activeFailurePreset], layers: nextLayers } } };
     }
     return { ...current, screens: { ...current.screens, [currentScreen]: nextLayers } };
-  });
+  }, record);
   const updateLayer = (id: string, patch: Partial<PaytmLayer>) => updateCurrentLayers((currentLayers) => currentLayers.map((layer) => {
     if (layer.id !== id) return layer;
     const safePatch = isRequiredPaytmDisclosure(id)
@@ -117,21 +149,25 @@ export function PaytmDesigner() {
     setSelectedId(id);
     const movingLayers = element.groupId ? getPaytmScreenLayers(config, currentScreen).filter((item) => item.groupId === element.groupId) : [element];
     const origins = Object.fromEntries(movingLayers.map((item) => [item.id, { x: item.x, y: item.y }]));
-    drag.current = { id, mode, startX: event.clientX, startY: event.clientY, x: element.x, y: element.y, width: element.width, height: element.height, origins };
+    drag.current = { id, mode, startX: event.clientX, startY: event.clientY, x: element.x, y: element.y, width: element.width, height: element.height, origins, changed: false };
   };
 
-  const handlePointerDown = (id: string, event: ReactPointerEvent<HTMLDivElement>) => startDrag(id, "move", event);
+  const handlePointerDown = (id: string, event: ReactPointerEvent<HTMLElement>) => startDrag(id, "move", event);
   const handleResizePointerDown = (id: string, event: ReactPointerEvent<HTMLButtonElement>) => startDrag(id, "resize", event);
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const active = drag.current;
     const bounds = canvasRef.current?.getBoundingClientRect();
     if (!active || !bounds || bounds.width <= 0 || bounds.height <= 0) return;
     const dx = (event.clientX - active.startX) / bounds.width * 100;
     const dy = (event.clientY - active.startY) / bounds.height * 100;
+    if (!active.changed && (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01)) {
+      recordChange();
+      active.changed = true;
+    }
     if (active.mode === "move") {
-      updateCurrentLayers((currentLayers) => translatePaytmLayerGroup(currentLayers, active.id, dx, dy, active.origins));
+      updateCurrentLayers((currentLayers) => translatePaytmLayerGroup(currentLayers, active.id, dx, dy, active.origins), false);
     } else {
-      updateCurrentLayers((currentLayers) => currentLayers.map((item) => item.id === active.id ? { ...item, width: Math.max(4, Math.min(100 - active.x, active.width + dx)), height: Math.max(3, Math.min(100 - active.y, active.height + dy)) } : item));
+      updateCurrentLayers((currentLayers) => currentLayers.map((item) => item.id === active.id ? { ...item, width: Math.max(4, Math.min(100 - active.x, active.width + dx)), height: Math.max(3, Math.min(100 - active.y, active.height + dy)) } : item), false);
     }
   };
   const handlePointerUp = () => { drag.current = null; };
@@ -162,6 +198,7 @@ export function PaytmDesigner() {
       toast.error("Choose a logo smaller than 2 MB.");
       return;
     }
+    recordChange();
     setLogoFile(file);
   };
 
@@ -184,6 +221,7 @@ export function PaytmDesigner() {
       const published = applySettingsRecord(result);
       setConfig(published.paytmConfig);
       setLogoFile(null);
+      setHistory({ past: [], future: [] });
       toast.success(activate ? "PAYTM-inspired interface activated" : "PAYTM settings saved");
     } catch (error) {
       toast.error(`Could not save PAYTM settings: ${error instanceof Error ? error.message : "Please try again."}`);
@@ -193,9 +231,43 @@ export function PaytmDesigner() {
   };
 
   const resetDesign = () => {
-    setConfig(normalizePaytmConfig(DEFAULT_PAYTM_CONFIG));
+    mutateConfig(() => normalizePaytmConfig(DEFAULT_PAYTM_CONFIG));
     setLogoFile(null);
     setSelectedId(null);
+  };
+
+  const duplicateSelectedAsDecoration = () => {
+    if (!selected || isRequiredPaytmDisclosure(selected.id)) return;
+    const id = `custom.${crypto.randomUUID()}`;
+    const copy: PaytmLayer = {
+      ...selected,
+      id,
+      label: `${selected.label} copy`.slice(0, 60),
+      kind: "decoration",
+      content: selected.binding ? "Decorative text" : selected.content,
+      x: Math.min(100 - selected.width, selected.x + 2),
+      y: Math.min(100 - selected.height, selected.y + 2),
+      groupId: "",
+      zIndex: Math.min(99, Math.max(...layers.map((layer) => layer.zIndex), 0) + 1),
+      visible: true,
+      locked: false,
+    };
+    delete copy.binding;
+    delete copy.to;
+    updateCurrentLayers((currentLayers) => [...currentLayers, copy]);
+    setSelectedId(id);
+  };
+  const deleteSelectedDecoration = () => {
+    if (!selected || selected.kind !== "decoration" || !selected.id.startsWith("custom.")) return;
+    updateCurrentLayers((currentLayers) => currentLayers.filter((item) => item.id !== selected.id));
+    setSelectedId(null);
+  };
+  const moveSelectedLayer = (direction: "forward" | "backward" | "front" | "back") => {
+    if (!selected || isRequiredPaytmDisclosure(selected.id)) return;
+    const max = Math.max(...layers.map((layer) => layer.zIndex), 0);
+    const min = Math.min(...layers.map((layer) => layer.zIndex), 0);
+    const next = direction === "front" ? Math.min(99, max + 1) : direction === "back" ? Math.max(0, min - 1) : direction === "forward" ? Math.min(99, selected.zIndex + 1) : Math.max(0, selected.zIndex - 1);
+    updateLayer(selected.id, { zIndex: next });
   };
 
   const deactivate = async () => {
@@ -215,7 +287,7 @@ export function PaytmDesigner() {
   };
 
   const availableScreens = PAYTM_SCREEN_IDS;
-  const updateColor = (key: keyof PaytmConfig["colors"], value: string) => setConfig((current) => ({ ...current, colors: { ...current.colors, [key]: value } }));
+  const updateColor = (key: keyof PaytmConfig["colors"], value: string) => mutateConfig((current) => ({ ...current, colors: { ...current.colors, [key]: value } }));
 
   return <div className="space-y-4 pb-10">
     <Card>
@@ -224,7 +296,6 @@ export function PaytmDesigner() {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={resetDesign} disabled={saving}><RotateCcw className="h-4 w-4" />Reset PAYTM design</Button>
           {saved.uiPreset === "paytm" && <Button type="button" variant="outline" onClick={() => void deactivate()} disabled={saving}>Return to Default</Button>}
-          <Button type="button" variant="outline" onClick={() => void save(false)} disabled={!dirty || saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save Changes</Button>
           <Button type="button" onClick={() => void save(true)} disabled={saving || (saved.uiPreset === "paytm" && !dirty)}><Smartphone className="h-4 w-4" />Activate Interface</Button>
         </div>
       </div>
@@ -254,22 +325,26 @@ export function PaytmDesigner() {
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" />Live preview</h3><span className="text-[10px] text-muted-foreground">PAYTM configuration only</span></div>
           {!fixedScreen && <div className="flex gap-1 overflow-x-auto">{(currentSection?.screens ?? PAYTM_SCREEN_IDS).map((screen) => <Button key={screen} type="button" size="sm" variant={currentScreen === screen ? "default" : "ghost"} onClick={() => { setPreviewScreen(screen); setSelectedId(null); }} className="shrink-0 px-2 text-xs">{SECTIONS.find((item) => item.screen === screen)?.label ?? screen}</Button>)}</div>}
-          <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => { setConfig((current) => {
+          <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap gap-1" aria-label="Preview size">{[[320, "Small"], [390, "Standard"], [430, "Large"], [768, "Desktop"]].map(([width, label]) => <Button key={width} type="button" size="sm" variant={previewWidth === width ? "default" : "outline"} onClick={() => setPreviewWidth(Number(width))}>{label}</Button>)}</div><div className="flex items-center gap-1"><span className="mr-1 text-[10px] text-muted-foreground">Zoom {zoom}%</span><Button type="button" size="sm" variant="outline" aria-label="Zoom out" disabled={zoom <= 60} onClick={() => setZoom((value) => Math.max(60, value - 10))}>−</Button><Button type="button" size="sm" variant="outline" aria-label="Zoom in" disabled={zoom >= 140} onClick={() => setZoom((value) => Math.min(140, value + 10))}>+</Button><Button type="button" size="sm" variant="ghost" onClick={() => setZoom(100)}>Reset zoom</Button></div></div>
+          <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => { mutateConfig((current) => {
             if (currentScreen === "failed") return { ...current, failurePresets: { ...current.failurePresets, [current.activeFailurePreset]: { ...current.failurePresets[current.activeFailurePreset], layers: DEFAULT_PAYTM_CONFIG.failurePresets[current.activeFailurePreset].layers.map((layer) => ({ ...layer })) } } };
             return { ...current, screens: { ...current.screens, [currentScreen]: DEFAULT_PAYTM_CONFIG.screens[currentScreen].map((layer) => ({ ...layer })) } };
           }); setSelectedId(null); }}><RotateCcw className="h-4 w-4" />Reset screen</Button></div>
-          <PaytmPreviewCanvas
+          <div className="max-w-full overflow-auto py-2"><PaytmPreviewCanvas
             settings={previewSettings}
             screen={currentScreen}
             previewMode
+            previewWidth={previewWidth}
+            zoom={zoom}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            onInlineTextChange={(id, content) => updateLayer(id, { content })}
             onPointerDown={handlePointerDown}
             onResizePointerDown={handleResizePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             canvasRef={(node) => { canvasRef.current = node; }}
-          />
+          /></div>
           <p className="text-center text-[11px] text-muted-foreground">Fixed sample-only preview. Customer records and payment outcomes are never edited here.</p>
         </Card>
       </main>
@@ -303,14 +378,14 @@ export function PaytmDesigner() {
         {section === "failed" && <Card className="space-y-3">
           <SectionTitle title="Six independent failure layouts" subtitle="Each preset keeps its own copy, icon, accent, layout, and editable layers." />
           {FAILURE_IDS.map((id) => <button key={id} type="button" aria-pressed={config.activeFailurePreset === id} onClick={() => { setDraftConfig({ activeFailurePreset: id }); setSelectedId(null); }} className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${config.activeFailurePreset === id ? "border-primary bg-primary/5 text-primary" : "border-border"}`}>{config.failurePresets[id].label}</button>)}
-          <TextInput label="Preset name" value={currentFailure.label} onChange={(label) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { label }))} />
-          <TextInput label="Status title" value={currentFailure.statusTitle} onChange={(statusTitle) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { statusTitle }))} />
-          <TextInput label="Failure reason" value={currentFailure.reason} onChange={(reason) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { reason }))} />
-          <TextInput label="Retry direction" value={currentFailure.retryLabel} onChange={(retryLabel) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { retryLabel }))} />
-          <TextInput label="Support direction" value={currentFailure.supportText} onChange={(supportText) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { supportText }))} />
-          <label className="block text-xs text-muted-foreground">Layout<select aria-label="Failure layout" value={currentFailure.layout} onChange={(event) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { layout: event.target.value as typeof currentFailure.layout }))} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["centered", "compact", "banner", "card", "steps", "support"].map((layout) => <option key={layout} value={layout}>{layout}</option>)}</select></label>
-          <IconInput value={currentFailure.iconName} onChange={(iconName) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { iconName }))} />
-          <ColorInput label="Failure accent" value={currentFailure.accentColor} onChange={(accentColor) => setConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { accentColor }))} />
+          <TextInput label="Preset name" value={currentFailure.label} onChange={(label) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { label }))} />
+          <TextInput label="Status title" value={currentFailure.statusTitle} onChange={(statusTitle) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { statusTitle }))} />
+          <TextInput label="Failure reason" value={currentFailure.reason} onChange={(reason) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { reason }))} />
+          <TextInput label="Retry direction" value={currentFailure.retryLabel} onChange={(retryLabel) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { retryLabel }))} />
+          <TextInput label="Support direction" value={currentFailure.supportText} onChange={(supportText) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { supportText }))} />
+          <label className="block text-xs text-muted-foreground">Layout<select aria-label="Failure layout" value={currentFailure.layout} onChange={(event) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { layout: event.target.value as typeof currentFailure.layout }))} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["centered", "compact", "banner", "card", "steps", "support"].map((layout) => <option key={layout} value={layout}>{layout}</option>)}</select></label>
+          <IconInput value={currentFailure.iconName} onChange={(iconName) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { iconName }))} />
+          <ColorInput label="Failure accent" value={currentFailure.accentColor} onChange={(accentColor) => mutateConfig((current) => patchFailurePreset(current, current.activeFailurePreset, { accentColor }))} />
           <p className="text-xs text-muted-foreground">Displayed failure layouts do not change the transaction’s saved status or retry automatically.</p>
         </Card>}
 
@@ -323,23 +398,34 @@ export function PaytmDesigner() {
           <SectionTitle title="Layer Manager" subtitle="Select layers in the tree, then group them; grouped layers move together and can be ungrouped later." />
           <TextInput label="Group name" value={groupName} onChange={setGroupName} />
           <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={groupSelection.length < 2} onClick={groupSelectedLayers}>Group selected ({groupSelection.length})</Button><Button type="button" variant="outline" disabled={!selectedId && groupSelection.length === 0} onClick={ungroupSelectedLayers}>Ungroup selected</Button></div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" disabled={!selected || isRequiredPaytmDisclosure(selected.id)} onClick={() => moveSelectedLayer("forward")}>Bring forward</Button>
+            <Button type="button" variant="outline" disabled={!selected || isRequiredPaytmDisclosure(selected.id)} onClick={() => moveSelectedLayer("backward")}>Send backward</Button>
+            <Button type="button" variant="outline" disabled={!selected || isRequiredPaytmDisclosure(selected.id)} onClick={() => moveSelectedLayer("front")}>Bring to front</Button>
+            <Button type="button" variant="outline" disabled={!selected || isRequiredPaytmDisclosure(selected.id)} onClick={() => moveSelectedLayer("back")}>Send to back</Button>
+            <Button type="button" variant="outline" disabled={!selected || isRequiredPaytmDisclosure(selected.id)} onClick={duplicateSelectedAsDecoration}>Duplicate as decoration</Button>
+            <Button type="button" variant="outline" disabled={selected?.kind !== "decoration" || !selected.id.startsWith("custom.")} onClick={deleteSelectedDecoration}>Delete decoration</Button>
+          </div>
           <p className="text-xs text-muted-foreground">Locked elements and required test disclosures cannot be grouped or moved.</p>
         </Card>}
 
-        {selected && section !== "position-editor" && section !== "layer-manager" && <Card className="space-y-3">
+        {selected && section !== "position-editor" && <Card className="space-y-3">
           <SectionTitle title="Selected element" subtitle={`Editing ${selected.label}; moving this layer never moves its parent.`} />
           <TextInput label="Layer name" value={selected.label} onChange={(label) => updateLayer(selected.id, { label })} />
           <TextInput label={selected.binding ? "Saved value (read-only)" : "Text / word"} value={selected.content} disabled={!!selected.binding || isRequiredPaytmDisclosure(selected.id)} onChange={(content) => updateLayer(selected.id, { content })} />
           {selected.binding && <p className="text-xs text-muted-foreground">This value is linked to the saved transaction or current account. The editor cannot change financial records.</p>}
           {isRequiredPaytmDisclosure(selected.id) && <p className="text-xs text-muted-foreground">Required test-payment disclosures stay visible and cannot be edited or hidden.</p>}
-          <div className="grid grid-cols-2 gap-2">{(["x", "y", "width", "height", "rotation", "margin", "padding", "zIndex", "fontSize", "borderRadius", "borderWidth", "iconSize"] as const).map((key) => <NumberInput key={key} label={key} value={selected[key]} disabled={isRequiredPaytmDisclosure(selected.id)} min={key === "rotation" ? -180 : key === "width" ? 4 : key === "height" ? 3 : key === "fontSize" ? 8 : 0} max={key === "rotation" ? 180 : key === "borderWidth" ? 8 : key === "x" || key === "y" || key === "width" || key === "height" ? 100 : key === "fontSize" ? 44 : key === "iconSize" ? 72 : 99} onChange={(value) => updateLayer(selected.id, { [key]: value })} />)}</div>
+          <div className="grid grid-cols-2 gap-2">{(["x", "y", "width", "height", "rotation", "margin", "padding", "zIndex", "fontSize", "borderRadius", "borderWidth", "iconSize", "letterSpacing", "lineHeight", "maxWidth"] as const).map((key) => <NumberInput key={key} label={key} value={selected[key] ?? (key === "lineHeight" ? 1.2 : key === "maxWidth" ? 100 : 0)} disabled={isRequiredPaytmDisclosure(selected.id)} min={key === "rotation" ? -180 : key === "width" ? 4 : key === "height" ? 3 : key === "fontSize" ? 8 : key === "lineHeight" ? 0.7 : key === "letterSpacing" ? -2 : 0} max={key === "rotation" ? 180 : key === "borderWidth" ? 8 : key === "x" || key === "y" || key === "width" || key === "height" || key === "maxWidth" ? 100 : key === "fontSize" ? 44 : key === "iconSize" ? 72 : key === "lineHeight" ? 3 : key === "letterSpacing" ? 20 : 99} step={key === "lineHeight" || key === "letterSpacing" ? 0.1 : 1} onChange={(value) => updateLayer(selected.id, { [key]: value })} />)}</div>
           <label className="block text-xs text-muted-foreground">Element font<select aria-label="Element font" value={selected.fontKey} onChange={(event) => updateLayer(selected.id, { fontKey: event.target.value as PaytmLayer["fontKey"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{FONT_CHOICES.map((font) => <option key={font} value={font}>{font}</option>)}</select></label>
           <label className="block text-xs text-muted-foreground">Font weight<select aria-label="Font weight" value={selected.fontWeight} onChange={(event) => updateLayer(selected.id, { fontWeight: Number(event.target.value) as PaytmLayer["fontWeight"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{[400, 500, 600, 700, 800].map((weight) => <option key={weight} value={weight}>{weight}</option>)}</select></label>
           <div className="grid grid-cols-2 gap-2"><ColorInput label="Text color" value={selected.color} disabled={isRequiredPaytmDisclosure(selected.id)} onChange={(color) => updateLayer(selected.id, { color })} /><ColorInput label="Background" value={selected.backgroundColor === "transparent" ? "#ffffff" : selected.backgroundColor} disabled={isRequiredPaytmDisclosure(selected.id)} onChange={(backgroundColor) => updateLayer(selected.id, { backgroundColor })} /><ColorInput label="Border" value={selected.borderColor === "transparent" ? "#ffffff" : selected.borderColor} disabled={isRequiredPaytmDisclosure(selected.id)} onChange={(borderColor) => updateLayer(selected.id, { borderColor })} /></div>
           <label className="block text-xs text-muted-foreground">Alignment<select aria-label="Layer alignment" disabled={isRequiredPaytmDisclosure(selected.id)} value={selected.align} onChange={(event) => updateLayer(selected.id, { align: event.target.value as PaytmLayer["align"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["left", "center", "right"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          <label className="block text-xs text-muted-foreground">Vertical alignment<select aria-label="Vertical alignment" disabled={isRequiredPaytmDisclosure(selected.id)} value={selected.verticalAlign ?? "top"} onChange={(event) => updateLayer(selected.id, { verticalAlign: event.target.value as PaytmLayer["verticalAlign"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["top", "center", "bottom"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>Italic</span><input aria-label="Italic" type="checkbox" disabled={isRequiredPaytmDisclosure(selected.id)} checked={selected.italic === true} onChange={(event) => updateLayer(selected.id, { italic: event.target.checked })} className="h-4 w-4 accent-primary" /></label>
+          <label className="block text-xs text-muted-foreground">Text wrapping<select aria-label="Text wrapping" disabled={isRequiredPaytmDisclosure(selected.id)} value={selected.textWrap ?? "wrap"} onChange={(event) => updateLayer(selected.id, { textWrap: event.target.value === "nowrap" ? "nowrap" : "wrap" })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground"><option value="wrap">Wrap</option><option value="nowrap">No wrap</option></select></label>
           <label className="block text-xs text-muted-foreground">Shadow<select aria-label="Layer shadow" disabled={isRequiredPaytmDisclosure(selected.id)} value={selected.shadow} onChange={(event) => updateLayer(selected.id, { shadow: event.target.value as PaytmLayer["shadow"] })} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground">{["none", "soft", "medium", "strong"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
           <IconInput value={selected.iconName} onChange={(iconName) => updateLayer(selected.id, { iconName })} />
-          <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="icon" aria-label="Move layer forward" onClick={() => updateLayer(selected.id, { zIndex: Math.min(99, selected.zIndex + 1) })}><MoveUp className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" aria-label="Move layer backward" onClick={() => updateLayer(selected.id, { zIndex: Math.max(0, selected.zIndex - 1) })}><MoveDown className="h-4 w-4" /></Button><Button type="button" variant="outline" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => updateLayer(selected.id, { locked: !selected.locked })}><LockKeyhole className="h-4 w-4" />{isRequiredPaytmDisclosure(selected.id) ? "Required" : selected.locked ? "Unlock" : "Lock"}</Button><Button type="button" variant="outline" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => updateLayer(selected.id, { visible: !selected.visible })}>{selected.visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{isRequiredPaytmDisclosure(selected.id) ? "Always visible" : selected.visible ? "Hide" : "Show"}</Button></div>
+          <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="icon" aria-label="Move layer forward" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => moveSelectedLayer("forward")}><MoveUp className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" aria-label="Move layer backward" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => moveSelectedLayer("backward")}><MoveDown className="h-4 w-4" /></Button><Button type="button" variant="outline" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => updateLayer(selected.id, { locked: !selected.locked })}><LockKeyhole className="h-4 w-4" />{isRequiredPaytmDisclosure(selected.id) ? "Required" : selected.locked ? "Unlock" : "Lock"}</Button><Button type="button" variant="outline" disabled={isRequiredPaytmDisclosure(selected.id)} onClick={() => updateLayer(selected.id, { visible: !selected.visible })}>{selected.visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{isRequiredPaytmDisclosure(selected.id) ? "Always visible" : selected.visible ? "Hide" : "Show"}</Button></div>
         </Card>}
 
         {section === "navigation" && <Card className="space-y-3">
@@ -351,6 +437,7 @@ export function PaytmDesigner() {
         </Card>}
       </aside>
     </div>
+    <DesignerSaveBar dirty={dirty} saving={saving} canUndo={history.past.length > 0} canRedo={history.future.length > 0} onSave={() => void save(false)} onDiscard={discardChanges} onUndo={undo} onRedo={redo} />
   </div>;
 }
 
@@ -378,8 +465,8 @@ function TextInput({ label, value, placeholder, disabled, onChange }: { label: s
   return <label className="block text-xs text-muted-foreground">{label}<input value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground disabled:opacity-60" /></label>;
 }
 
-function NumberInput({ label, value, min, max, disabled, onChange }: { label: string; value: number; min: number; max: number; disabled?: boolean; onChange: (value: number) => void }) {
-  return <label className="block text-xs capitalize text-muted-foreground">{label}<input type="number" value={value} min={min} max={max} disabled={disabled} onChange={(event) => onChange(Math.max(min, Math.min(max, Number(event.target.value) || min)))} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground disabled:opacity-60" /></label>;
+function NumberInput({ label, value, min, max, step = 1, disabled, onChange }: { label: string; value: number; min: number; max: number; step?: number; disabled?: boolean; onChange: (value: number) => void }) {
+  return <label className="block text-xs capitalize text-muted-foreground">{label}<input type="number" value={value} min={min} max={max} step={step} disabled={disabled} onChange={(event) => onChange(Math.max(min, Math.min(max, Number(event.target.value) || min)))} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground disabled:opacity-60" /></label>;
 }
 
 function ColorInput({ label, value, disabled, onChange }: { label: string; value: string; disabled?: boolean; onChange: (value: string) => void }) {

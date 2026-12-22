@@ -4,6 +4,23 @@ export type PhonePeEditorScreen = (typeof PHONE_PE_EDITOR_SCREENS)[number];
 export const PHONE_PE_EDITOR_VIEWPORTS = ["smallMobile", "standardMobile", "largeMobile", "tablet", "desktop"] as const;
 export type PhonePeEditorViewport = (typeof PHONE_PE_EDITOR_VIEWPORTS)[number];
 
+const REQUIRED_DISCLOSURES = new Set([
+  "home.disclosure",
+  "details.header",
+  "details.header.disclosure",
+  "details.disclosure",
+  "details.disclosure.simulation",
+  "success.banner",
+  "success.disclosure",
+  "receipt.card",
+  "receipt.disclosure",
+  "receipt.disclosure.simulation",
+]);
+
+export function isRequiredPhonePeDisclosure(id: string): boolean {
+  return REQUIRED_DISCLOSURES.has(id);
+}
+
 export type PhonePeEditorElement = {
   label?: string;
   content?: string;
@@ -21,12 +38,16 @@ export type PhonePeEditorElement = {
   verticalAlign?: "start" | "center" | "end";
   rotation?: number;
   zIndex?: number;
+  groupId?: string;
   visible?: boolean;
   locked?: boolean;
   duplicateCount?: number;
   fontSize?: number;
   fontWeight?: number;
   fontFamily?: string;
+  italic?: boolean;
+  maxWidth?: number;
+  textWrap?: "wrap" | "nowrap";
   letterSpacing?: number;
   lineHeight?: number;
   textTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
@@ -388,6 +409,7 @@ function normalizeElement(value: unknown): PhonePeEditorElement {
   if (rotation !== undefined) output.rotation = rotation;
   const zIndex = clamp(input.zIndex, -50, 50);
   if (zIndex !== undefined) output.zIndex = zIndex;
+  if (typeof input.groupId === "string") output.groupId = input.groupId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
   if (typeof input.visible === "boolean") output.visible = input.visible;
   if (typeof input.locked === "boolean") output.locked = input.locked;
   const duplicateCount = clamp(input.duplicateCount, 0, 5);
@@ -399,6 +421,10 @@ function normalizeElement(value: unknown): PhonePeEditorElement {
   if (typeof input.fontFamily === "string" && PHONE_PE_EDITOR_FONT_KEYS.some((key) => key === input.fontFamily)) {
     output.fontFamily = input.fontFamily;
   }
+  if (typeof input.italic === "boolean") output.italic = input.italic;
+  const maxWidth = clamp(input.maxWidth, 0, 100);
+  if (maxWidth !== undefined) output.maxWidth = maxWidth;
+  if (input.textWrap === "wrap" || input.textWrap === "nowrap") output.textWrap = input.textWrap;
   const letterSpacing = clamp(input.letterSpacing, -2, 20);
   if (letterSpacing !== undefined) output.letterSpacing = letterSpacing;
   const lineHeight = clamp(input.lineHeight, 0.7, 3);
@@ -421,7 +447,10 @@ function normalizeScreenMap(value: unknown): Record<PhonePeEditorScreen, Record<
     screens[screen] = Object.fromEntries(Object.entries(raw)
       .filter(([id]) => /^[a-z0-9.-]{1,64}$/i.test(id))
       .slice(0, 100)
-      .map(([id, element]) => [id, normalizeElement(element)]));
+      .map(([id, element]) => {
+        const normalized = normalizeElement(element);
+        return [id, isRequiredPhonePeDisclosure(id) ? { ...normalized, visible: true, locked: true } : normalized];
+      }));
   }
   return screens;
 }
@@ -457,7 +486,7 @@ export function setPhonePeEditorElement(
   const registered = PHONE_PE_EDITOR_LAYERS[screen].some((layer) => layer.id === id);
   const dynamicAction = screen === "home" && /^home\.action\.[a-z0-9.-]{1,48}\.(icon|label)$/i.test(id);
   const duplicate = /^(home|history|details|success|receipt|navigation)\.[a-z0-9.-]+--copy-[1-5]$/i.test(id);
-  if (!registered && !dynamicAction && !duplicate) return config;
+  if ((!registered && !dynamicAction && !duplicate) || isRequiredPhonePeDisclosure(id)) return config;
   const normalizedPatch = normalizeElement({ ...resolvePhonePeEditorElement(config, screen, id, viewport), ...patch });
   if (viewport) {
     const current = config.overrides[viewport] ?? {};

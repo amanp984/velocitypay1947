@@ -90,3 +90,7 @@
 - [x] Verify Home-to-profile/search, QR scan controls, transfer search/navigation, history filters/month totals, details/results/receipt, 393px overflow, no browser errors, and blocked writes using temporary fixtures
 - [ ] Add a scannable receiving QR only after the owner provides the real UPI ID; then verify QR decoding on a supported mobile browser
 - [ ] Verify PAYTM Admin save/logo-upload round-trip and Android APK/device presentation; Admin credentials and APK/device are unavailable here
+- [x] Add shared sticky Save/Discard/Undo/Redo controls and snapshot history to the PHONE PE and PAYTM designers
+- [x] Exercise desktop PAYTM and mobile PHONE PE element drag/resize, text/style editing, mocked saves, refresh, and customer-side layout application without database writes
+- [ ] Verify both designers' save and cross-device realtime updates against Lovable Cloud with the real administrator session; local browser tests used a mock save endpoint
+- [ ] Verify saved designer layouts in the Android app; its source/APK/device have not been provided

@@ -26,3 +26,4 @@
 - Keep TRXN INT failure and incomplete presentation in a dedicated status-selected presenter, so failure presets stay independent and never mutate saved transaction outcomes.
 - Keep PhonePe display transaction IDs in `src/lib/phonepe-transaction-id.ts` and never persist them, so per-visit demo IDs cannot change saved transactions.
 - Keep PAYTM in versioned normalized `paytmConfig` with its own designer and presenter; only global `uiPreset` activates it, and PAYTM edits never change `phonePeConfig` or transaction records.
+- Keep shared visual-designer undo/redo primitives in `src/lib/designer-history.ts` and the sticky save toolbar in `src/components/admin/DesignerSaveBar.tsx`, so editors standardize controls while retaining independent drafts.

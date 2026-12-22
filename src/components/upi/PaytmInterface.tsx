@@ -3,7 +3,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft, ArrowRight, Ban, Bell, Building2, CircleAlert, CircleCheck, CircleHelp, CircleX,
   Clock, Clock3, Copy, CreditCard, Download, House, Landmark, LockKeyhole, OctagonX, QrCode,
-  ReceiptText, RefreshCw, ScanLine, Search, Send, Share2, ShieldCheck, TriangleAlert,
+  ReceiptText, RefreshCw, ScanLine, Search, Send, Share2, ShieldCheck, TriangleAlert, Move,
   Smartphone, UserRound, UserRoundPlus, Users, Wallet, Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -91,6 +91,8 @@ function layerValue(layer: PaytmLayer, settings: AppSettings, balanceValue?: str
       const value = txn?.fromAccountMasked || accountNumber || layer.content;
       return layer.id.startsWith("details.") ? `Sender account: ${value}` : value;
     }
+    case "recipientLogo":
+    case "senderLogo": return "";
     case "remarks": return txn?.note || "No remark recorded";
     case "reference": {
       const value = txn?.utr || "—";
@@ -137,7 +139,16 @@ function layerStyle(layer: PaytmLayer, settings: AppSettings, screen: PaytmScree
     fontSize: `${layer.fontSize}px`,
     fontFamily: layerFont,
     fontWeight: layer.fontWeight,
+    fontStyle: layer.italic ? "italic" : undefined,
     textAlign: layer.align,
+    letterSpacing: layer.letterSpacing ? `${layer.letterSpacing}px` : undefined,
+    lineHeight: layer.lineHeight,
+    whiteSpace: layer.textWrap === "nowrap" ? "nowrap" : "normal",
+    maxWidth: layer.maxWidth !== undefined ? `${layer.maxWidth}%` : undefined,
+    display: layer.verticalAlign ? "flex" : undefined,
+    justifyContent: layer.verticalAlign === "center" ? "center" : layer.verticalAlign === "bottom" ? "flex-end" : "flex-start",
+    flexDirection: "column",
+    height: layer.kind === "decoration" ? `${layer.height}%` : undefined,
     transform: `rotate(${layer.rotation}deg)`,
     transformOrigin: "center",
     boxSizing: "border-box",
@@ -151,7 +162,12 @@ function layerPresentation(layer: PaytmLayer | undefined): CSSProperties {
     color: layer.color,
     fontSize: `${layer.fontSize}px`,
     fontWeight: layer.fontWeight,
+    fontStyle: layer.italic ? "italic" : undefined,
     textAlign: layer.align,
+    letterSpacing: layer.letterSpacing ? `${layer.letterSpacing}px` : undefined,
+    lineHeight: layer.lineHeight,
+    whiteSpace: layer.textWrap === "nowrap" ? "nowrap" : "normal",
+    maxWidth: layer.maxWidth !== undefined ? `${layer.maxWidth}%` : undefined,
     backgroundColor: layer.backgroundColor === "transparent" ? undefined : layer.backgroundColor,
     borderColor: layer.borderColor === "transparent" ? undefined : layer.borderColor,
     borderWidth: layer.borderWidth ? `${layer.borderWidth}px` : undefined,
@@ -229,10 +245,17 @@ function HomeSearchField({ layer, settings }: { layer: PaytmLayer; settings: App
   </div>;
 }
 
+function PaytmTransactionBankImage({ txn, sender }: { txn: Transaction; sender: boolean }) {
+  const bank = useBankRecord(sender ? txn.fromBankId : txn.bankId);
+  return <BankLogo bank={bank} size="md" />;
+}
+
 export function PaytmPreviewCanvas({
   settings,
   screen,
   previewMode = true,
+  previewWidth = 390,
+  zoom = 100,
   balanceValue,
   customerName,
   accountName,
@@ -241,6 +264,7 @@ export function PaytmPreviewCanvas({
   transaction,
   selectedId,
   onSelect,
+  onInlineTextChange,
   onPointerDown,
   onResizePointerDown,
   onPointerMove,
@@ -250,6 +274,8 @@ export function PaytmPreviewCanvas({
   settings: AppSettings;
   screen: PaytmScreenId;
   previewMode?: boolean;
+  previewWidth?: number;
+  zoom?: number;
   balanceValue?: string;
   customerName?: string;
   accountName?: string;
@@ -258,12 +284,14 @@ export function PaytmPreviewCanvas({
   transaction?: Transaction;
   selectedId?: string | null;
   onSelect?: (id: string) => void;
-  onPointerDown?: (id: string, event: ReactPointerEvent<HTMLDivElement>) => void;
+  onPointerDown?: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
   onResizePointerDown?: (id: string, event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onPointerMove?: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onPointerUp?: (event: ReactPointerEvent<HTMLDivElement>) => void;
+  onPointerMove?: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerUp?: (event: ReactPointerEvent<HTMLElement>) => void;
+  onInlineTextChange?: (id: string, content: string) => void;
   canvasRef?: RefCallback<HTMLDivElement>;
 }) {
+  const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
   const config = settings.paytmConfig;
   const layers = getPaytmScreenLayers(config, screen);
   const isHome = screen === "home";
@@ -276,7 +304,7 @@ export function PaytmPreviewCanvas({
   const previewTxn: Transaction = transaction ?? {
     id: "paytm-preview-only", amount: 845, type: "sent", status: screen === "failed" ? "failed" : screen === "pending" ? "pending" : "success", beneficiaryName: "Preview recipient", accountNumber: "0000123456", bankId: "", bankName: "Preview bank", utr: "TEST-REFERENCE", txnId: "TEST-TRANSACTION", createdAt: 1_798_848_000_000,
   };
-  return <div ref={canvasRef} data-testid="paytm-preview-canvas" onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} className={`relative mx-auto ${previewMode ? "h-[min(74dvh,740px)] min-h-[500px] max-w-[390px] rounded-[1.7rem] border-4 border-foreground/80 shadow-card" : isHome ? "h-[1450px] min-h-[1450px] max-w-md" : "h-[min(92dvh,960px)] min-h-[720px] max-w-md"} w-full ${isHome && !previewMode ? "overflow-visible" : "overflow-hidden"}`} style={rootStyle}>
+  return <div ref={canvasRef} data-testid="paytm-preview-canvas" onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} className={`relative mx-auto ${previewMode ? "h-[min(74dvh,740px)] min-h-[500px] rounded-[1.7rem] border-4 border-foreground/80 shadow-card" : isHome ? "h-[1450px] min-h-[1450px] max-w-md" : "h-[min(92dvh,960px)] min-h-[720px] max-w-md"} w-full ${isHome && !previewMode ? "overflow-visible" : "overflow-hidden"}`} style={{ ...rootStyle, ...(previewMode ? { width: `${previewWidth}px`, maxWidth: "none", transform: `scale(${zoom / 100})`, transformOrigin: "top center" } : {}) }}>
     {previewMode && <div className="pointer-events-none absolute inset-x-0 top-0 z-[100] bg-black/75 px-2 py-1 text-center text-[9px] font-bold tracking-wide text-white">ADMIN PREVIEW · TEST DATA ONLY · NOT BANK CONFIRMED</div>}
     {layers.map((layer) => {
       if (!layer.visible) return null;
@@ -287,8 +315,11 @@ export function PaytmPreviewCanvas({
       const homeCategories = isHome && layer.id === "home.categories";
       const homePromo = isHome && layer.id === "home.promo";
       const homeSearch = isHome && layer.id === "home.search" && !previewMode;
+      const editableText = previewMode && !!onInlineTextChange && !layer.binding && (layer.kind === "text" || layer.kind === "decoration") && !isRequiredPaytmDisclosure(layer.id) && !layer.locked;
       const inner = layer.kind === "image"
-        ? imageUrl ? <img src={imageUrl} alt="App logo preview" className="h-full w-full object-contain" /> : <Icon name={layer.iconName} size={layer.iconSize} />
+        ? layer.binding === "recipientLogo" && transaction ? <PaytmTransactionBankImage txn={transaction} sender={false} />
+          : layer.binding === "senderLogo" && transaction ? <PaytmTransactionBankImage txn={transaction} sender />
+            : imageUrl ? <img src={imageUrl} alt="App logo preview" className="h-full w-full object-contain" /> : <Icon name={layer.iconName} size={layer.iconSize} />
         : layer.kind === "icon" ? <Icon name={layer.iconName} size={layer.iconSize} />
           : homeSearch ? <HomeSearchField layer={layer} settings={settings} />
           : homeCategories ? <HomeCategoryChips content={layer.content} previewMode={previewMode} />
@@ -305,18 +336,22 @@ export function PaytmPreviewCanvas({
       const requiredDisclosure = isRequiredPaytmDisclosure(layer.id);
       const className = `absolute flex items-center ${homeCategories || homePromo ? "justify-start overflow-x-auto overflow-y-hidden no-scrollbar" : "overflow-hidden"} border ${layer.kind === "field" ? "border-solid" : "border-transparent"} ${onSelect && !layer.locked && !requiredDisclosure ? "cursor-move touch-none" : ""} ${active ? "outline outline-2 outline-offset-1 outline-primary" : ""}`;
       const style = layerStyle(layer, settings, screen);
-      const sharedContent = <>{inner}{active && onResizePointerDown && !layer.locked && !requiredDisclosure && <button type="button" aria-label={`Resize ${layer.label}`} onPointerDown={(event) => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); onResizePointerDown(layer.id, event); }} className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize rounded-tl-md bg-primary text-primary-foreground"><span className="sr-only">Resize</span></button>}</>;
+      const renderedInner = inlineEditingId === layer.id && editableText
+        ? <input autoFocus aria-label={`Edit ${layer.label}`} value={layer.content} onPointerDown={(event) => event.stopPropagation()} onChange={(event) => onInlineTextChange?.(layer.id, event.target.value)} onBlur={() => setInlineEditingId(null)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); event.currentTarget.blur(); } }} className="absolute inset-0 z-20 h-full w-full rounded-sm border border-primary bg-card px-1 text-current outline-hidden" />
+        : inner;
+      const sharedContent = <>{renderedInner}{active && onPointerDown && !layer.locked && !requiredDisclosure && <button type="button" aria-label={`Drag ${layer.label}`} onPointerDown={(event) => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); onPointerDown(layer.id, event); }} className="absolute left-0 top-0 z-30 grid h-5 w-5 place-items-center rounded-br-md bg-primary text-[11px] font-bold text-primary-foreground" style={{ cursor: "move" }}><Move className="h-3 w-3" /></button>}{active && onResizePointerDown && !layer.locked && !requiredDisclosure && <button type="button" aria-label={`Resize ${layer.label}`} onPointerDown={(event) => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); onResizePointerDown(layer.id, event); }} className="absolute bottom-0 right-0 z-30 h-4 w-4 cursor-nwse-resize rounded-tl-md bg-primary text-primary-foreground"><span className="sr-only">Resize</span></button>}</>;
       if (layer.to && !onSelect && !previewMode) return <Link key={layer.id} to={layer.to} data-testid={`paytm-layer-${layer.id}`} className={className} style={style}>{sharedContent}</Link>;
       return <div
         key={layer.id}
         data-testid={`paytm-layer-${layer.id}`}
-        role={onSelect ? "button" : undefined}
-        tabIndex={onSelect ? 0 : undefined}
+        role={onSelect && inlineEditingId !== layer.id ? "button" : undefined}
+        tabIndex={onSelect && inlineEditingId !== layer.id ? 0 : undefined}
         aria-label={onSelect ? layer.label : undefined}
         aria-pressed={onSelect ? active : undefined}
         onKeyDown={onSelect ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(layer.id); } } : undefined}
         onClick={() => onSelect?.(layer.id)}
-        onPointerDown={(event) => { if (onPointerDown) { event.currentTarget.setPointerCapture(event.pointerId); onPointerDown(layer.id, event); } }}
+        onDoubleClick={() => { if (editableText) { onSelect?.(layer.id); setInlineEditingId(layer.id); } }}
+        onPointerDown={(event) => { if (inlineEditingId === layer.id) { event.stopPropagation(); return; } if (editableText && event.detail >= 2) return; if (onPointerDown) { event.currentTarget.setPointerCapture(event.pointerId); onPointerDown(layer.id, event); } }}
         className={className}
         style={style}
       >{sharedContent}</div>;
@@ -546,31 +581,13 @@ export function PaytmTransactionScreen({ settings, txn, receipt = false, extraSl
   const [view, setView] = useState<"details" | "result" | "receipt">(receipt ? "receipt" : mode);
   const [returnView, setReturnView] = useState<"details" | "result">(mode);
   const [moreOpen, setMoreOpen] = useState(false);
-  const senderBank = useBankRecord(txn.fromBankId);
   const failed = txn.status === "failed" || txn.status === "incomplete";
   const pending = txn.status === "pending" || txn.status === "processing";
   const preset = settings.paytmConfig.failurePresets[settings.paytmConfig.activeFailurePreset];
-  const senderBankName = txn.fromBankName || senderBank?.name || "Not in saved record";
-  const senderAccount = txn.fromAccountMasked || "Not in saved record";
   const screen: PaytmScreenId = view === "receipt" ? "receipt" : view === "result" ? failed ? "failed" : pending ? "pending" : "success" : "details";
   const layers = getPaytmScreenLayers(settings.paytmConfig, screen);
   const layer = (id: string) => layers.find((item) => item.id === id);
   const savedStatus = `${txn.status[0]?.toUpperCase() ?? ""}${txn.status.slice(1)} · test`;
-  const dateTime = new Date(txn.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-  const recipientAccount = txn.accountNumber ? maskAccount(txn.accountNumber) : txn.upiId ? maskUpiId(txn.upiId) : "Not in saved record";
-  const statusTitle = failed ? layer("failure.title")?.content ?? preset.statusTitle : pending ? layer("pending.title")?.content ?? "Payment pending · test" : layer("success.title")?.content ?? "Payment successful · test";
-  const statusIcon = failed ? layer("failure.icon") : pending ? layer("pending.icon") : layer("success.icon");
-  const details = [
-    { id: "details.recipient", label: layer("details.recipient")?.label ?? "Recipient", value: txn.beneficiaryName },
-    { id: "details.bank", label: layer("details.bank")?.label ?? "Recipient bank", value: txn.bankName || "Not in saved record" },
-    { id: "details.account", label: layer("details.account")?.label ?? "Recipient account / UPI", value: recipientAccount },
-    { id: "details.senderBank", label: layer("details.senderBank")?.label ?? "Sender bank", value: senderBankName },
-    { id: "details.senderAccount", label: layer("details.senderAccount")?.label ?? "Sender account", value: senderAccount },
-    { id: "details.dateTime", label: layer("details.dateTime")?.label ?? "Date & time", value: dateTime },
-    { id: "details.paymentMethod", label: layer("details.paymentMethod")?.label ?? "Payment method", value: `${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · test` },
-    { id: "details.reference", label: layer("details.reference")?.label ?? "Reference number", value: txn.utr || "—" },
-    { id: "details.transactionId", label: layer("details.transactionId")?.label ?? "Transaction ID", value: txn.txnId || "—" },
-  ];
   const copy = async (label: string, value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -625,39 +642,15 @@ export function PaytmTransactionScreen({ settings, txn, receipt = false, extraSl
     <header className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3"><Link to="/history" aria-label="Back to history" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><ArrowLeft className="h-4 w-4" /></Link><PaytmBrand settings={settings} compact /></header>
     {view === "receipt" && <div className="mt-3"><Button type="button" variant="outline" onClick={() => setView(returnView)}>Back to {returnView === "result" ? "payment result" : "details"}</Button></div>}
 
-    <section className="mt-4 rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
-      {view === "receipt" && <p className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">{settings.paytmConfig.branding.displayName || settings.appName} · Test receipt</p>}
-      {view === "result" && statusIcon?.visible !== false && <span className="mx-auto grid h-16 w-16 place-items-center rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${failed ? preset.accentColor : pending ? settings.paytmConfig.colors.warning : settings.paytmConfig.colors.success} 12%, white)`, color: failed ? preset.accentColor : pending ? settings.paytmConfig.colors.warning : settings.paytmConfig.colors.success }}><Icon name={statusIcon?.iconName ?? (failed ? "CircleX" : pending ? "Clock3" : "CircleCheck")} size={statusIcon?.iconSize ?? 42} /></span>}
-      {view !== "receipt" && <p className="mt-3 text-sm font-bold" style={layerPresentation(view === "result" ? layer(failed ? "failure.title" : pending ? "pending.title" : "success.title") : layer("details.header"))}>{view === "result" ? statusTitle : layer("details.header")?.content ?? "Transaction details"}</p>}
-      {view === "receipt" && <p className="text-sm font-bold" style={layerPresentation(layer("receipt.status"))}>{savedStatus}</p>}
-      <p className="mt-2 text-3xl font-bold tabular-nums" style={layerPresentation(view === "receipt" ? layer("receipt.amount") : layer(failed ? "failure.amount" : pending ? "pending.amount" : "success.amount"))}>{formatINR(txn.amount)}</p>
-      <p className="mt-2 truncate text-sm font-semibold" style={layerPresentation(view === "receipt" ? layer("receipt.recipient") : layer(failed ? "failure.savedStatus" : pending ? "pending.savedStatus" : "success.savedStatus"))}>{txn.beneficiaryName}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{dateTime}</p>
-      {view === "result" && <p className="mt-2 text-xs font-semibold text-muted-foreground">Saved outcome: {savedStatus}</p>}
-    </section>
+    <div className="mt-4"><PaytmPreviewCanvas settings={settings} screen={screen} previewMode={false} transaction={txn} /></div>
 
     {view === "result" && extraSlot}
     {view === "result" && failed && <div className={`mt-4 rounded-2xl border bg-card p-4 ${preset.layout === "card" ? "border-2 shadow-md" : ""}`} style={{ borderColor: `${preset.accentColor}40` }}><p className="text-sm font-semibold" style={{ color: preset.accentColor }}>{layer("failure.reason")?.content ?? preset.reason}</p><p className="mt-2 text-xs text-muted-foreground">{preset.supportText}</p>{preset.layout === "support" && <Link to="/alerts" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary"><CircleHelp className="h-4 w-4" />Open support</Link>}</div>}
     {view === "result" && pending && <p className="mt-4 rounded-2xl border border-dashed border-border bg-card p-4 text-center text-xs text-muted-foreground">This saved status is pending or processing, not a bank confirmation. Viewing this screen does not change it.</p>}
 
     {view === "details" && <section className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
-      <h2 className="border-b border-border px-4 py-3 text-sm font-bold">Transfer details · saved record</h2>
-      <dl className="divide-y divide-border px-4">{details.map((item) => layer(item.id)?.visible === false ? null : <div key={item.id} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 py-3 text-xs"><dt className="text-muted-foreground" style={layerPresentation(layer(item.id))}>{item.label}</dt><dd className="min-w-0 break-words text-right font-semibold" style={layerPresentation(layer(item.id))}>{item.value}</dd></div>)}</dl>
-      <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)} className="flex min-h-11 w-full items-center justify-between border-t border-border px-4 text-sm font-semibold">{moreOpen ? "Hide more details" : "More details"}<ArrowRight className={`h-4 w-4 transition-transform ${moreOpen ? "rotate-90" : ""}`} /></button>
+      <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)} className="flex min-h-11 w-full items-center justify-between px-4 text-sm font-semibold">{moreOpen ? "Hide more details" : "More details"}<ArrowRight className={`h-4 w-4 transition-transform ${moreOpen ? "rotate-90" : ""}`} /></button>
       {moreOpen && <div className="border-t border-border px-4 py-3 text-xs"><p className="font-semibold">Remarks</p><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{txn.note?.trim() || "No remark recorded in this transaction."}</p><p className="mt-3 font-semibold">Saved status</p><p className="mt-1 text-muted-foreground">{savedStatus} · viewing this page does not change it.</p></div>}
-    </section>}
-
-    {view === "receipt" && <section className="mt-4 overflow-hidden rounded-2xl border border-border bg-card px-4">
-      {[
-        [layer("receipt.bank")?.label ?? "Recipient bank", txn.bankName || "Not in saved record"],
-        [layer("receipt.account")?.label ?? "Recipient account / UPI", recipientAccount],
-        [layer("receipt.senderBank")?.label ?? "Sender bank", senderBankName],
-        [layer("receipt.senderAccount")?.label ?? "Sender account", senderAccount],
-        [layer("receipt.paymentMethod")?.label ?? "Payment method", `${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · test`],
-        [layer("receipt.reference")?.label ?? "Reference", txn.utr || "—"],
-        [layer("receipt.transactionId")?.label ?? "Transaction ID", txn.txnId || "—"],
-      ].map(([label, value], index) => <div key={`${label}-${index}`} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-border py-3 text-xs last:border-0"><span className="text-muted-foreground">{label}</span><span className="break-words text-right font-semibold">{value}</span></div>)}
-      {layer("receipt.disclosure")?.visible !== false && <div className="border-t border-border py-3 text-center text-[10px] font-bold leading-relaxed text-muted-foreground"><p>{layer("receipt.disclosure")?.content ?? "TEST RECEIPT · NOT BANK CONFIRMED"}</p><p className="mt-1">No actual bank or UPI transfer was made.</p></div>}
     </section>}
 
     <div className="mt-4 grid grid-cols-2 gap-2">
@@ -671,7 +664,7 @@ export function PaytmTransactionScreen({ settings, txn, receipt = false, extraSl
       <Button type="button" variant="outline" onClick={payAgain}><RefreshCw className="h-4 w-4" />{failed ? preset.retryLabel : "Pay again"}</Button>
       <Button type="button" onClick={() => void navigate({ to: "/history" })}><ReceiptText className="h-4 w-4" />View history</Button>
     </div>
-    {view !== "receipt" && <div className="mt-5 rounded-xl border border-dashed border-border px-3 py-3 text-center text-[10px] font-bold leading-relaxed text-muted-foreground"><p>{layer(screen === "failed" ? "failure.disclosure" : screen === "pending" ? "pending.notice" : screen === "success" ? "success.notice" : "details.notice")?.content ?? "TEST / SIMULATED TRANSACTION · NOT BANK CONFIRMED"}</p><p className="mt-1">No actual bank or UPI transfer was made.</p></div>}
+    <div className="mt-5 rounded-xl border border-dashed border-border px-3 py-3 text-center text-[10px] font-bold leading-relaxed text-muted-foreground"><p>{layer(screen === "failed" ? "failure.disclosure" : screen === "pending" ? "pending.notice" : screen === "success" ? "success.notice" : screen === "receipt" ? "receipt.disclosure" : "details.notice")?.content ?? "TEST / SIMULATED TRANSACTION · NOT BANK CONFIRMED"}</p><p className="mt-1">No actual bank or UPI transfer was made.</p></div>
   </main>;
 }
 

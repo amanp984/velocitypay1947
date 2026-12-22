@@ -4,6 +4,7 @@ import {
   DEFAULT_PHONE_PE_EDITOR,
   PHONE_PE_EDITOR_LAYERS,
   PHONE_PE_EDITOR_SCREENS,
+  isRequiredPhonePeDisclosure,
   normalizePhonePeEditor,
   resolvePhonePeEditorElement,
   setPhonePeEditorElement,
@@ -72,5 +73,22 @@ describe("PHONE PE visual editor layout", () => {
   it("only registered element ids can be changed", () => {
     const unchanged = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "home", "transactions.amount", { color: "#ff0000" });
     assert.equal(unchanged, DEFAULT_PHONE_PE_EDITOR);
+  });
+
+  it("keeps simulated-payment disclosure layers visible, locked, and uneditable", () => {
+    const config = normalizePhonePeEditor({
+      elements: { home: { "home.disclosure": { visible: false, locked: false, content: "" } } },
+    });
+    const disclosure = resolvePhonePeEditorElement(config, "home", "home.disclosure");
+    assert.equal(isRequiredPhonePeDisclosure("home.disclosure"), true);
+    assert.equal(disclosure.visible, true);
+    assert.equal(disclosure.locked, true);
+    assert.equal(setPhonePeEditorElement(config, "home", "home.disclosure", { visible: false, content: "" }), config);
+  });
+
+  it("normalizes group IDs for independent multi-layer movement", () => {
+    const grouped = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "details", "details.recipient.name", { groupId: "recipient row!" });
+    const element = resolvePhonePeEditorElement(grouped, "details", "details.recipient.name");
+    assert.equal(element.groupId, "recipientrow");
   });
 });

@@ -106,4 +106,37 @@ describe("PAYTM configuration isolation and normalization", () => {
     assert.equal(normalized?.borderWidth, 8);
     assert.equal(normalized?.shadow, "strong");
   });
+
+  it("preserves editable custom decorations and independent text style", () => {
+    const config = {
+      ...DEFAULT_PAYTM_CONFIG,
+      screens: {
+        ...DEFAULT_PAYTM_CONFIG.screens,
+        details: [...DEFAULT_PAYTM_CONFIG.screens.details, {
+          ...DEFAULT_PAYTM_CONFIG.screens.details[0]!,
+          id: "custom.decorative-title",
+          label: "Custom title",
+          kind: "decoration" as const,
+          content: "Extra note",
+          width: 30,
+          height: 10,
+          x: 24,
+          y: 33,
+          italic: true,
+          letterSpacing: 1.5,
+          lineHeight: 1.4,
+          textWrap: "nowrap" as const,
+        }],
+      },
+    };
+    const normalized = normalizePaytmConfig(config);
+    const decoration = normalized.screens.details.find((layer) => layer.id === "custom.decorative-title");
+    assert.ok(decoration);
+    assert.equal(decoration.kind, "decoration");
+    assert.equal(decoration.x, 24);
+    assert.equal(decoration.italic, true);
+    assert.equal(decoration.letterSpacing, 1.5);
+    assert.equal(decoration.lineHeight, 1.4);
+    assert.equal(decoration.textWrap, "nowrap");
+  });
 });
