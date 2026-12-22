@@ -138,6 +138,7 @@ function RootComponent() {
   const paytmActive = isPaytmGloballyActive(settings);
   const settingsLoad = useAppSettingsLoadState();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const phonePeTransactionDetails = pathname.startsWith("/history/") && ((settings.transactionInterface === "phone-pe" && !paytmActive) || phonePeActive);
 
   useEffect(() => {
     if (settingsLoad.status !== "ready") return;
@@ -163,12 +164,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {settingsLoad.status === "ready" ? <>
-        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : phonePeActive ? "phone-pe-shell pb-20" : paytmActive ? "paytm-shell pb-20" : undefined}>
+        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : phonePeActive ? phonePeTransactionDetails ? "phone-pe-shell" : "phone-pe-shell pb-20" : paytmActive ? "paytm-shell pb-20" : undefined}>
           <Outlet />
         </div>
         <NaaaviiBottomNav />
         <PurePhoneBottomNav settings={settings} />
-        {((settings.transactionInterface === "phone-pe" && !paytmActive) || phonePeActive) && <PhonePeBottomNav settings={settings} />}
+        {((settings.transactionInterface === "phone-pe" && !paytmActive) || phonePeActive) && !pathname.startsWith("/history/") && <PhonePeBottomNav settings={settings} />}
         {paytmActive && <PaytmBottomNav settings={settings} />}
       </> : <SettingsGate status={settingsLoad.status} error={settingsLoad.error} settings={settings} />}
       <Toaster />

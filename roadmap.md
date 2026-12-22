@@ -94,3 +94,8 @@
 - [x] Exercise desktop PAYTM and mobile PHONE PE element drag/resize, text/style editing, mocked saves, refresh, and customer-side layout application without database writes
 - [ ] Verify both designers' save and cross-device realtime updates against Lovable Cloud with the real administrator session; local browser tests used a mock save endpoint
 - [ ] Verify saved designer layouts in the Android app; its source/APK/device have not been provided
+
+- [x] Redesign PHONE PE History and successful transaction Details to the supplied references without altering transaction data or sibling interface settings
+- [x] Add independently editable History-row, monthly-summary, transaction-card, support, and status presentation layers; keep the History simulation notice locked
+- [x] Verify search, filters, CSV export, saved amounts/banks/statuses, copy, support navigation, and responsive layouts at 320/390/430px and desktop using intercepted fixtures only
+- [ ] Verify the updated screens in an Android APK after the user provides the APK or native project; file request is pending

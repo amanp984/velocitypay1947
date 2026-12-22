@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PhonePeBottomNav, PhonePeEditorProvider, PhonePeFailureResult, PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
-import { useTransactions } from "@/lib/upi-store";
 import { applySettingsRecord, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "@/components/admin/AppearanceManager";
@@ -30,10 +29,17 @@ const PANES: Array<{ id: PhonePePane; label: string }> = [
 const COLOR_CHOICES = ["#5f259f", "#673ab7", "#7b1fa2", "#4527a0", "#3949ab", "#1e88e5", "#00897b", "#2e7d32", "#558b2f", "#c0a000", "#ef6c00", "#d84315", "#c62828", "#ad1457", "#37474f"];
 const PREVIEW_TRANSACTION: import("@/lib/upi-store").Transaction = { id: "phone-pe-preview-only", amount: 845, type: "sent", status: "success", beneficiaryName: "Preview recipient", accountNumber: "1234567890", bankId: "", bankName: "", utr: "DEMO-REFERENCE", txnId: "DEMO-TRANSACTION", fromAccountMasked: "XXXX 4321", fromBankName: "Preview source bank", createdAt: 1_798_848_000_000 };
 const PREVIEW_FAILED_TRANSACTION: import("@/lib/upi-store").Transaction = { ...PREVIEW_TRANSACTION, id: "phone-pe-failure-preview-only", status: "failed", txnId: "DEMO-FAILED", utr: "", note: "Sample only: recipient bank did not respond." };
+const PREVIEW_HISTORY_TRANSACTIONS: import("@/lib/upi-store").Transaction[] = [
+  PREVIEW_TRANSACTION,
+  { ...PREVIEW_TRANSACTION, id: "phone-pe-received-preview-only", amount: 875, type: "received", beneficiaryName: "Preview payer", bankName: "Preview recipient bank", fromBankName: "Preview incoming bank", fromAccountMasked: "XXXX 1234", createdAt: 1_798_761_600_000 },
+  PREVIEW_FAILED_TRANSACTION,
+  { ...PREVIEW_TRANSACTION, id: "phone-pe-pending-preview-only", amount: 16000, type: "received", status: "pending", beneficiaryName: "Pending preview recipient", note: "Sample only: pending test status.", createdAt: 1_798_675_200_000 },
+  { ...PREVIEW_TRANSACTION, id: "phone-pe-processing-preview-only", amount: 500, status: "processing", beneficiaryName: "Processing preview recipient", note: "Sample only: processing test status.", createdAt: 1_798_588_800_000 },
+  { ...PREVIEW_TRANSACTION, id: "phone-pe-incomplete-preview-only", amount: 250, type: "received", status: "incomplete", beneficiaryName: "Incomplete preview recipient", note: "Sample only: incomplete test status.", createdAt: 1_798_502_400_000 },
+];
 type PhonePeDraftSnapshot = Pick<AppSettings, "phonePeConfig" | "phonePePresetAvailable" | "uiPreset" | "transactionInterface">;
 export function PhonePeDesigner() {
   const saved = useAppSettings();
-  const transactions = useTransactions();
   const save = useServerFn(adminSaveAllSettings);
   const [draft, setDraft] = useState(saved);
   const [pane, setPane] = useState<PhonePePane>("home");
@@ -208,7 +214,7 @@ export function PhonePeDesigner() {
     toast.info("PHONE PE draft discarded");
   };
 
-  const activeTxn = transactions[0] ?? PREVIEW_TRANSACTION;
+  const activeTxn = PREVIEW_TRANSACTION;
   const renderPreview = () => {
     if (pane === "failures") {
       const failureSettings = {
@@ -223,7 +229,7 @@ export function PhonePeDesigner() {
       return <PhonePeFailureResult txn={PREVIEW_FAILED_TRANSACTION} settings={failureSettings} previewMode />;
     }
     if (preview === "home") return <PhonePeHome settings={draft} previewMode />;
-    if (preview === "history") return <PhonePeHistory settings={draft} txns={transactions} previewMode />;
+    if (preview === "history") return <PhonePeHistory settings={draft} txns={PREVIEW_HISTORY_TRANSACTIONS} previewMode />;
     if (preview === "receipt") return <PhonePeReceiptPreview settings={draft} txn={activeTxn} previewMode />;
     if (preview === "navigation") return <PhonePeBottomNav settings={draft} previewMode />;
     return <PhonePeTransactionView settings={draft} txn={activeTxn} mode={preview === "details" ? "details" : "success"} previewMode />;
@@ -283,7 +289,7 @@ export function PhonePeDesigner() {
             <PhonePeEditorProvider value={editorValue}><div className="min-h-full" style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}>{renderPreview()}</div></PhonePeEditorProvider>
             {(guide.x || guide.y) && <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${guide.x ? "border-x-2 border-dashed border-primary" : ""} ${guide.y ? "border-y-2 border-dashed border-primary" : ""}`} />}
           </div>
-          <p className="text-center text-[11px] text-muted-foreground">{transactions.length ? "Preview uses the latest saved customer transaction." : "Preview only · no customer transaction data is changed."}</p>
+          <p className="text-center text-[11px] text-muted-foreground">Preview uses fixed sample transactions; saved customer records are never read or changed.</p>
         </Card>
       </main>
 

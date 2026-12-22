@@ -75,6 +75,13 @@ describe("PHONE PE visual editor layout", () => {
     assert.equal(unchanged, DEFAULT_PHONE_PE_EDITOR);
   });
 
+  it("keeps the reference History row and Details card independently editable", () => {
+    const history = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "history", "history.row", { x: 12, xUnit: "%" });
+    const details = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "details", "details.card", { y: 8, yUnit: "%" });
+    assert.equal(resolvePhonePeEditorElement(history, "history", "history.row").x, 12);
+    assert.equal(resolvePhonePeEditorElement(details, "details", "details.card").y, 8);
+  });
+
   it("keeps simulated-payment disclosure layers visible, locked, and uneditable", () => {
     const config = normalizePhonePeEditor({
       elements: { home: { "home.disclosure": { visible: false, locked: false, content: "" } } },
@@ -84,6 +91,17 @@ describe("PHONE PE visual editor layout", () => {
     assert.equal(disclosure.visible, true);
     assert.equal(disclosure.locked, true);
     assert.equal(setPhonePeEditorElement(config, "home", "home.disclosure", { visible: false, content: "" }), config);
+  });
+
+  it("keeps the History test-transaction notice visible and uneditable", () => {
+    const config = normalizePhonePeEditor({
+      elements: { history: { "history.notice": { visible: false, locked: false, content: "" } } },
+    });
+    const notice = resolvePhonePeEditorElement(config, "history", "history.notice");
+    assert.equal(isRequiredPhonePeDisclosure("history.notice"), true);
+    assert.equal(notice.visible, true);
+    assert.equal(notice.locked, true);
+    assert.equal(setPhonePeEditorElement(config, "history", "history.notice", { visible: false, content: "" }), config);
   });
 
   it("normalizes group IDs for independent multi-layer movement", () => {
