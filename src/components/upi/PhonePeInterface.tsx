@@ -616,10 +616,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
   const senderBank = senderById ?? senderByName ?? senderFallback;
   const status = statusMeta(txn.status);
   const time = `${new Date(txn.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })} on ${new Date(txn.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`;
-  const statusTitle = txn.status === "success" ? "Transaction Successful" : txn.status === "incomplete" ? "Incomplete Transaction" : `Transaction ${status.label}`;
   const split = calculateEqualSplit(txn.amount, Number(splitCount));
-  const headerBackground = txn.status === "success" ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : "var(--warning)";
-  const headerColor = txn.status === "pending" || txn.status === "processing" || txn.status === "incomplete" ? "var(--foreground)" : "var(--primary-foreground)";
   const maskedRecipient = txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : maskUpiId(txn.upiId);
   const maskedSource = maskPhonePeAccount(txn.fromAccountMasked);
   const payAgain = () => {
@@ -639,17 +636,6 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
   const share = () => { if (!previewMode) void shareReceipt(txn, { demo: true }); };
 
   return <Frame settings={settings} previewMode={previewMode} editorScreen="details">
-    <PhonePeEditorLayer id="details.header" screen="details"><header className="px-5 py-5" style={{ backgroundColor: headerBackground, color: headerColor }}>
-      <div className="flex min-w-0 items-center gap-3">
-        <PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><ArrowLeft className="h-6 w-6" /></Link></PhonePeEditorLayer>
-        <div className="min-w-0 flex-1">
-          <PhonePeEditorLayer id="details.status" screen="details"><h1 className="text-xl font-bold leading-tight">{statusTitle}</h1></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-1 text-sm leading-5 opacity-90">{time}</p></PhonePeEditorLayer>
-          <p className="mt-2 text-xs leading-relaxed opacity-90">{statusUi(txn.status).message}</p>
-          <PhonePeEditorLayer id="details.header.disclosure" screen="details"><p className="mt-1 text-[10px] font-bold tracking-wide">SIMULATED TRANSACTION · NOT BANK CONFIRMED</p></PhonePeEditorLayer>
-        </div>
-      </div>
-    </header></PhonePeEditorLayer>
     <main className="space-y-4 px-3 pb-8 pt-4" style={{ backgroundColor: config.receipt.pageBackground }}>
       <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[1.75rem] border border-border bg-card p-5 shadow-card" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
         <PhonePeEditorLayer id="details.recipient" screen="details">{config.receipt.showRecipient && <>
