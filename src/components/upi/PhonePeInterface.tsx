@@ -85,16 +85,17 @@ function PhonePeEditorLayer({ id, children, screen }: { id: string; children: Re
   const editor = useContext(EditorContext);
   if (!editor) return <>{children}</>;
   const targetScreen = screen ?? editor.screen;
-  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen}>{children}</EditorLayerItem>];
+  const movable = PHONE_PE_EDITOR_LAYERS[targetScreen].find((layer) => layer.id === id)?.movable !== false;
+  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable}>{children}</EditorLayerItem>];
   const element = resolvePhonePeEditorElement(editor.config, targetScreen, id, editor.viewport);
   for (let index = 0; index < Math.min(5, element.duplicateCount ?? 0); index += 1) {
     const duplicateId = `${id}--copy-${index + 1}`;
-    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen}>{children}</EditorLayerItem>);
+    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable}>{children}</EditorLayerItem>);
   }
   return <>{rendered}</>;
 }
 
-function EditorLayerItem({ id, children, screen }: { id: string; children: ReactNode; screen: PhonePeEditorScreen }) {
+function EditorLayerItem({ id, children, screen, movable }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean }) {
   const editor = useContext(EditorContext);
   const element = editor ? resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport) : undefined;
   const [inlineEditing, setInlineEditing] = useState(false);
@@ -107,8 +108,8 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
   const style: CSSProperties = {
     position: "relative",
     boxSizing: "border-box",
-    left: element.x ? `${element.x}${element.xUnit ?? "px"}` : undefined,
-    top: element.y ? `${element.y}${element.yUnit ?? "px"}` : undefined,
+    left: movable && element.x ? `${element.x}${element.xUnit ?? "px"}` : undefined,
+    top: movable && element.y ? `${element.y}${element.yUnit ?? "px"}` : undefined,
     transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
     width: element.width ? element.widthUnit === "%" ? `${element.width}%` : `${element.width}px` : undefined,
     height: element.height !== undefined ? `${element.height}${element.heightUnit === "%" ? "%" : "px"}` : undefined,
@@ -135,12 +136,17 @@ function EditorLayerItem({ id, children, screen }: { id: string; children: React
     boxShadow: element.shadow && element.shadow !== "none" ? `var(--shadow-card)` : undefined,
     outline: editor.selectedId === id ? "2px solid var(--primary)" : undefined,
     outlineOffset: editor.selectedId === id ? "2px" : undefined,
-    touchAction: editor.editable ? "none" : undefined,
-    cursor: editor.editable ? element.locked ? "not-allowed" : "grab" : undefined,
+    touchAction: editor.editable && movable ? "none" : undefined,
+    cursor: editor.editable && movable ? element.locked ? "not-allowed" : "grab" : undefined,
     opacity: editor.editable && element.locked ? 0.72 : undefined,
   };
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!editor.editable || element.locked || inlineEditing || (textLayer && event.detail >= 2)) return;
+    if (!movable) {
+      event.stopPropagation();
+      editor.onSelect(id);
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     editor.onSelect(id);
@@ -485,10 +491,12 @@ function PhonePeHistoryRow({ txn, config }: { txn: Transaction; config: PhonePeC
   const StatusIcon = txn.status === "success" ? Check : txn.status === "failed" ? CircleAlert : Clock3;
   const transferBank = txn.type === "sent" ? senderBank : receiverBank;
   const presentation = getPhonePeHistoryPresentation(txn.status, txn.type);
-  return <PhonePeEditorLayer id="history.row"><Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${meta.label}, ${txn.type === "received" ? "credited" : "debited"}, application reference ${txn.txnId}`} className="grid min-h-[8rem] grid-cols-[3rem_minmax(0,1fr)_7.25rem] items-center gap-3 px-4 py-3 hover:bg-muted/30">
+  const maskedRecipient = txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : txn.upiId ? `UPI ID · ${maskUpiId(txn.upiId)}` : "";
+  const recipientBankName = receiverBank?.name ?? txn.bankName;
+  return <PhonePeEditorLayer id="history.row"><Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${meta.label}, ${txn.type === "received" ? "credited" : "debited"}, application reference ${txn.txnId}`} className="grid min-h-[8.5rem] grid-cols-[2.75rem_minmax(0,1fr)_6.25rem] items-center gap-3 px-4 py-3 hover:bg-muted/30">
     <PhonePeEditorLayer id="history.row.receiverLogo"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-muted"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></span></PhonePeEditorLayer>
-    <div className="min-w-0"><PhonePeEditorLayer id="history.row.direction"><span className="block text-sm text-muted-foreground">{txn.type === "received" ? "Received from" : "Paid to"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.recipientName"><span className="block truncate text-base font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer><div className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><PhonePeEditorLayer id="history.row.date"><span className="shrink-0">{dateLabel}</span></PhonePeEditorLayer><span aria-hidden="true">·</span><PhonePeEditorLayer id="history.row.time"><span className="truncate">{timeLabel}</span></PhonePeEditorLayer></div><PhonePeEditorLayer id="history.row.reference"><span className="mt-1 block truncate text-[10px] text-muted-foreground">App reference · {txn.txnId}</span></PhonePeEditorLayer>{presentation.statusLabel && <PhonePeEditorLayer id="history.row.status"><div className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${meta.tone}`}><PhonePeEditorLayer id="history.row.statusIcon"><StatusIcon className="h-3 w-3" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.statusLabel"><span>{presentation.statusLabel}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}</div>
-    <div className="min-w-0 text-right"><PhonePeEditorLayer id="history.row.amount"><span className={`block truncate text-base font-bold tabular-nums ${presentation.amountTone}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span></PhonePeEditorLayer><div className="mt-1 flex min-w-0 items-center justify-end gap-1 text-[10px] leading-tight text-muted-foreground"><PhonePeEditorLayer id="history.row.debitedLabel"><span className="truncate">{txn.type === "received" ? "Credited to" : "Debited from"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.senderLogo"><BankLogo bank={transferBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer></div></div>
+    <div className="min-w-0"><PhonePeEditorLayer id="history.row.direction"><span className="block text-sm text-muted-foreground">{txn.type === "received" ? "Received from" : "Paid to"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.recipientName"><span className="block truncate text-base font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>{config.history.showRecipientAccount && maskedRecipient && <PhonePeEditorLayer id="history.row.recipientAccount"><span className="block truncate text-[11px] text-muted-foreground">{maskedRecipient}</span></PhonePeEditorLayer>}{config.history.showRecipientBank && recipientBankName && <PhonePeEditorLayer id="history.row.recipientBank"><span className="block truncate text-[11px] text-muted-foreground">{recipientBankName}</span></PhonePeEditorLayer>}<div className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><PhonePeEditorLayer id="history.row.date"><span className="shrink-0">{dateLabel}</span></PhonePeEditorLayer><span aria-hidden="true">·</span><PhonePeEditorLayer id="history.row.time"><span className="truncate">{timeLabel}</span></PhonePeEditorLayer></div><PhonePeEditorLayer id="history.row.reference"><span className="mt-1 block truncate text-[10px] text-muted-foreground">App reference · {txn.txnId}</span></PhonePeEditorLayer>{presentation.statusLabel && <PhonePeEditorLayer id="history.row.status"><div className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${meta.tone}`}><PhonePeEditorLayer id="history.row.statusIcon"><StatusIcon className="h-3 w-3" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.statusLabel"><span>{presentation.statusLabel}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}</div>
+    <div className="min-w-0 text-right"><PhonePeEditorLayer id="history.row.amount"><span className={`block truncate whitespace-nowrap text-base font-bold tabular-nums ${presentation.amountTone}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span></PhonePeEditorLayer><div className="mt-1 flex min-w-0 items-center justify-end gap-1 text-[10px] leading-tight text-muted-foreground"><PhonePeEditorLayer id="history.row.debitedLabel"><span className="truncate">{txn.type === "received" ? "Credited to" : "Debited from"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.senderLogo"><BankLogo bank={transferBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer></div></div>
   </Link></PhonePeEditorLayer>;
 }
 
@@ -639,7 +647,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
   const share = () => { if (!previewMode) void shareReceipt(txn, { demo: true }); };
 
   return <Frame settings={settings} previewMode={previewMode} editorScreen="details">
-    <PhonePeEditorLayer id="details.header" screen="details"><header className="px-5 py-5" style={{ backgroundColor: headerBackground, color: headerColor }}>
+    <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 items-center px-5 py-4" style={{ backgroundColor: headerBackground, color: headerColor }}>
       <div className="flex min-w-0 items-center gap-3">
         <PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><ArrowLeft className="h-6 w-6" /></Link></PhonePeEditorLayer>
         <div className="min-w-0 flex-1">
@@ -648,25 +656,27 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
         </div>
       </div>
     </header></PhonePeEditorLayer>
-    <main className="space-y-4 px-3 pb-8 pt-4" style={{ backgroundColor: config.receipt.pageBackground }}>
-      <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[1.75rem] border border-border bg-card p-5 shadow-card" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
+    <main className="space-y-3 px-4 pb-8 pt-3" style={{ backgroundColor: config.receipt.pageBackground }}>
+      <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-card" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
         <PhonePeEditorLayer id="details.recipient" screen="details">{config.receipt.showRecipient && <>
           <PhonePeEditorLayer id="details.recipient.heading" screen="details"><h2 className="text-base font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2></PhonePeEditorLayer>
-          <div className={`mt-4 grid ${config.receipt.showLogo ? "grid-cols-[3rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3`}>
+          <div className={`mt-4 grid ${config.receipt.showLogo ? "grid-cols-[2.75rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-2`}>
             {config.receipt.showLogo && <PhonePeEditorLayer id="details.recipient.logo" screen="details"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></PhonePeEditorLayer>}
             <div className="min-w-0">
-              <PhonePeEditorLayer id="details.recipient.name" screen="details"><p className="truncate text-base font-medium">{txn.beneficiaryName}</p></PhonePeEditorLayer>
+              <PhonePeEditorLayer id="details.recipient.name" screen="details"><p className="truncate text-sm font-medium sm:text-base">{txn.beneficiaryName}</p></PhonePeEditorLayer>
               {maskedRecipient && <PhonePeEditorLayer id="details.recipient.account" screen="details"><p className="mt-1 truncate text-sm text-muted-foreground">{txn.accountNumber ? maskedRecipient : `UPI ID · ${maskedRecipient}`}</p></PhonePeEditorLayer>}
               <PhonePeEditorLayer id="details.recipient.bank" screen="details"><p className="mt-1 truncate text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p></PhonePeEditorLayer>
             </div>
-            <PhonePeEditorLayer id="details.recipient.amount" screen="details"><p className="shrink-0 text-right text-lg font-bold tabular-nums">{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</p></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="details.recipient.amount" screen="details"><p className="shrink-0 whitespace-nowrap text-right text-base font-bold tabular-nums sm:text-lg">{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</p></PhonePeEditorLayer>
           </div>
         </>}</PhonePeEditorLayer>
-        <PhonePeEditorLayer id="details.account" screen="details">{config.receipt.showBankingInfo && maskedRecipient && <div className="mt-4 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-x-3 gap-y-2 border-y border-border py-3 text-sm">
+        <PhonePeEditorLayer id="details.account" screen="details">{config.receipt.showBankingInfo && txn.accountNumber && <div className="mt-4 grid grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)] items-baseline gap-x-2 gap-y-2 border-y border-border py-3 text-sm">
           <PhonePeEditorLayer id="details.account.holderLabel" screen="details"><span className="text-muted-foreground">{config.receipt.labels.bankingName}</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 truncate font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.holderColon" screen="details"><span className="text-muted-foreground">:</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 break-words font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>
           <PhonePeEditorLayer id="details.account.numberLabel" screen="details"><span className="text-muted-foreground">{txn.accountNumber ? config.receipt.labels.bankAccount : "UPI ID"}</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.number" screen="details"><span className="min-w-0 truncate font-medium">{maskedRecipient}</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.numberColon" screen="details"><span className="text-muted-foreground">:</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.number" screen="details"><span className="min-w-0 whitespace-nowrap font-medium">{maskPhonePeAccount(txn.accountNumber)}</span></PhonePeEditorLayer>
         </div>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.transfer" screen="details">{config.sections.details && (config.receipt.showTransaction || config.receipt.showSource || config.receipt.showDateTime || config.receipt.showPaymentMethod || config.receipt.showStatus) && <>
           <Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} aria-controls="phonepe-transfer-details" className="mt-1 h-auto w-full justify-between px-0 py-4 text-left text-base font-medium">
@@ -755,7 +765,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
         <PhonePeEditorLayer id="receipt.amount"><p className="text-xl font-bold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer>
         <PhonePeEditorLayer id="receipt.header.dateTime"><p className="text-[9px] text-muted-foreground">{date.toLocaleDateString("en-IN")} · {date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</p></PhonePeEditorLayer>
       </div></PhonePeEditorLayer>
-      {config.receipt.showRecipient && <PhonePeEditorLayer id="receipt.recipient"><div className="mx-3 mt-2 flex items-center gap-2 border-t border-border pt-2">{config.receipt.showLogo && <PhonePeEditorLayer id="receipt.recipient.logo"><BankLogo bank={receiverBank} size="sm" /></PhonePeEditorLayer>}<div className="min-w-0"><PhonePeEditorLayer id="receipt.recipient.direction"><p className="text-[8px] font-semibold text-muted-foreground">PAID TO · DEMO</p></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.recipient.name"><p className="truncate text-[9px] font-medium">{txn.beneficiaryName}</p></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.recipient.account"><p className="truncate text-[8px] text-muted-foreground">{txn.upiId ? `UPI ID: ${txn.upiId}` : `${receiverBank?.name ?? txn.bankName} · ${txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : ""}`}</p></PhonePeEditorLayer></div></div></PhonePeEditorLayer>}
+      {config.receipt.showRecipient && <PhonePeEditorLayer id="receipt.recipient"><div className="mx-3 mt-2 flex items-center gap-2 border-t border-border pt-2">{config.receipt.showLogo && <PhonePeEditorLayer id="receipt.recipient.logo"><BankLogo bank={receiverBank} size="sm" /></PhonePeEditorLayer>}<div className="min-w-0"><PhonePeEditorLayer id="receipt.recipient.direction"><p className="text-[8px] font-semibold text-muted-foreground">PAID TO · DEMO</p></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.recipient.name"><p className="truncate text-[9px] font-medium">{txn.beneficiaryName}</p></PhonePeEditorLayer>{txn.accountNumber ? <><PhonePeEditorLayer id="receipt.recipient.account"><p className="truncate text-[8px] text-muted-foreground">{maskPhonePeAccount(txn.accountNumber)}</p></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.recipient.bank"><p className="truncate text-[8px] text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p></PhonePeEditorLayer></> : txn.upiId && <PhonePeEditorLayer id="receipt.recipient.account"><p className="truncate text-[8px] text-muted-foreground">UPI ID: {maskUpiId(txn.upiId)}</p></PhonePeEditorLayer>}</div></div></PhonePeEditorLayer>}
       {config.receipt.showSource && <PhonePeEditorLayer id="receipt.source"><div className="mx-3 mt-2 flex items-center gap-2 border-t border-border pt-2">{config.receipt.showLogo && <PhonePeEditorLayer id="receipt.source.logo"><BankLogo bank={senderBank} size="sm" /></PhonePeEditorLayer>}<div className="min-w-0"><PhonePeEditorLayer id="receipt.source.label"><p className="text-[8px] font-semibold text-muted-foreground">{config.receipt.labels.debitedFrom.toUpperCase()} · DEMO</p></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.source.bank"><p className="truncate text-[9px] font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source account"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.source.account"><p className="truncate text-[8px] text-muted-foreground">{maskPhonePeAccount(txn.fromAccountMasked) || "Account number not available"}</p></PhonePeEditorLayer></div></div></PhonePeEditorLayer>}
       {config.receipt.showTransaction && <PhonePeEditorLayer id="receipt.transaction"><div className="mx-3 mt-2 space-y-1 border-t border-border pt-2 text-[8px]"><div className="flex justify-between gap-1"><PhonePeEditorLayer id="receipt.transactionId.label"><span className="text-muted-foreground">{applicationReferenceLabel(config)}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.transactionId.value"><span className="truncate">{txn.txnId || "Not provided"}</span></PhonePeEditorLayer></div><div className="flex justify-between gap-1"><PhonePeEditorLayer id="receipt.reference.label"><span className="text-muted-foreground">{config.receipt.labels.reference}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.reference.value"><span className="truncate">{txn.utr || "Not provided"}</span></PhonePeEditorLayer></div></div></PhonePeEditorLayer>}
       {config.receipt.showDateTime && <PhonePeEditorLayer id="receipt.dateTime"><div className="mx-3 mt-2 flex justify-between gap-1 border-t border-border pt-2 text-[8px]"><PhonePeEditorLayer id="receipt.dateTime.label"><span className="text-muted-foreground">{config.receipt.labels.dateTime}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.dateTime.value"><span>{date.toLocaleDateString("en-IN")} · {date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}
@@ -775,7 +785,7 @@ function DetailRow({ label, value, idPrefix, screen }: { label: string; value: s
 }
 
 function ActionButton({ label, icon, idPrefix, screen, to, onClick }: { label: string; icon: React.ReactNode; idPrefix: string; screen: PhonePeEditorScreen; to?: "/history"; onClick?: () => void }) {
-  const content = <><PhonePeEditorLayer id={`${idPrefix}.icon`} screen={screen}><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">{icon}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><span className="block text-center text-[10px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></>;
+  const content = <><PhonePeEditorLayer id={`${idPrefix}.icon`} screen={screen}><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">{icon}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><span className="block whitespace-nowrap text-center text-[9px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></>;
   return to ? <Link to={to} className="flex min-w-0 flex-col items-center gap-2">{content}</Link> : <Button type="button" variant="ghost" onClick={onClick} className="flex h-auto min-w-0 flex-col gap-2 rounded-none px-0 py-0">{content}</Button>;
 }
 

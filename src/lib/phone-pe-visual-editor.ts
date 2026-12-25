@@ -8,7 +8,6 @@ const REQUIRED_DISCLOSURES = new Set([
   "home.disclosure",
   "history.notice",
   "details.header",
-  "details.header.disclosure",
   "details.disclosure",
   "details.disclosure.simulation",
   "success.banner",
@@ -67,7 +66,7 @@ export type PhonePeEditorConfig = {
   overrides: Partial<Record<PhonePeEditorViewport, Partial<Record<PhonePeEditorScreen, Record<string, PhonePeEditorElement>>>>>;
 };
 
-export type PhonePeEditorLayer = { id: string; label: string; kind: "section" | "text" | "content" };
+export type PhonePeEditorLayer = { id: string; label: string; kind: "section" | "text" | "content"; movable?: boolean };
 
 export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLayer[]> = {
   home: [
@@ -160,6 +159,8 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "history.row", label: "Transaction row", kind: "content" },
     { id: "history.row.direction", label: "Payment direction label", kind: "text" },
     { id: "history.row.recipientName", label: "Recipient name", kind: "content" },
+    { id: "history.row.recipientAccount", label: "Masked recipient account", kind: "text" },
+    { id: "history.row.recipientBank", label: "Recipient bank name", kind: "text" },
     { id: "history.row.date", label: "Transaction date and time", kind: "content" },
     { id: "history.row.reference", label: "Application transaction reference", kind: "text" },
     { id: "history.row.time", label: "Transaction time", kind: "content" },
@@ -171,9 +172,8 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "history.row.statusLabel", label: "Transaction status label", kind: "content" },
   ],
   details: [
-    { id: "details.header", label: "Details header", kind: "section" },
-    { id: "details.header.disclosure", label: "Details simulation notice", kind: "text" },
-    { id: "details.card", label: "Transaction details card", kind: "section" },
+    { id: "details.header", label: "Header background", kind: "section" },
+    { id: "details.card", label: "Transaction details card", kind: "section", movable: false },
     { id: "details.dateTime.label", label: "Date and time label", kind: "text" },
     { id: "details.dateTime.value", label: "Date and time value", kind: "content" },
     { id: "details.paymentMethod.label", label: "Payment method label", kind: "text" },
@@ -196,8 +196,10 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "details.recipient.bank", label: "Recipient bank name", kind: "content" },
     { id: "details.recipient.amount", label: "Transaction amount", kind: "content" },
     { id: "details.account.holderLabel", label: "Banking name label", kind: "text" },
+    { id: "details.account.holderColon", label: "Banking name separator", kind: "text" },
     { id: "details.account.holder", label: "Banking name value", kind: "content" },
     { id: "details.account.numberLabel", label: "Account label", kind: "text" },
+    { id: "details.account.numberColon", label: "Account separator", kind: "text" },
     { id: "details.account.number", label: "Masked account value", kind: "content" },
     { id: "details.transfer.heading", label: "Transfer details heading", kind: "text" },
     { id: "details.transfer.icon", label: "Transfer details icon", kind: "content" },
@@ -330,6 +332,7 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "receipt.recipient.direction", label: "Recipient direction label", kind: "text" },
     { id: "receipt.recipient.name", label: "Recipient name", kind: "content" },
     { id: "receipt.recipient.account", label: "Recipient account", kind: "content" },
+    { id: "receipt.recipient.bank", label: "Recipient bank name", kind: "content" },
     { id: "receipt.source.logo", label: "Sender bank logo", kind: "content" },
     { id: "receipt.source.label", label: "Debited From label", kind: "text" },
     { id: "receipt.source.bank", label: "Sender bank name", kind: "content" },

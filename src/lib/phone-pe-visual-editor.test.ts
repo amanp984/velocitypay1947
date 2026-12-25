@@ -75,11 +75,18 @@ describe("PHONE PE visual editor layout", () => {
     assert.equal(unchanged, DEFAULT_PHONE_PE_EDITOR);
   });
 
-  it("keeps the reference History row and Details card independently editable", () => {
+  it("keeps History rows and Details content independently editable without making the whole card movable", () => {
     const history = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "history", "history.row", { x: 12, xUnit: "%" });
-    const details = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "details", "details.card", { y: 8, yUnit: "%" });
+    const details = setPhonePeEditorElement(DEFAULT_PHONE_PE_EDITOR, "details", "details.recipient.name", { x: 8, xUnit: "%" });
     assert.equal(resolvePhonePeEditorElement(history, "history", "history.row").x, 12);
-    assert.equal(resolvePhonePeEditorElement(details, "details", "details.card").y, 8);
+    assert.equal(resolvePhonePeEditorElement(details, "details", "details.recipient.name").x, 8);
+    assert.equal(PHONE_PE_EDITOR_LAYERS.details.find((layer) => layer.id === "details.card")?.movable, false);
+    assert.ok(!PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.header.disclosure"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.account.holderColon"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.account.numberColon"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientAccount"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientBank"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.receipt.some((layer) => layer.id === "receipt.recipient.bank"));
   });
 
   it("registers the saved application reference on Home and every History row", () => {
