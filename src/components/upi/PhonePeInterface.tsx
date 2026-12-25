@@ -645,7 +645,6 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
         <div className="min-w-0 flex-1">
           <PhonePeEditorLayer id="details.status" screen="details"><h1 className="text-xl font-bold leading-tight">{statusTitle}</h1></PhonePeEditorLayer>
           <PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-1 text-sm leading-5 opacity-90">{time}</p></PhonePeEditorLayer>
-          <p className="mt-2 text-xs leading-relaxed opacity-90">{statusUi(txn.status).message}</p>
           <PhonePeEditorLayer id="details.header.disclosure" screen="details"><p className="mt-1 text-[10px] font-bold tracking-wide">SIMULATED TRANSACTION · NOT BANK CONFIRMED</p></PhonePeEditorLayer>
         </div>
       </div>
