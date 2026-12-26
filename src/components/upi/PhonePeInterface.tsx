@@ -81,21 +81,21 @@ function useResponsiveEditorViewport(): PhonePeEditorViewport {
   return viewport;
 }
 
-function PhonePeEditorLayer({ id, children, screen }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen }) {
+function PhonePeEditorLayer({ id, children, screen, inline = false }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen; inline?: boolean }) {
   const editor = useContext(EditorContext);
   if (!editor) return <>{children}</>;
   const targetScreen = screen ?? editor.screen;
   const movable = PHONE_PE_EDITOR_LAYERS[targetScreen].find((layer) => layer.id === id)?.movable !== false;
-  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable}>{children}</EditorLayerItem>];
+  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable} inline={inline}>{children}</EditorLayerItem>];
   const element = resolvePhonePeEditorElement(editor.config, targetScreen, id, editor.viewport);
   for (let index = 0; index < Math.min(5, element.duplicateCount ?? 0); index += 1) {
     const duplicateId = `${id}--copy-${index + 1}`;
-    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable}>{children}</EditorLayerItem>);
+    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable} inline={inline}>{children}</EditorLayerItem>);
   }
   return <>{rendered}</>;
 }
 
-function EditorLayerItem({ id, children, screen, movable }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean }) {
+function EditorLayerItem({ id, children, screen, movable, inline }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean; inline: boolean }) {
   const editor = useContext(EditorContext);
   const element = editor ? resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport) : undefined;
   const [inlineEditing, setInlineEditing] = useState(false);
@@ -116,7 +116,7 @@ function EditorLayerItem({ id, children, screen, movable }: { id: string; childr
     margin: element.margin,
     padding: element.padding,
     textAlign: element.align === "center" ? "center" : element.align === "end" ? "right" : element.align === "start" ? "left" : undefined,
-    display: element.verticalAlign ? "flex" : element.width !== undefined || element.height !== undefined ? "block" : undefined,
+    display: inline ? "inline-block" : element.verticalAlign ? "flex" : element.width !== undefined || element.height !== undefined ? "block" : undefined,
     alignItems: element.verticalAlign === "center" ? "center" : element.verticalAlign === "end" ? "flex-end" : element.verticalAlign === "start" ? "flex-start" : undefined,
     zIndex: element.zIndex,
     fontSize: element.fontSize ? `${element.fontSize}px` : undefined,
@@ -774,7 +774,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
 }
 
 function CopyRow({ label, value, onCopy, idPrefix, screen, inlineLabel = false, copyButtonLabel }: { label: string; value: string; onCopy: () => void; idPrefix: string; screen: PhonePeEditorScreen; inlineLabel?: boolean; copyButtonLabel?: string }) {
-  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><div className="min-w-0">{inlineLabel && <PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><span className="text-sm text-muted-foreground">{label} </span></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${idPrefix}.value`} screen={screen}>{inlineLabel ? <span className="break-all text-sm text-muted-foreground">{value}</span> : <p className="mt-1 break-all text-sm font-medium">{value}</p>}</PhonePeEditorLayer></div><PhonePeEditorLayer id={`${idPrefix}.copy`} screen={screen}><Button type="button" variant="ghost" size="icon" aria-label={copyButtonLabel ?? `Copy ${label}`} onClick={onCopy} className="h-9 w-9 shrink-0 text-primary"><Copy className="h-4 w-4" /></Button></PhonePeEditorLayer></div>;
+  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><div className="min-w-0">{inlineLabel && <PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen} inline><span className="mr-1 text-sm text-muted-foreground">{label}</span></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${idPrefix}.value`} screen={screen} inline={inlineLabel}>{inlineLabel ? <span className="break-all text-sm text-muted-foreground">{value}</span> : <p className="mt-1 break-all text-sm font-medium">{value}</p>}</PhonePeEditorLayer></div><PhonePeEditorLayer id={`${idPrefix}.copy`} screen={screen}><Button type="button" variant="ghost" size="icon" aria-label={copyButtonLabel ?? `Copy ${label}`} onClick={onCopy} className="h-9 w-9 shrink-0 text-primary"><Copy className="h-4 w-4" /></Button></PhonePeEditorLayer></div>;
 }
 
 function DetailRow({ label, value, idPrefix, screen }: { label: string; value: string; idPrefix: string; screen: PhonePeEditorScreen }) {
