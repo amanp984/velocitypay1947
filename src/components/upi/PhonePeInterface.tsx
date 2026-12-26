@@ -647,36 +647,33 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
   const share = () => { if (!previewMode) void shareReceipt(txn, { demo: true }); };
 
   return <Frame settings={settings} previewMode={previewMode} editorScreen="details">
-    <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 items-center px-5 py-4" style={{ backgroundColor: headerBackground, color: headerColor }}>
+    <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 items-center px-4 py-4" style={{ backgroundColor: headerBackground, color: headerColor }}>
       <div className="flex min-w-0 items-center gap-3">
-        <PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><ArrowLeft className="h-6 w-6" /></Link></PhonePeEditorLayer>
+        <PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="details.back.icon" screen="details"><ArrowLeft className="h-6 w-6" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         <div className="min-w-0 flex-1">
           <PhonePeEditorLayer id="details.status" screen="details"><h1 className="text-xl font-bold leading-tight">{statusTitle}</h1></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-1 text-sm leading-5 opacity-90">{time}</p></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-0.5 text-sm leading-5 opacity-90">{time}</p></PhonePeEditorLayer>
         </div>
       </div>
     </header></PhonePeEditorLayer>
-    <main className="space-y-3 px-4 pb-8 pt-3" style={{ backgroundColor: config.receipt.pageBackground }}>
-      <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-card" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
+    <main className="space-y-3 px-4 pb-8 pt-2" style={{ backgroundColor: config.receipt.pageBackground }}>
+      <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-card sm:p-5" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
         <PhonePeEditorLayer id="details.recipient" screen="details">{config.receipt.showRecipient && <>
           <PhonePeEditorLayer id="details.recipient.heading" screen="details"><h2 className="text-base font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2></PhonePeEditorLayer>
-          <div className={`mt-4 grid ${config.receipt.showLogo ? "grid-cols-[2.75rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-2`}>
+          <div className={`mt-4 grid ${config.receipt.showLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-start gap-2 sm:gap-3`}>
             {config.receipt.showLogo && <PhonePeEditorLayer id="details.recipient.logo" screen="details"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></PhonePeEditorLayer>}
             <div className="min-w-0">
               <PhonePeEditorLayer id="details.recipient.name" screen="details"><p className="truncate text-sm font-medium sm:text-base">{txn.beneficiaryName}</p></PhonePeEditorLayer>
-              {maskedRecipient && <PhonePeEditorLayer id="details.recipient.account" screen="details"><p className="mt-1 truncate text-sm text-muted-foreground">{txn.accountNumber ? maskedRecipient : `UPI ID · ${maskedRecipient}`}</p></PhonePeEditorLayer>}
-              <PhonePeEditorLayer id="details.recipient.bank" screen="details"><p className="mt-1 truncate text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p></PhonePeEditorLayer>
+              {maskedRecipient && <PhonePeEditorLayer id="details.recipient.account" screen="details"><p className="mt-1 truncate text-[13px] text-muted-foreground">{txn.accountNumber ? maskedRecipient : `UPI ID · ${maskedRecipient}`}</p></PhonePeEditorLayer>}
+              <PhonePeEditorLayer id="details.recipient.bank" screen="details"><p className="mt-1 truncate text-[13px] text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p></PhonePeEditorLayer>
             </div>
             <PhonePeEditorLayer id="details.recipient.amount" screen="details"><p className="shrink-0 whitespace-nowrap text-right text-base font-bold tabular-nums sm:text-lg">{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</p></PhonePeEditorLayer>
           </div>
         </>}</PhonePeEditorLayer>
-        <PhonePeEditorLayer id="details.account" screen="details">{config.receipt.showBankingInfo && txn.accountNumber && <div className="mt-4 grid grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)] items-baseline gap-x-2 gap-y-2 border-y border-border py-3 text-sm">
+        <PhonePeEditorLayer id="details.account" screen="details">{config.receipt.showBankingInfo && (txn.accountNumber || txn.upiId) && <div className="mt-4 grid grid-cols-[minmax(5.25rem,0.8fr)_auto_minmax(0,1.2fr)] items-start gap-x-2 border-y border-border py-3 text-sm sm:text-base">
           <PhonePeEditorLayer id="details.account.holderLabel" screen="details"><span className="text-muted-foreground">{config.receipt.labels.bankingName}</span></PhonePeEditorLayer>
           <PhonePeEditorLayer id="details.account.holderColon" screen="details"><span className="text-muted-foreground">:</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 break-words font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.numberLabel" screen="details"><span className="text-muted-foreground">{txn.accountNumber ? config.receipt.labels.bankAccount : "UPI ID"}</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.numberColon" screen="details"><span className="text-muted-foreground">:</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.number" screen="details"><span className="min-w-0 whitespace-nowrap font-medium">{maskPhonePeAccount(txn.accountNumber)}</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 break-words font-medium">{txn.accountNumber ? `${config.receipt.labels.bankAccount} ${maskedRecipient}` : `UPI ID ${maskedRecipient}`}</span></PhonePeEditorLayer>
         </div>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.transfer" screen="details">{config.sections.details && (config.receipt.showTransaction || config.receipt.showSource || config.receipt.showDateTime || config.receipt.showPaymentMethod || config.receipt.showStatus) && <>
           <Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} aria-controls="phonepe-transfer-details" className="mt-1 h-auto w-full justify-between px-0 py-4 text-left text-base font-medium">
@@ -688,7 +685,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
             {config.receipt.showSource && <div>
               <PhonePeEditorLayer id="details.source.label" screen="details"><p className="text-sm text-muted-foreground">{txn.type === "received" ? "Received through" : config.receipt.labels.debitedFrom}</p></PhonePeEditorLayer>
               <div className={`mt-2 grid ${config.receipt.showLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3`}>
-                {config.receipt.showLogo && <PhonePeEditorLayer id="details.source.logo" screen="details"><BankLogo bank={senderBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer>}
+                {config.receipt.showLogo && <PhonePeEditorLayer id="details.source.logo" screen="details"><BankLogo bank={senderBank} size="md" className="!rounded-full" /></PhonePeEditorLayer>}
                 <div className="min-w-0"><PhonePeEditorLayer id="details.source.bank" screen="details"><p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.source.account" screen="details"><p className="truncate text-xs text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer></div>
                 <PhonePeEditorLayer id="details.source.amount" screen="details"><p className="shrink-0 text-right text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer>
               </div>
@@ -714,9 +711,9 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
         <PhonePeEditorLayer id="details.splitCalculator.disclosure" screen="details"><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Estimate only. No payment request or transfer is created.</p></PhonePeEditorLayer>
       </section></PhonePeEditorLayer>}
       {extraSlot && <section className="rounded-[var(--pe-radius)] border border-border bg-card p-4">{extraSlot}</section>}
-      {config.receipt.showSupport && <PhonePeEditorLayer id="details.support" screen="details"><Link to="/alerts" aria-label={config.copy.supportTitle} className="flex min-w-0 items-center gap-4 rounded-[var(--pe-radius)] border border-border bg-card px-4 py-4 text-sm shadow-card">
+      {config.receipt.showSupport && <PhonePeEditorLayer id="details.support" screen="details"><Link to="/alerts" aria-label={config.copy.supportTitle} className="flex min-h-[4.5rem] min-w-0 items-center gap-4 rounded-[var(--pe-radius)] border border-border bg-card px-4 py-4 text-sm shadow-card">
         <PhonePeEditorLayer id="details.support.icon" screen="details"><HelpCircle className="h-6 w-6 shrink-0" /></PhonePeEditorLayer>
-        <div className="min-w-0 flex-1"><PhonePeEditorLayer id="details.support.title" screen="details"><span className="block truncate font-medium">{config.copy.supportTitle}</span></PhonePeEditorLayer><PhonePeEditorLayer id="details.support.description" screen="details"><span className="mt-1 block truncate text-xs text-muted-foreground">{config.copy.supportDescription}</span></PhonePeEditorLayer></div>
+        <div className="min-w-0 flex-1"><PhonePeEditorLayer id="details.support.title" screen="details"><span className="block truncate font-medium">{config.copy.supportTitle}</span></PhonePeEditorLayer></div>
         <PhonePeEditorLayer id="details.support.arrow" screen="details"><ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" /></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>}
       <PhonePeEditorLayer id="details.disclosure" screen="details"><div className="mx-auto max-w-sm px-6 py-3 text-center text-xs leading-relaxed text-muted-foreground"><PhonePeEditorLayer id="details.disclosure.brand" screen="details"><span className="mb-1 block font-medium">{settings.appName || "Application"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="details.disclosure.simulation" screen="details"><span className="block font-bold">SIMULATED TRANSACTION · NOT BANK CONFIRMED</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
@@ -785,7 +782,7 @@ function DetailRow({ label, value, idPrefix, screen }: { label: string; value: s
 }
 
 function ActionButton({ label, icon, idPrefix, screen, to, onClick }: { label: string; icon: React.ReactNode; idPrefix: string; screen: PhonePeEditorScreen; to?: "/history"; onClick?: () => void }) {
-  const content = <><PhonePeEditorLayer id={`${idPrefix}.icon`} screen={screen}><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">{icon}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><span className="block whitespace-nowrap text-center text-[9px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></>;
+  const content = <><PhonePeEditorLayer id={`${idPrefix}.icon`} screen={screen}><span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary">{icon}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><span className="block whitespace-nowrap text-center text-[9px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></>;
   return to ? <Link to={to} className="flex min-w-0 flex-col items-center gap-2">{content}</Link> : <Button type="button" variant="ghost" onClick={onClick} className="flex h-auto min-w-0 flex-col gap-2 rounded-none px-0 py-0">{content}</Button>;
 }
 

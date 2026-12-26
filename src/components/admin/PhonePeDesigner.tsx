@@ -27,7 +27,7 @@ const PANES: Array<{ id: PhonePePane; label: string }> = [
 ];
 
 const COLOR_CHOICES = ["#5f259f", "#673ab7", "#7b1fa2", "#4527a0", "#3949ab", "#1e88e5", "#00897b", "#2e7d32", "#558b2f", "#c0a000", "#ef6c00", "#d84315", "#c62828", "#ad1457", "#37474f"];
-const PREVIEW_TRANSACTION: import("@/lib/upi-store").Transaction = { id: "phone-pe-preview-only", amount: 845, type: "sent", status: "success", beneficiaryName: "Medikonda Anish", accountNumber: "3902", bankId: "", bankName: "Andhra Bank", utr: "DEMO-REFERENCE", txnId: "T2612222033373019547727", fromAccountMasked: "XXXX 4321", fromBankName: "Preview source bank", createdAt: 1_798_848_000_000 };
+const PREVIEW_TRANSACTION: import("@/lib/upi-store").Transaction = { id: "phone-pe-preview-only", amount: 20_000, type: "sent", status: "success", beneficiaryName: "Medikonda Anish", accountNumber: "3902", bankId: "", bankName: "Andhra Bank", utr: "DEMO-REFERENCE", txnId: "T2612222033373019547727", fromAccountMasked: "XXXX 9460", fromBankName: "Preview source bank", createdAt: 1_797_951_780_000 };
 const PREVIEW_FAILED_TRANSACTION: import("@/lib/upi-store").Transaction = { ...PREVIEW_TRANSACTION, id: "phone-pe-failure-preview-only", status: "failed", txnId: "T6491830467720591148325", utr: "", note: "Sample only: recipient bank did not respond." };
 const PREVIEW_HISTORY_TRANSACTIONS: import("@/lib/upi-store").Transaction[] = [
   PREVIEW_TRANSACTION,

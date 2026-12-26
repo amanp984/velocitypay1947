@@ -83,10 +83,34 @@ describe("PHONE PE visual editor layout", () => {
     assert.equal(PHONE_PE_EDITOR_LAYERS.details.find((layer) => layer.id === "details.card")?.movable, false);
     assert.ok(!PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.header.disclosure"));
     assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.account.holderColon"));
-    assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.account.numberColon"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.account.holder"));
+    assert.equal(PHONE_PE_EDITOR_LAYERS.details.find((layer) => layer.id === "details.recipient")?.movable, false);
+    assert.equal(PHONE_PE_EDITOR_LAYERS.details.find((layer) => layer.id === "details.account")?.movable, false);
     assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientAccount"));
     assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientBank"));
     assert.ok(PHONE_PE_EDITOR_LAYERS.receipt.some((layer) => layer.id === "receipt.recipient.bank"));
+  });
+
+  it("registers the independently selectable PHONE PE detail fields from header through footer", () => {
+    const detailIds = new Set(PHONE_PE_EDITOR_LAYERS.details.map((layer) => layer.id));
+    const requiredIds = [
+      "details.header", "details.back.icon", "details.status", "details.dateTime",
+      "details.recipient.heading", "details.recipient.logo", "details.recipient.name",
+      "details.recipient.account", "details.recipient.bank", "details.recipient.amount",
+      "details.account.holderLabel", "details.account.holderColon", "details.account.holder",
+      "details.transfer.icon", "details.transfer.heading", "details.transfer.chevron",
+      "details.transaction.label", "details.transaction.value", "details.transaction.copy",
+      "details.source.label", "details.source.logo", "details.source.account", "details.source.amount",
+      "details.reference.label", "details.reference.value", "details.reference.copy",
+      "details.action.sendAgain.icon", "details.action.sendAgain.label",
+      "details.action.history.icon", "details.action.history.label",
+      "details.action.split.icon", "details.action.split.label",
+      "details.action.share.icon", "details.action.share.label",
+      "details.support.icon", "details.support.title", "details.support.arrow",
+      "details.disclosure.brand", "details.disclosure.simulation",
+    ];
+    for (const id of requiredIds) assert.ok(detailIds.has(id), `missing detail editor layer: ${id}`);
+    assert.ok(!detailIds.has("details.account.number"));
   });
 
   it("registers the saved application reference on Home and every History row", () => {

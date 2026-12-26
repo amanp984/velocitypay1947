@@ -104,3 +104,5 @@
 - [x] Add fixed test-only status descriptions and disclosures across payment, transaction, balance/history, receipt, and export surfaces
 - [x] Verify four status outcomes, reference stability after reload, PHONE PE History CSV, statement CSV/PDF contents, mobile width, and zero writes with intercepted fixtures
 - [x] Confirm statement PDF text extraction includes complete application references and the fixed simulation notice; visual screenshots were not created
+- [x] Reconstruct PHONE PE transaction Details from the latest reference while preserving saved recipient data, masked accounts, application-owned references, and the simulation notice
+- [x] Add individually selectable Details editor layers and verify History, Details, and success-view recipient consistency at 320–1280px without writes or generated screenshots
