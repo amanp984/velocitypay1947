@@ -681,7 +681,10 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
             <PhonePeEditorLayer id="details.transfer.chevron" screen="details"><ChevronDown className={`h-5 w-5 transition-transform ${transferOpen ? "rotate-180" : ""}`} /></PhonePeEditorLayer>
           </Button>
           {transferOpen && <div id="phonepe-transfer-details" className="space-y-4 border-t border-border pt-4">
-            {config.receipt.showTransaction && txn.txnId && <CopyRow label={applicationReferenceLabel(config)} value={txn.txnId} onCopy={() => void copy("Application transaction reference", txn.txnId)} idPrefix="details.transaction" screen="details" />}
+            {config.receipt.showTransaction && txn.txnId && <div className="space-y-1">
+              <PhonePeEditorLayer id="details.transaction.label" screen="details"><p className="text-sm text-muted-foreground">{applicationReferenceLabel(config)}</p></PhonePeEditorLayer>
+              <CopyRow label={applicationReferenceLabel(config)} value={txn.txnId} onCopy={() => void copy("Application transaction reference", txn.txnId)} idPrefix="details.transaction" screen="details" />
+            </div>}
             {config.receipt.showSource && <div>
               <PhonePeEditorLayer id="details.source.label" screen="details"><p className="text-sm text-muted-foreground">{txn.type === "received" ? "Received through" : config.receipt.labels.debitedFrom}</p></PhonePeEditorLayer>
               <div className={`mt-2 grid ${config.receipt.showLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3`}>
