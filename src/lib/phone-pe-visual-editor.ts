@@ -210,7 +210,6 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "details.source.bank", label: "Sender bank name", kind: "content" },
     { id: "details.source.account", label: "Sender account number", kind: "content" },
     { id: "details.source.amount", label: "Debited amount", kind: "content" },
-    { id: "details.reference.label", label: "UTR label", kind: "text" },
     { id: "details.reference.value", label: "UTR value", kind: "content" },
     { id: "details.reference.copy", label: "UTR copy button", kind: "content" },
     { id: "details.paymentMethod", label: "Payment method", kind: "content" },

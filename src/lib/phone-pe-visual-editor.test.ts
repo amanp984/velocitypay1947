@@ -101,7 +101,7 @@ describe("PHONE PE visual editor layout", () => {
       "details.transfer.icon", "details.transfer.heading", "details.transfer.chevron",
       "details.transaction.label", "details.transaction.value", "details.transaction.copy",
       "details.source.label", "details.source.logo", "details.source.account", "details.source.amount",
-      "details.reference.label", "details.reference.value", "details.reference.copy",
+      "details.reference.value", "details.reference.copy",
       "details.action.sendAgain.icon", "details.action.sendAgain.label",
       "details.action.history.icon", "details.action.history.label",
       "details.action.split.icon", "details.action.split.label",
@@ -110,6 +110,7 @@ describe("PHONE PE visual editor layout", () => {
       "details.disclosure.brand", "details.disclosure.simulation",
     ];
     for (const id of requiredIds) assert.ok(detailIds.has(id), `missing detail editor layer: ${id}`);
+    assert.ok(!detailIds.has("details.reference.label"));
     assert.ok(!detailIds.has("details.account.number"));
   });
 
