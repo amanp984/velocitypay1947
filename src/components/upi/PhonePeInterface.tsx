@@ -675,7 +675,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
           <PhonePeEditorLayer id="details.account.holderColon" screen="details"><span className="text-muted-foreground">:</span></PhonePeEditorLayer>
           <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 break-words font-medium">{txn.accountNumber ? `${config.receipt.labels.bankAccount} ${maskedRecipient}` : `UPI ID ${maskedRecipient}`}</span></PhonePeEditorLayer>
         </div>}</PhonePeEditorLayer>
-        <PhonePeEditorLayer id="details.transfer" screen="details">{config.sections.details && (config.receipt.showTransaction || config.receipt.showSource || config.receipt.showDateTime || config.receipt.showPaymentMethod || config.receipt.showStatus) && <>
+        <PhonePeEditorLayer id="details.transfer" screen="details">{config.sections.details && (config.receipt.showTransaction || config.receipt.showSource) && <>
           <Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} aria-controls="phonepe-transfer-details" className="mt-1 h-auto w-full justify-between px-0 py-4 text-left text-base font-medium">
             <div className="inline-flex items-center gap-3"><PhonePeEditorLayer id="details.transfer.icon" screen="details"><ReceiptText className="h-5 w-5" /></PhonePeEditorLayer><PhonePeEditorLayer id="details.transfer.heading" screen="details"><span>{config.receipt.labels.transferDetails}</span></PhonePeEditorLayer></div>
             <PhonePeEditorLayer id="details.transfer.chevron" screen="details"><ChevronDown className={`h-5 w-5 transition-transform ${transferOpen ? "rotate-180" : ""}`} /></PhonePeEditorLayer>
@@ -691,9 +691,6 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
               </div>
             </div>}
             {config.receipt.showTransaction && txn.utr && <CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" />}
-            {config.receipt.showDateTime && <DetailRow label={config.receipt.labels.dateTime} value={time} idPrefix="details.dateTime" screen="details" />}
-            {config.receipt.showPaymentMethod && <DetailRow label={config.receipt.labels.paymentMethod} value={`${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`} idPrefix="details.paymentMethod" screen="details" />}
-            {config.receipt.showStatus && <DetailRow label={config.receipt.labels.status} value={`${status.label} · simulated`} idPrefix="details.statusRow" screen="details" />}
           </div>}
         </>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.actions" screen="details"><div className="mt-4 grid grid-cols-4 gap-2 border-t border-border pt-4">

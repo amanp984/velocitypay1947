@@ -111,6 +111,11 @@ describe("PHONE PE visual editor layout", () => {
     ];
     for (const id of requiredIds) assert.ok(detailIds.has(id), `missing detail editor layer: ${id}`);
     assert.ok(!detailIds.has("details.account.number"));
+    for (const removedId of [
+      "details.dateTime.label", "details.dateTime.value",
+      "details.paymentMethod.label", "details.paymentMethod.value", "details.paymentMethod",
+      "details.statusRow.label", "details.statusRow.value", "details.statusRow",
+    ]) assert.ok(!detailIds.has(removedId), `removed detail layer is still registered: ${removedId}`);
   });
 
   it("registers the saved application reference on Home and every History row", () => {
