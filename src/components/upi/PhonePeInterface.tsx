@@ -690,7 +690,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
                 <PhonePeEditorLayer id="details.source.amount" screen="details"><p className="shrink-0 text-right text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer>
               </div>
             </div>}
-            {config.receipt.showTransaction && txn.utr && <CopyRow label={config.receipt.labels.reference} value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" showLabel={false} copyButtonLabel="Copy UTR value" />}
+            {config.receipt.showTransaction && txn.utr && <CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" />}
             {config.receipt.showDateTime && <DetailRow label={config.receipt.labels.dateTime} value={time} idPrefix="details.dateTime" screen="details" />}
             {config.receipt.showPaymentMethod && <DetailRow label={config.receipt.labels.paymentMethod} value={`${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`} idPrefix="details.paymentMethod" screen="details" />}
             {config.receipt.showStatus && <DetailRow label={config.receipt.labels.status} value={`${status.label} · simulated`} idPrefix="details.statusRow" screen="details" />}
@@ -773,8 +773,8 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
   </div></Frame>;
 }
 
-function CopyRow({ label, value, onCopy, idPrefix, screen, showLabel = true, copyButtonLabel }: { label: string; value: string; onCopy: () => void; idPrefix: string; screen: PhonePeEditorScreen; showLabel?: boolean; copyButtonLabel?: string }) {
-  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><div className="min-w-0">{showLabel && <PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><p className="text-xs text-muted-foreground">{label}</p></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${idPrefix}.value`} screen={screen}><p className={`${showLabel ? "mt-1 " : ""}break-all text-sm font-medium`}>{value}</p></PhonePeEditorLayer></div><PhonePeEditorLayer id={`${idPrefix}.copy`} screen={screen}><Button type="button" variant="ghost" size="icon" aria-label={copyButtonLabel ?? `Copy ${label}`} onClick={onCopy} className="h-9 w-9 shrink-0 text-primary"><Copy className="h-4 w-4" /></Button></PhonePeEditorLayer></div>;
+function CopyRow({ label, value, onCopy, idPrefix, screen, inlineLabel = false, copyButtonLabel }: { label: string; value: string; onCopy: () => void; idPrefix: string; screen: PhonePeEditorScreen; inlineLabel?: boolean; copyButtonLabel?: string }) {
+  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><div className="min-w-0">{inlineLabel && <PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen}><span className="text-sm text-muted-foreground">{label} </span></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${idPrefix}.value`} screen={screen}>{inlineLabel ? <span className="break-all text-sm text-muted-foreground">{value}</span> : <p className="mt-1 break-all text-sm font-medium">{value}</p>}</PhonePeEditorLayer></div><PhonePeEditorLayer id={`${idPrefix}.copy`} screen={screen}><Button type="button" variant="ghost" size="icon" aria-label={copyButtonLabel ?? `Copy ${label}`} onClick={onCopy} className="h-9 w-9 shrink-0 text-primary"><Copy className="h-4 w-4" /></Button></PhonePeEditorLayer></div>;
 }
 
 function DetailRow({ label, value, idPrefix, screen }: { label: string; value: string; idPrefix: string; screen: PhonePeEditorScreen }) {
