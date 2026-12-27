@@ -689,11 +689,11 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
               <PhonePeEditorLayer id="details.source.label" screen="details"><p className="text-sm text-muted-foreground">{txn.type === "received" ? "Received through" : config.receipt.labels.debitedFrom}</p></PhonePeEditorLayer>
               <div className={`mt-2 grid ${config.receipt.showLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3`}>
                 {config.receipt.showLogo && <PhonePeEditorLayer id="details.source.logo" screen="details"><BankLogo bank={senderBank} size="md" className="!rounded-full" /></PhonePeEditorLayer>}
-                <div className="min-w-0"><PhonePeEditorLayer id="details.source.bank" screen="details"><p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.source.account" screen="details"><p className="truncate text-xs text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer></div>
+                <div className="min-w-0"><PhonePeEditorLayer id="details.source.bank" screen="details"><p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.source.account" screen="details"><p className="truncate text-xs text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer>{config.receipt.showTransaction && txn.utr && <div className="mt-1"><CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" /></div>}</div>
                 <PhonePeEditorLayer id="details.source.amount" screen="details"><p className="shrink-0 text-right text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer>
               </div>
             </div>}
-            {config.receipt.showTransaction && txn.utr && <CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" />}
+            {!config.receipt.showSource && config.receipt.showTransaction && txn.utr && <CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" />}
           </div>}
         </>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.actions" screen="details"><div className="mt-4 grid grid-cols-4 gap-2 border-t border-border pt-4">
