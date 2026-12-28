@@ -15,6 +15,7 @@ import {
   HelpCircle,
   House,
   Landmark,
+  MapPin,
   Search,
   Share2,
   SlidersHorizontal,
@@ -40,7 +41,7 @@ import { statusUi } from "@/lib/txn-status";
 import { groupTransactionsByMonth, maskPhonePeAccount } from "@/lib/pure-phone-history";
 import { getPhonePeHistoryPresentation } from "@/lib/phonepe-history-presentation";
 import { maskUpiId, paymentMethodLabel } from "@/lib/upi-recipient";
-import { shareReceipt } from "@/lib/receipt-image";
+import { shareReceipt, shareReceiptPdf } from "@/lib/receipt-image";
 import { PHONE_PE_EDITOR_LAYERS, resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
 import { getPhonePeFailureTitle } from "@/lib/phone-pe-failure";
 import { calculateEqualSplit } from "@/lib/split-expense";
@@ -444,6 +445,7 @@ export function PhonePeHistory({ settings, txns, previewMode = false }: { settin
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(() => new Set());
   const filtered = useMemo(() => txns.filter((txn) => {
     const search = [txn.beneficiaryName, txn.bankName, txn.upiId, txn.accountNumber, txn.note, txn.utr, txn.txnId, txn.fromBankName, txn.fromAccountMasked].filter(Boolean).join(" ").toLowerCase();
     if (query && !search.includes(query.toLowerCase())) return false;
@@ -471,7 +473,26 @@ export function PhonePeHistory({ settings, txns, previewMode = false }: { settin
         {filtersOpen && config.history.showFilters && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{filters.map((filter) => <Button key={filter} variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0">{filter}</Button>)}</div>}
       </header></PhonePeEditorLayer>
       {txns.length > 0 && <PhonePeEditorLayer id="history.notice"><div className="mx-5 mb-2 rounded-md bg-muted/40 px-3 py-2 text-center text-[10px] font-semibold tracking-wide text-muted-foreground">SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div></PhonePeEditorLayer>}
-      <PhonePeEditorLayer id="history.transactions">{groups.length ? groups.map((group) => <section key={group.key}><PhonePeEditorLayer id="history.month.summary"><div className="flex min-h-[3.25rem] items-center justify-between gap-3 px-6 py-3"><PhonePeEditorLayer id="history.month.heading"><h2 className="min-w-0 truncate text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{group.label}</h2></PhonePeEditorLayer>{config.history.showMonthlyTotals && <PhonePeEditorLayer id="history.month.total"><div className="flex shrink-0 items-center gap-1 text-right text-sm font-semibold tabular-nums"><span>{formatINR(group.total)}</span><PhonePeEditorLayer id="history.month.chevron"><ChevronRight className="h-5 w-5 text-muted-foreground" /></PhonePeEditorLayer></div></PhonePeEditorLayer>}</div></PhonePeEditorLayer><ul className="divide-y divide-border">{group.transactions.map((txn) => <li key={txn.id}><PhonePeHistoryRow txn={txn} config={config} /></li>)}</ul></section>) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}</PhonePeEditorLayer>
+      <PhonePeEditorLayer id="history.transactions">
+        {groups.length ? groups.map((group) => {
+          const monthCollapsed = collapsedMonths.has(group.key);
+          return <section key={group.key}>
+            <PhonePeEditorLayer id="history.month.summary"><div className="flex min-h-[3.25rem] items-center justify-between gap-3 px-6 py-3">
+              <PhonePeEditorLayer id="history.month.heading"><h2 className="min-w-0 truncate text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{group.label}</h2></PhonePeEditorLayer>
+              <button type="button" aria-label={`${group.label} transactions`} aria-expanded={!monthCollapsed} onClick={() => setCollapsedMonths((current) => {
+                const next = new Set(current);
+                if (monthCollapsed) next.delete(group.key);
+                else next.add(group.key);
+                return next;
+              })} className="flex shrink-0 items-center gap-1 rounded-md text-right text-sm font-semibold tabular-nums">
+                {config.history.showMonthlyTotals && <PhonePeEditorLayer id="history.month.total"><span>{formatINR(group.total)}</span></PhonePeEditorLayer>}
+                <PhonePeEditorLayer id="history.month.chevron"><ChevronRight className={`h-5 w-5 text-muted-foreground transition-transform ${monthCollapsed ? "" : "rotate-90"}`} /></PhonePeEditorLayer>
+              </button>
+            </div></PhonePeEditorLayer>
+            {!monthCollapsed && <ul className="divide-y divide-border">{group.transactions.map((txn) => <li key={txn.id}><PhonePeHistoryRow txn={txn} config={config} /></li>)}</ul>}
+          </section>;
+        }) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}
+      </PhonePeEditorLayer>
     </main>{previewMode && settings.phonePeConfig.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}</Frame>;
 }
 
@@ -644,10 +665,10 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
       toast.error(`Could not copy ${label}`);
     }
   };
-  const share = () => { if (!previewMode) void shareReceipt(txn, { demo: true }); };
+  const share = () => { if (!previewMode) void shareReceiptPdf(txn, settings).catch(() => toast.error("Could not create receipt PDF")); };
 
   return <Frame settings={settings} previewMode={previewMode} editorScreen="details">
-    <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 items-center px-4 py-4" style={{ backgroundColor: headerBackground, color: headerColor }}>
+    <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 items-center justify-between gap-3 px-4 py-4" style={{ backgroundColor: headerBackground, color: headerColor }}>
       <div className="flex min-w-0 items-center gap-3">
         <PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="details.back.icon" screen="details"><ArrowLeft className="h-6 w-6" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         <div className="min-w-0 flex-1">
@@ -655,8 +676,9 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
           <PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-0.5 text-sm leading-5 opacity-90">{time}</p></PhonePeEditorLayer>
         </div>
       </div>
+      <PhonePeEditorLayer id="details.location.icon" screen="details"><span role="img" aria-label="No transaction location recorded" title="No transaction location recorded" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/10 text-primary-foreground"><MapPin className="h-5 w-5" aria-hidden="true" /></span></PhonePeEditorLayer>
     </header></PhonePeEditorLayer>
-    <main className="space-y-3 px-4 pb-8 pt-2" style={{ backgroundColor: config.receipt.pageBackground }}>
+    <main className="space-y-3 px-4 pb-28 pt-2" style={{ backgroundColor: config.receipt.pageBackground }}>
       <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-card sm:p-5" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
         <PhonePeEditorLayer id="details.recipient" screen="details">{config.receipt.showRecipient && <>
           <PhonePeEditorLayer id="details.recipient.heading" screen="details"><h2 className="text-base font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2></PhonePeEditorLayer>
@@ -689,11 +711,12 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
               <PhonePeEditorLayer id="details.source.label" screen="details"><p className="text-sm text-muted-foreground">{txn.type === "received" ? "Received through" : config.receipt.labels.debitedFrom}</p></PhonePeEditorLayer>
               <div className={`mt-2 grid ${config.receipt.showLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3`}>
                 {config.receipt.showLogo && <PhonePeEditorLayer id="details.source.logo" screen="details"><BankLogo bank={senderBank} size="md" className="!rounded-full" /></PhonePeEditorLayer>}
-                <div className="min-w-0"><PhonePeEditorLayer id="details.source.bank" screen="details"><p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.source.account" screen="details"><p className="truncate text-xs text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer>{config.receipt.showTransaction && txn.utr && <div className="mt-1"><CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" /></div>}</div>
+                <div className="min-w-0"><PhonePeEditorLayer id="details.source.bank" screen="details"><p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.source.account" screen="details"><p className="truncate text-xs text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer></div>
                 <PhonePeEditorLayer id="details.source.amount" screen="details"><p className="shrink-0 text-right text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer>
               </div>
+              {config.receipt.showTransaction && txn.utr && <div className="mt-1"><CopyRow label="Test Reference ID:" value={txn.utr} onCopy={() => void copy("Test reference ID", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy test reference ID" /></div>}
             </div>}
-            {!config.receipt.showSource && config.receipt.showTransaction && txn.utr && <CopyRow label="UTR :" value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy UTR value" />}
+            {!config.receipt.showSource && config.receipt.showTransaction && txn.utr && <CopyRow label="Test Reference ID:" value={txn.utr} onCopy={() => void copy("Test reference ID", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy test reference ID" />}
           </div>}
         </>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.actions" screen="details"><div className="mt-4 grid grid-cols-4 gap-2 border-t border-border pt-4">
@@ -774,7 +797,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
 }
 
 function CopyRow({ label, value, onCopy, idPrefix, screen, inlineLabel = false, copyButtonLabel }: { label: string; value: string; onCopy: () => void; idPrefix: string; screen: PhonePeEditorScreen; inlineLabel?: boolean; copyButtonLabel?: string }) {
-  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><div className="min-w-0">{inlineLabel && <PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen} inline><span className="mr-1 text-sm text-muted-foreground">{label}</span></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${idPrefix}.value`} screen={screen} inline={inlineLabel}>{inlineLabel ? <span className="break-all text-sm text-muted-foreground">{value}</span> : <p className="mt-1 break-all text-sm font-medium">{value}</p>}</PhonePeEditorLayer></div><PhonePeEditorLayer id={`${idPrefix}.copy`} screen={screen}><Button type="button" variant="ghost" size="icon" aria-label={copyButtonLabel ?? `Copy ${label}`} onClick={onCopy} className="h-9 w-9 shrink-0 text-primary"><Copy className="h-4 w-4" /></Button></PhonePeEditorLayer></div>;
+  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><div className="min-w-0">{inlineLabel && <PhonePeEditorLayer id={`${idPrefix}.label`} screen={screen} inline><span className="mr-1 text-xs text-muted-foreground">{label}</span></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${idPrefix}.value`} screen={screen} inline={inlineLabel}>{inlineLabel ? <span className="break-all text-xs text-muted-foreground">{value}</span> : <p className="mt-1 break-all text-sm font-medium">{value}</p>}</PhonePeEditorLayer></div><PhonePeEditorLayer id={`${idPrefix}.copy`} screen={screen}><Button type="button" variant="ghost" size="icon" aria-label={copyButtonLabel ?? `Copy ${label}`} onClick={onCopy} className="h-9 w-9 shrink-0 text-primary"><Copy className="h-4 w-4" /></Button></PhonePeEditorLayer></div>;
 }
 
 function DetailRow({ label, value, idPrefix, screen }: { label: string; value: string; idPrefix: string; screen: PhonePeEditorScreen }) {

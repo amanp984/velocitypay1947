@@ -4,7 +4,7 @@ import { getBankByName, getBank, type Bank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { getSettings, FONTS } from "@/lib/app-settings";
 import { getPaytmScreenLayers, normalizePaytmConfig, type PaytmLayerBinding } from "@/lib/paytm-config";
-import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { isPaytmGloballyActive, isPhonePeGloballyActive } from "@/lib/active-interface";
 import { statusUi } from "@/lib/txn-status";
 import { maskPhonePeAccount } from "@/lib/pure-phone-history";
 import { fontFamily as trxnFontFamily, type FailedPresetKey, type TrxnIntStyle } from "@/lib/trxn-int";
@@ -44,13 +44,13 @@ export async function renderReceiptImage(txn: Transaction, settings: ReturnType<
   const s = settings;
   if (isPaytmGloballyActive(s)) return renderPaytmReceiptImage(txn, s);
   const transactionTarget = resolveTransactionInterface(s.transactionInterface, s.trxnInt.active);
-  if (s.trxnInt.enabled && txn.status !== "success") {
+  const phonePe = isPhonePeGloballyActive(s) || (s.trxnInt.enabled && transactionTarget.kind === "phone-pe");
+  if (s.trxnInt.enabled && txn.status !== "success" && !isPhonePeGloballyActive(s)) {
     return renderTrxnIntFailureReceiptImage(txn, s, s.trxnInt.activeFailed);
   }
-  if (s.trxnInt.enabled && transactionTarget.kind === "trxn-int") {
+  if (s.trxnInt.enabled && transactionTarget.kind === "trxn-int" && !isPhonePeGloballyActive(s)) {
     return renderTrxnIntReceiptImage(txn, s, transactionTarget.presetKey);
   }
-  const phonePe = s.trxnInt.enabled && transactionTarget.kind === "phone-pe";
   const naaavii = s.trxnInt.enabled && transactionTarget.kind === "naaavii" && !transactionTarget.purePhoneStyle;
   const purePhone = s.trxnInt.enabled && transactionTarget.kind === "naaavii" && transactionTarget.purePhoneStyle;
   const SCALE = phonePe ? s.phonePeConfig.receipt.shareScale : 2;
@@ -939,4 +939,63 @@ export async function shareReceipt(txn: Transaction, options: { demo?: boolean }
   } catch (e) {
     console.error("[shareReceipt]", e);
   }
+}
+
+async function imageBlobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string"
+      ? resolve(reader.result)
+      : reject(new Error("Could not read the generated receipt image."));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read the generated receipt image."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function renderReceiptPdf(
+  txn: Transaction,
+  settings: ReturnType<typeof getSettings> = getSettings(),
+): Promise<Blob> {
+  const image = await renderReceiptImage(txn, settings);
+  const imageData = await imageBlobToDataUrl(image);
+  const { jsPDF } = await import("jspdf");
+  const pageWidth = 612;
+  const pageHeight = 990;
+  const doc = new jsPDF({ orientation: "p", unit: "pt", format: [pageWidth, pageHeight], compress: true });
+  doc.addImage(imageData, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
+  return doc.output("blob");
+}
+
+export async function shareReceiptPdf(
+  txn: Transaction,
+  settings: ReturnType<typeof getSettings> = getSettings(),
+): Promise<void> {
+  const blob = await renderReceiptPdf(txn, settings);
+  const reference = txn.txnId.replace(/[^A-Za-z0-9_-]/g, "") || "demo";
+  const filename = `simulated-receipt-${reference}.pdf`;
+  const file = new File([blob], filename, { type: "application/pdf" });
+  const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+
+  if (typeof nav.share === "function" && nav.canShare?.({ files: [file] })) {
+    try {
+      const referenceText = txn.utr.trim() ? ` Saved test reference: ${txn.utr}` : "";
+      await nav.share({
+        files: [file],
+        title: "Simulated Test Transaction Receipt",
+        text: `Simulated test transaction for ₹${txn.amount.toFixed(2)} to ${txn.beneficiaryName}. No actual bank or UPI transfer was made.${referenceText}`,
+      });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }

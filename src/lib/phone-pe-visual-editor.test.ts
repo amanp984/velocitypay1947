@@ -94,7 +94,7 @@ describe("PHONE PE visual editor layout", () => {
   it("registers the independently selectable PHONE PE detail fields from header through footer", () => {
     const detailIds = new Set(PHONE_PE_EDITOR_LAYERS.details.map((layer) => layer.id));
     const requiredIds = [
-      "details.header", "details.back.icon", "details.status", "details.dateTime",
+      "details.header", "details.back.icon", "details.location.icon", "details.status", "details.dateTime",
       "details.recipient.heading", "details.recipient.logo", "details.recipient.name",
       "details.recipient.account", "details.recipient.bank", "details.recipient.amount",
       "details.account.holderLabel", "details.account.holderColon", "details.account.holder",
