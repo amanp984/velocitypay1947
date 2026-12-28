@@ -714,9 +714,9 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
                 <div className="min-w-0"><PhonePeEditorLayer id="details.source.bank" screen="details"><p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id="details.source.account" screen="details"><p className="truncate text-xs text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer></div>
                 <PhonePeEditorLayer id="details.source.amount" screen="details"><p className="shrink-0 text-right text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer>
               </div>
-              {config.receipt.showTransaction && txn.utr && <div className="mt-1"><CopyRow label="Test Reference ID:" value={txn.utr} onCopy={() => void copy("Test reference ID", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy test reference ID" /></div>}
+              {config.receipt.showTransaction && txn.utr && <div className="mt-1"><CopyRow label="UTR:" value={txn.utr} onCopy={() => void copy("Test reference ID", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy test reference ID" /></div>}
             </div>}
-            {!config.receipt.showSource && config.receipt.showTransaction && txn.utr && <CopyRow label="Test Reference ID:" value={txn.utr} onCopy={() => void copy("Test reference ID", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy test reference ID" />}
+            {!config.receipt.showSource && config.receipt.showTransaction && txn.utr && <CopyRow label="UTR:" value={txn.utr} onCopy={() => void copy("Test reference ID", txn.utr)} idPrefix="details.reference" screen="details" inlineLabel copyButtonLabel="Copy test reference ID" />}
           </div>}
         </>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.actions" screen="details"><div className="mt-4 grid grid-cols-4 gap-2 border-t border-border pt-4">
