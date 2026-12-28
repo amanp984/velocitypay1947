@@ -464,7 +464,7 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
 
       {config.homeContent.offers && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={config.copy.offersTitle} titleId="home.offersTitle" actionId="home.offers.action" actionLabel="Browse tools" actionTo="/explore" compact>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] text-muted-foreground">Demo-only ideas · no real offers</p>
+          <p className="text-[10px] text-muted-foreground">{"\n"}</p>
           <div className="flex shrink-0 items-center gap-1">
             <span className="px-1 text-[10px] tabular-nums text-muted-foreground" aria-live="polite">{safePromoIndex + 1} / {promoItems.length}</span>
             <Button type="button" variant="ghost" size="icon" aria-label="Previous promotion" onClick={() => movePromo(-1)} className="h-8 w-8"><ChevronLeft className="h-4 w-4" /></Button>
