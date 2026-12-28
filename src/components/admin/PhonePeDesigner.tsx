@@ -313,6 +313,10 @@ export function PhonePeDesigner() {
   const editorValue = { config: config.editor, screen: preview, viewport, selectedId, editable: true, onSelect: setSelectedId, onChange: updateEditorElement, onGuideChange: setGuide, onGestureStart: beginPointerEdit, onGestureEnd: endPointerEdit };
 
   return <div className="space-y-4 pb-10">
+    <Card className="space-y-3">
+      <SectionTitle title="Powered By Image" subtitle="PHONE PE only · PNG, JPG, JPEG, or WebP · Max 2 MB." />
+      <PoweredByImageField imageUrl={poweredByImageUrl} fileName={poweredByImageFile?.name ?? ""} onPick={pickPoweredByImage} onRemove={removePoweredByImage} />
+    </Card>
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionTitle title="PHONE PE — Complete Interface Designer" subtitle="Independent settings and previews. Transactions remain in the existing account history." />
@@ -396,7 +400,7 @@ export function PhonePeDesigner() {
           </div>
         </Card>}
         <div className="space-y-4">
-          {pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : pane === "layer-manager" ? <Card className="space-y-3"><SectionTitle title="Layer Manager" subtitle="Select layers in the tree to group them. Grouped items move together while each item remains separately editable." /><TextField label="Group name" value={groupName} onChange={setGroupName} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={groupSelection.length < 2} onClick={groupSelectedLayers}>Group selected ({groupSelection.length})</Button><Button type="button" variant="outline" disabled={!selectedId && groupSelection.length === 0} onClick={ungroupSelectedLayers}>Ungroup selected</Button></div><p className="text-xs text-muted-foreground">Required simulation notices and locked elements cannot be grouped or moved.</p></Card> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo, poweredByImageUrl, poweredByImageFile?.name ?? "", pickPoweredByImage, removePoweredByImage)}
+          {pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : pane === "layer-manager" ? <Card className="space-y-3"><SectionTitle title="Layer Manager" subtitle="Select layers in the tree to group them. Grouped items move together while each item remains separately editable." /><TextField label="Group name" value={groupName} onChange={setGroupName} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={groupSelection.length < 2} onClick={groupSelectedLayers}>Group selected ({groupSelection.length})</Button><Button type="button" variant="outline" disabled={!selectedId && groupSelection.length === 0} onClick={ungroupSelectedLayers}>Ungroup selected</Button></div><p className="text-xs text-muted-foreground">Required simulation notices and locked elements cannot be grouped or moved.</p></Card> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}
         </div>
       </aside>
     </div>
@@ -410,10 +414,6 @@ function renderControls(
   patchNested: <K extends "sections" | "homeContent" | "history" | "colors" | "typography" | "layout" | "copy" | "receipt">(key: K, patch: Partial<PhonePeConfig[K]>) => void,
   updateAction: (id: string, patch: Partial<PhonePeAction>) => void,
   updatePromo: (id: string, patch: Partial<PhonePePromo>) => void,
-  poweredByImageUrl: string,
-  poweredByImageFileName: string,
-  onPoweredByImagePick: (file?: File) => void,
-  onPoweredByImageRemove: () => void,
 ) {
   if (["home", "history", "details", "success", "receipt", "navigation"].includes(pane)) {
     const section = pane as PhonePeSectionId;
@@ -460,7 +460,7 @@ function renderControls(
         <Card><SectionTitle title="Transaction field labels" subtitle="Labels apply to PHONE PE details and exported receipts." />{(Object.keys(config.receipt.labels) as Array<keyof PhonePeConfig["receipt"]["labels"]>).map((key) => <TextField key={key} label={key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())} value={config.receipt.labels[key]} onChange={(value) => patchNested("receipt", { labels: { ...config.receipt.labels, [key]: value } })} />)}</Card>
         <Card><SectionTitle title="Detail spacing and shape" /><SliderField label="Card radius" value={config.layout.cardRadius} min={0} max={36} step={1} onChange={(cardRadius) => patchNested("layout", { cardRadius })} /><SliderField label="Section spacing" value={config.layout.sectionSpacing} min={8} max={48} step={2} onChange={(sectionSpacing) => patchNested("layout", { sectionSpacing })} /><SliderField label="Detail text size" value={config.typography.fontSize} min={12} max={22} step={1} onChange={(fontSize) => patchNested("typography", { fontSize })} /><SliderField label="Icon size" value={config.typography.iconSize} min={14} max={36} step={1} onChange={(iconSize) => patchNested("typography", { iconSize })} /><HexField label="Header color" value={config.receipt.headerColor} onChange={(headerColor) => patchNested("receipt", { headerColor })} /><HexField label="Details card background" value={config.receipt.backgroundColor} onChange={(backgroundColor) => patchNested("receipt", { backgroundColor })} /><HexField label="Page background" value={config.receipt.pageBackground} onChange={(pageBackground) => patchNested("receipt", { pageBackground })} /></Card>
         <Card><SectionTitle title="Detail actions" />{(Object.keys(config.receipt.actionsVisible) as Array<keyof PhonePeConfig["receipt"]["actionsVisible"]>).map((key) => <Toggle key={key} label={key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())} checked={config.receipt.actionsVisible[key]} onChange={(enabled) => patchNested("receipt", { actionsVisible: { ...config.receipt.actionsVisible, [key]: enabled } })} />)}</Card>
-        <Card><SectionTitle title="Powered-by footer" /><TextField label="Powered-by label" value={config.receipt.labels.poweredBy} onChange={(poweredBy) => patchNested("receipt", { labels: { ...config.receipt.labels, poweredBy } })} /><PoweredByImageField imageUrl={poweredByImageUrl} fileName={poweredByImageFileName} onPick={onPoweredByImagePick} onRemove={onPoweredByImageRemove} /><TextField label="Additional footer text" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /></Card>
+        <Card><SectionTitle title="Powered-by footer" /><TextField label="Powered-by label" value={config.receipt.labels.poweredBy} onChange={(poweredBy) => patchNested("receipt", { labels: { ...config.receipt.labels, poweredBy } })} /><TextField label="Additional footer text" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /></Card>
       </>}
       {pane === "success" && <Card><SectionTitle title="Payment result screen" /><TextField label="Demo receipt disclosure" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /><Toggle label="Show success icon" checked={config.receipt.showSuccessIcon} onChange={(showSuccessIcon) => patchNested("receipt", { showSuccessIcon })} /><Toggle label="Show promotional media" checked={config.receipt.showPromo} onChange={(showPromo) => patchNested("receipt", { showPromo })} /></Card>}
       {pane === "receipt" && <Card><SectionTitle title="Receipt design" /><HexField label="Header / success color" value={config.receipt.headerColor} onChange={(headerColor) => patchNested("receipt", { headerColor })} /><HexField label="Receipt background" value={config.receipt.backgroundColor} onChange={(backgroundColor) => patchNested("receipt", { backgroundColor })} /><HexField label="Success icon color" value={config.receipt.successIconColor} onChange={(successIconColor) => patchNested("receipt", { successIconColor })} /><Toggle label="Show bank logos" checked={config.receipt.showLogo} onChange={(showLogo) => patchNested("receipt", { showLogo })} /><Toggle label="Show recipient details" checked={config.receipt.showRecipient} onChange={(showRecipient) => patchNested("receipt", { showRecipient })} /><Toggle label="Show source bank" checked={config.receipt.showSource} onChange={(showSource) => patchNested("receipt", { showSource })} /><Toggle label="Show transaction details" checked={config.receipt.showTransaction} onChange={(showTransaction) => patchNested("receipt", { showTransaction })} /><Toggle label="Show promotional media" checked={config.receipt.showPromo} onChange={(showPromo) => patchNested("receipt", { showPromo })} /><SliderField label="Receipt font scale" value={config.receipt.fontSizeScale} min={0.75} max={1.5} step={0.05} onChange={(fontSizeScale) => patchNested("receipt", { fontSizeScale })} /><SliderField label="Receipt width" value={config.receipt.width} min={360} max={1600} step={20} onChange={(width) => patchNested("receipt", { width })} /><SliderField label="Receipt height" value={config.receipt.height} min={600} max={2400} step={20} onChange={(height) => patchNested("receipt", { height })} /><SliderField label="Share image scale" value={config.receipt.shareScale} min={1} max={3} step={1} onChange={(shareScale) => patchNested("receipt", { shareScale })} /><TextField label="Receipt disclosure" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /></Card>}
@@ -557,24 +557,19 @@ function PoweredByImageField({ imageUrl, fileName, onPick, onRemove }: {
   onPick: (file?: File) => void;
   onRemove: () => void;
 }) {
-  return <div className="space-y-2 border-t border-border pt-3">
-    <div>
-      <p className="text-sm font-medium">Powered By Image</p>
-      <p className="mt-1 text-xs text-muted-foreground">PNG, JPG, JPEG, or WebP · Max 2 MB. Save changes to apply.</p>
-    </div>
+  const inputRef = useRef<HTMLInputElement>(null);
+  return <div className="space-y-3">
     {imageUrl ? <div className="flex min-h-16 items-center gap-3 rounded-md border border-border p-2">
       <img src={imageUrl} alt="Powered By image preview" width={240} height={72} className="mx-auto block h-auto max-h-14 max-w-full w-auto object-contain" />
       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{fileName || "Current saved image"}</span>
     </div> : <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">No image uploaded. The app name will be used as the fallback.</p>}
+    <input ref={inputRef} type="file" aria-label="Powered By Image upload" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
+      onPick(event.currentTarget.files?.[0]);
+      event.currentTarget.value = "";
+    }} />
     <div className="flex flex-wrap items-center gap-2">
-      <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">
-        <Upload className="h-4 w-4" />{imageUrl ? "Replace image" : "Upload image"}
-        <input type="file" aria-label="Powered By Image upload" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
-          onPick(event.currentTarget.files?.[0]);
-          event.currentTarget.value = "";
-        }} />
-      </label>
-      {imageUrl && <Button type="button" variant="outline" size="sm" aria-label="Remove Powered By Image" onClick={onRemove}>Remove</Button>}
+      <Button type="button" size="sm" data-testid="phonepe-powered-by-upload" onClick={() => inputRef.current?.click()}><Upload className="h-4 w-4" />{imageUrl ? "Replace image" : "Upload image"}</Button>
+      {imageUrl && <Button type="button" variant="outline" size="sm" aria-label="Remove Powered By Image" onClick={onRemove}>Remove image</Button>}
     </div>
   </div>;
 }
