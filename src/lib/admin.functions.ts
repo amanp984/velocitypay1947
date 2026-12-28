@@ -7,10 +7,13 @@ async function assertAdmin() {
 
 /** Create a one-use upload token for an image that will be publicly displayed as app branding. */
 export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
-  .inputValidator((data: { kind: "logo" | "favicon" | "paytm-logo"; contentType: string }) => data)
+  .inputValidator((data: { kind: "logo" | "favicon" | "paytm-logo" | "phonepe-powered-by"; contentType: string; size?: number }) => data)
   .handler(async ({ data }) => {
     await assertAdmin();
-    if (data.kind !== "logo" && data.kind !== "favicon" && data.kind !== "paytm-logo") throw new Error("Unsupported branding image.");
+    if (data.kind !== "logo" && data.kind !== "favicon" && data.kind !== "paytm-logo" && data.kind !== "phonepe-powered-by") throw new Error("Unsupported branding image.");
+    if (data.kind === "phonepe-powered-by" && (!Number.isFinite(data.size) || !data.size || data.size > 2 * 1024 * 1024)) {
+      throw new Error("Choose an image smaller than 2 MB.");
+    }
     const extensions: Record<string, string> = {
       "image/png": "png",
       "image/jpeg": "jpg",
@@ -19,7 +22,9 @@ export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
       "image/vnd.microsoft.icon": "ico",
     };
     const extension = extensions[data.contentType];
-    if (!extension) throw new Error("Choose a PNG, JPEG, WebP, or ICO image.");
+    if (!extension || (data.kind === "phonepe-powered-by" && data.contentType !== "image/png" && data.contentType !== "image/jpeg" && data.contentType !== "image/webp")) {
+      throw new Error(data.kind === "phonepe-powered-by" ? "Choose a PNG, JPEG, or WebP image." : "Choose a PNG, JPEG, WebP, or ICO image.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const path = `branding/${data.kind}-${crypto.randomUUID()}.${extension}`;
     const { data: signed, error } = await supabaseAdmin.storage
@@ -27,6 +32,20 @@ export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
       .createSignedUploadUrl(path, { upsert: false });
     if (error || !signed) throw new Error("Could not prepare the branding upload.");
     return { path, token: signed.token };
+  });
+
+/** Remove only a PHONE PE powered-by image after its setting has been replaced or cleared. */
+export const adminDeletePhonePePoweredByImage = createServerFn({ method: "POST" })
+  .inputValidator((data: { path: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    if (!/^branding\/phonepe-powered-by-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/i.test(data.path)) {
+      throw new Error("Unsupported PHONE PE image path.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.storage.from("app-branding").remove([data.path]);
+    if (error) throw new Error("Could not remove the saved PHONE PE image.");
+    return { ok: true as const };
   });
 
 const BANK_FIELDS = ["logo_url", "bank_name", "short", "color", "category", "is_active"];

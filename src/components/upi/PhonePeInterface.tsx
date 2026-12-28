@@ -96,6 +96,29 @@ function PhonePeEditorLayer({ id, children, screen, inline = false }: { id: stri
   return <>{rendered}</>;
 }
 
+function PhonePePoweredByBrand({ settings, id, screen, textClassName, imageClassName }: {
+  settings: AppSettings;
+  id: string;
+  screen: PhonePeEditorScreen;
+  textClassName?: string;
+  imageClassName?: string;
+}) {
+  if (settings.phonePePoweredByImageUrl) {
+    return <img
+      src={settings.phonePePoweredByImageUrl}
+      alt="Powered By image"
+      width={240}
+      height={72}
+      loading="lazy"
+      decoding="async"
+      className={imageClassName ?? "mx-auto mb-1 block h-auto max-h-14 max-w-full w-auto object-contain"}
+    />;
+  }
+  return <PhonePeEditorLayer id={id} screen={screen}>
+    <span className={textClassName ?? "mb-1 block font-medium"}>{settings.appName || "Application"}</span>
+  </PhonePeEditorLayer>;
+}
+
 function EditorLayerItem({ id, children, screen, movable, inline }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean; inline: boolean }) {
   const editor = useContext(EditorContext);
   const element = editor ? resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport) : undefined;
@@ -623,7 +646,7 @@ function PhonePeSuccessTransactionView({ txn, settings, extraSlot, previewMode }
       {mode === "success" && config.sections.success && config.receipt.showPromo && config.sections.receipt && <PromoStrip config={config} />}
       {config.receipt.showSupport && <PhonePeEditorLayer id={`${editorScreen}.support`} screen={editorScreen}><Link to="/alerts" aria-label={config.copy.supportTitle} className="flex items-center gap-4 rounded-[var(--pe-radius)] border border-border bg-card px-5 py-5 text-base"><HelpCircle className="h-7 w-7 shrink-0" /><span className="min-w-0"><PhonePeEditorLayer id={`${editorScreen}.support.title`} screen={editorScreen}><span className="block font-medium">{config.copy.supportTitle}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.support.description`} screen={editorScreen}><span className="mt-1 block text-sm text-muted-foreground">{config.copy.supportDescription}</span></PhonePeEditorLayer></span><ChevronRight className="ml-auto h-5 w-5 shrink-0" /></Link></PhonePeEditorLayer>}
       {config.receipt.showSecurityPromo && <PhonePeEditorLayer id={`${editorScreen}.security`} screen={editorScreen}><section className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 rounded-[var(--pe-radius)] border border-border bg-card p-5"><div className="min-w-0"><PhonePeEditorLayer id={`${editorScreen}.security.title`} screen={editorScreen}><h2 className="text-base font-bold">{config.copy.securityTitle}</h2></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.security.description`} screen={editorScreen}><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{config.copy.securityDescription}</p></PhonePeEditorLayer><Link to="/alerts" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary"><PhonePeEditorLayer id={`${editorScreen}.security.action`} screen={editorScreen}>{config.copy.securityAction}</PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link></div><span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-primary/10 text-primary"><Fingerprint className="h-10 w-10" /></span></section></PhonePeEditorLayer>}
-      <PhonePeEditorLayer id={`${editorScreen}.disclosure`} screen={editorScreen}><div className="mx-auto max-w-sm px-6 py-2 text-center text-xs leading-relaxed text-muted-foreground"><PhonePeEditorLayer id={`${editorScreen}.disclosure.brand`} screen={editorScreen}><span className="mb-1 block font-medium">{settings.appName || "Application"}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.disclosure.simulation`} screen={editorScreen}><span className="mt-2 block font-bold">SIMULATED TRANSACTION · NOT BANK CONFIRMED</span></PhonePeEditorLayer>{config.receipt.footer && <PhonePeEditorLayer id={`${editorScreen}.disclosure.footer`} screen={editorScreen}><span className="mt-1 block">{config.receipt.footer}</span></PhonePeEditorLayer>}</div></PhonePeEditorLayer>
+      <PhonePeEditorLayer id={`${editorScreen}.disclosure`} screen={editorScreen}><div className="mx-auto max-w-sm px-6 py-2 text-center text-xs leading-relaxed text-muted-foreground"><PhonePePoweredByBrand settings={settings} id={`${editorScreen}.disclosure.brand`} screen={editorScreen} /><PhonePeEditorLayer id={`${editorScreen}.disclosure.simulation`} screen={editorScreen}><span className="mt-2 block font-bold">SIMULATED TRANSACTION · NOT BANK CONFIRMED</span></PhonePeEditorLayer>{config.receipt.footer && <PhonePeEditorLayer id={`${editorScreen}.disclosure.footer`} screen={editorScreen}><span className="mt-1 block">{config.receipt.footer}</span></PhonePeEditorLayer>}</div></PhonePeEditorLayer>
       {mode === "success" && <div className="px-5 pb-5"><PhonePeEditorLayer id="success.done" screen="success"><Button type="button" variant="outline" onClick={() => { if (!previewMode) nav({ to: "/" }); }} className="w-full"><PhonePeEditorLayer id="success.done.label" screen="success"><span>Done</span></PhonePeEditorLayer></Button></PhonePeEditorLayer></div>}
     </main>
   </Frame>;
@@ -739,7 +762,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
         <div className="min-w-0 flex-1"><PhonePeEditorLayer id="details.support.title" screen="details"><span className="block truncate font-medium">{config.copy.supportTitle}</span></PhonePeEditorLayer></div>
         <PhonePeEditorLayer id="details.support.arrow" screen="details"><ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" /></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>}
-      <PhonePeEditorLayer id="details.disclosure" screen="details"><div className="mx-auto max-w-sm px-6 py-3 text-center text-xs leading-relaxed text-muted-foreground"><PhonePeEditorLayer id="details.disclosure.brand" screen="details"><span className="mb-1 block font-medium">{settings.appName || "Application"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="details.disclosure.simulation" screen="details"><span className="block font-bold">SIMULATED TRANSACTION · NOT BANK CONFIRMED</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
+      <PhonePeEditorLayer id="details.disclosure" screen="details"><div className="mx-auto max-w-sm px-6 py-3 text-center text-xs leading-relaxed text-muted-foreground"><PhonePePoweredByBrand settings={settings} id="details.disclosure.brand" screen="details" /><PhonePeEditorLayer id="details.disclosure.simulation" screen="details"><span className="block font-bold">SIMULATED TRANSACTION · NOT BANK CONFIRMED</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
     </main>
   </Frame>;
 }
@@ -790,7 +813,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
       {config.receipt.showTransaction && <PhonePeEditorLayer id="receipt.transaction"><div className="mx-3 mt-2 space-y-1 border-t border-border pt-2 text-[8px]"><div className="flex justify-between gap-1"><PhonePeEditorLayer id="receipt.transactionId.label"><span className="text-muted-foreground">{applicationReferenceLabel(config)}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.transactionId.value"><span className="truncate">{txn.txnId || "Not provided"}</span></PhonePeEditorLayer></div><div className="flex justify-between gap-1"><PhonePeEditorLayer id="receipt.reference.label"><span className="text-muted-foreground">{config.receipt.labels.reference}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.reference.value"><span className="truncate">{txn.utr || "Not provided"}</span></PhonePeEditorLayer></div></div></PhonePeEditorLayer>}
       {config.receipt.showDateTime && <PhonePeEditorLayer id="receipt.dateTime"><div className="mx-3 mt-2 flex justify-between gap-1 border-t border-border pt-2 text-[8px]"><PhonePeEditorLayer id="receipt.dateTime.label"><span className="text-muted-foreground">{config.receipt.labels.dateTime}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.dateTime.value"><span>{date.toLocaleDateString("en-IN")} · {date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}
       {(config.receipt.showPaymentMethod || config.receipt.showStatus) && <div className="mx-3 mt-1 space-y-1 text-[8px]">{config.receipt.showPaymentMethod && <PhonePeEditorLayer id="receipt.paymentMethod"><div className="flex justify-between gap-1"><PhonePeEditorLayer id="receipt.paymentMethod.label"><span className="text-muted-foreground">{config.receipt.labels.paymentMethod}</span></PhonePeEditorLayer><PhonePeEditorLayer id="receipt.paymentMethod.value"><span>{paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}{config.receipt.showStatus && <PhonePeEditorLayer id="receipt.statusRow"><div className="flex justify-between gap-1"><span className="text-muted-foreground">{config.receipt.labels.status}</span><PhonePeEditorLayer id="receipt.status.value"><span>{statusMeta(txn.status).label} · simulated</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}</div>}
-      <PhonePeEditorLayer id="receipt.disclosure"><div className="mt-auto px-3 pb-3 pt-2 text-center text-[8px] font-bold leading-tight" style={{ color: config.colors.error }}><PhonePeEditorLayer id="receipt.disclosure.brand"><span>{settings.appName || "Application"}</span></PhonePeEditorLayer><br /><PhonePeEditorLayer id="receipt.disclosure.simulation"><span>SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED</span></PhonePeEditorLayer><br /><PhonePeEditorLayer id="receipt.disclosure.footer"><span className="font-normal">{config.receipt.footer}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
+      <PhonePeEditorLayer id="receipt.disclosure"><div className="mt-auto px-3 pb-3 pt-2 text-center text-[8px] font-bold leading-tight" style={{ color: config.colors.error }}><PhonePePoweredByBrand settings={settings} id="receipt.disclosure.brand" screen="receipt" textClassName="font-medium" imageClassName="mx-auto mb-0.5 block h-auto max-h-5 max-w-full w-auto object-contain" /><br /><PhonePeEditorLayer id="receipt.disclosure.simulation"><span>SIMULATED TRANSACTION RECEIPT · NOT BANK CONFIRMED</span></PhonePeEditorLayer><br /><PhonePeEditorLayer id="receipt.disclosure.footer"><span className="font-normal">{config.receipt.footer}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
     </article></PhonePeEditorLayer>
     {!previewMode && <div className="mx-auto mt-3 max-w-[340px]"><PhonePeEditorLayer id="receipt.actions.share"><Button type="button" variant="outline" className="w-full" onClick={() => void shareReceipt(txn, { demo: true })}><Share2 className="h-4 w-4" />Share simulated receipt</Button></PhonePeEditorLayer></div>}
   </div></Frame>;

@@ -39,4 +39,22 @@ describe("independent saved appearance and transaction settings", () => {
     assert.equal("phonePeConfig" in patch.extras, false);
     assert.equal("uiPreset" in patch.extras, false);
   });
+
+  it("persists only the PHONE PE powered-by image path, not its temporary signed display URL", () => {
+    const baseline = getSettings();
+    const path = "branding/phonepe-powered-by-11111111-2222-4333-8444-555555555555.png";
+    const draft = {
+      ...baseline,
+      phonePeConfig: {
+        ...baseline.phonePeConfig,
+        receipt: { ...baseline.phonePeConfig.receipt, poweredByImagePath: path },
+      },
+      phonePePoweredByImageUrl: "https://storage.example/signed-preview-url",
+    };
+    const patch = splitForSave(draft, baseline);
+
+    assert.deepEqual(Object.keys(patch.extras), ["phonePeConfig"]);
+    assert.equal((patch.extras.phonePeConfig as typeof baseline.phonePeConfig).receipt.poweredByImagePath, path);
+    assert.equal(JSON.stringify(patch.extras).includes("signed-preview-url"), false);
+  });
 });

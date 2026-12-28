@@ -245,6 +245,7 @@ export type PhonePeConfig = {
     height: number;
     shareScale: number;
     footer: string;
+    poweredByImagePath: string;
     labels: {
       bankingName: string;
       bankAccount: string;
@@ -384,6 +385,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     height: 1750,
     shareScale: 2,
     footer: "",
+    poweredByImagePath: "",
     labels: {
       bankingName: "Banking Name",
       bankAccount: "Bank Account",
@@ -411,6 +413,23 @@ const PHONE_PE_COLOR_CHOICES = [
 ];
 
 const PHONE_PE_ROUTE_IDS = new Set(["/", "/pay-anyone", "/to-bank", "/manage-accounts", "/balance", "/recharge", "/explore", "/alerts", "/scan", "/history"]);
+
+export const PHONE_PE_POWERED_BY_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+const PHONE_PE_POWERED_BY_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+export function isAllowedPhonePePoweredByImage(file: { type: string; size: number }): boolean {
+  return PHONE_PE_POWERED_BY_IMAGE_TYPES.has(file.type)
+    && Number.isFinite(file.size)
+    && file.size > 0
+    && file.size <= PHONE_PE_POWERED_BY_IMAGE_MAX_BYTES;
+}
+
+export function normalizePhonePePoweredByImagePath(value: unknown): string {
+  return typeof value === "string"
+    && /^branding\/phonepe-powered-by-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/i.test(value)
+    ? value
+    : "";
+}
 
 export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): PhonePeConfig {
   const source = input && input.version === 1 ? input : {};
@@ -532,6 +551,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
       height: clamp(receipt.height, 600, 2400, DEFAULT_PHONE_PE_CONFIG.receipt.height),
       shareScale: clamp(receipt.shareScale, 1, 3, DEFAULT_PHONE_PE_CONFIG.receipt.shareScale),
       footer: typeof receipt.footer === "string" ? receipt.footer.slice(0, 140) : DEFAULT_PHONE_PE_CONFIG.receipt.footer,
+      poweredByImagePath: normalizePhonePePoweredByImagePath(receipt.poweredByImagePath),
       footerBrand: typeof receipt.footerBrand === "string" ? receipt.footerBrand.slice(0, 48) : DEFAULT_PHONE_PE_CONFIG.receipt.footerBrand,
       labels: Object.fromEntries(Object.entries(DEFAULT_PHONE_PE_CONFIG.receipt.labels).map(([key, fallback]) => {
         const value = receiptLabels[key as keyof typeof receiptLabels];
@@ -751,6 +771,8 @@ export type AppSettings = {
   purePhoneStyleConfig: PurePhoneStyleConfig;
   phonePePresetAvailable: boolean;
   phonePeConfig: PhonePeConfig;
+  /** Runtime-only signed URL; only phonePeConfig.receipt.poweredByImagePath is persisted. */
+  phonePePoweredByImageUrl: string;
   paytmConfig: PaytmConfig;
   fontKey: string;
   buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
@@ -846,6 +868,7 @@ const DEFAULTS: AppSettings = {
   purePhoneStyleConfig: DEFAULT_PURE_PHONE_STYLE_CONFIG,
   phonePePresetAvailable: true,
   phonePeConfig: DEFAULT_PHONE_PE_CONFIG,
+  phonePePoweredByImageUrl: "",
   paytmConfig: DEFAULT_PAYTM_CONFIG,
   fontKey: "jakarta",
   buttonStyle: "rounded",
@@ -1011,6 +1034,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
+  merged.phonePePoweredByImageUrl = "";
   merged.paytmConfig = normalizePaytmConfig(merged.paytmConfig);
   merged.branding = normalizeBrandingConfig(merged.branding);
   merged.transactionInterface = normalizeTransactionInterface(merged.transactionInterface);
@@ -1199,9 +1223,11 @@ export function applyTheme(s: AppSettings) {
 
 async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSettings> {
   const branding = normalizeBrandingConfig(settings.branding);
+  const phonePeConfig = normalizePhonePeConfig(settings.phonePeConfig);
   const paytmConfig = normalizePaytmConfig(settings.paytmConfig);
   let appLogoUrl = settings.appLogoUrl;
   let faviconUrl = branding.faviconUrl;
+  let phonePePoweredByImageUrl = phonePeConfig.receipt.poweredByImagePath ? settings.phonePePoweredByImageUrl : "";
   let paytmLogoUrl = paytmConfig.branding.logoUrl;
   const bucket = supabase.storage.from("app-branding");
   if (branding.logoPath) {
@@ -1220,6 +1246,14 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
       // Keep the last saved URL if the storage service is temporarily unavailable.
     }
   }
+  if (phonePeConfig.receipt.poweredByImagePath) {
+    try {
+      const { data } = await bucket.createSignedUrl(phonePeConfig.receipt.poweredByImagePath, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) phonePePoweredByImageUrl = data.signedUrl;
+    } catch {
+      // Keep the last signed URL if the storage service is temporarily unavailable.
+    }
+  }
   if (paytmConfig.branding.logoPath) {
     try {
       const { data } = await bucket.createSignedUrl(paytmConfig.branding.logoPath, 60 * 60 * 24 * 7);
@@ -1232,6 +1266,8 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
     ...settings,
     appLogoUrl,
     branding: { ...branding, faviconUrl },
+    phonePeConfig,
+    phonePePoweredByImageUrl,
     paytmConfig: { ...paytmConfig, branding: { ...paytmConfig.branding, logoUrl: paytmLogoUrl } },
   };
 }
@@ -1241,6 +1277,7 @@ export async function refreshBrandingAssetUrls() {
   const refreshed = await resolveBrandingAssetUrls(_settings);
   if (refreshed.appLogoUrl !== _settings.appLogoUrl
     || refreshed.branding.faviconUrl !== _settings.branding.faviconUrl
+    || refreshed.phonePePoweredByImageUrl !== _settings.phonePePoweredByImageUrl
     || refreshed.paytmConfig.branding.logoUrl !== _settings.paytmConfig.branding.logoUrl) {
     setLocal(refreshed);
   }

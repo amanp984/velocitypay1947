@@ -4,8 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PhonePeBottomNav, PhonePeEditorProvider, PhonePeFailureResult, PhonePeHome, PhonePeHistory, PhonePeReceiptPreview, PhonePeTransactionView } from "@/components/upi/PhonePeInterface";
-import { applySettingsRecord, DEFAULT_PHONE_PE_CONFIG, normalizePhonePeConfig, useAppSettings, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
-import { adminSaveAllSettings } from "@/lib/admin.functions";
+import { applySavedSettings, applySettingsRecord, DEFAULT_PHONE_PE_CONFIG, isAllowedPhonePePoweredByImage, normalizePhonePeConfig, useAppSettings, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo, type PhonePeSectionId } from "@/lib/app-settings";
+import { adminCreateBrandAssetUpload, adminDeletePhonePePoweredByImage, adminSaveAllSettings } from "@/lib/admin.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { splitForSave } from "@/components/admin/AppearanceManager";
 import { DEFAULT_TRANSACTION_INTERFACE } from "@/lib/transaction-interface";
 import { Card, SectionTitle } from "@/components/admin/ui";
@@ -41,6 +42,8 @@ type PhonePeDraftSnapshot = Pick<AppSettings, "phonePeConfig" | "phonePePresetAv
 export function PhonePeDesigner() {
   const saved = useAppSettings();
   const save = useServerFn(adminSaveAllSettings);
+  const preparePoweredByUpload = useServerFn(adminCreateBrandAssetUpload);
+  const deletePoweredByImage = useServerFn(adminDeletePhonePePoweredByImage);
   const [draft, setDraft] = useState(saved);
   const [pane, setPane] = useState<PhonePePane>("home");
   const [preview, setPreview] = useState<PhonePeEditorScreen>("home");
@@ -53,10 +56,12 @@ export function PhonePeDesigner() {
   const [history, setHistory] = useState<DesignerHistory<PhonePeDraftSnapshot>>({ past: [], future: [] });
   const [guide, setGuide] = useState({ x: false, y: false });
   const [saving, setSaving] = useState(false);
+  const [poweredByImageFile, setPoweredByImageFile] = useState<File | null>(null);
+  const poweredByImagePreviewUrl = useObjectUrl(poweredByImageFile);
   const pointerEdit = useRef(false);
   const config = draft.phonePeConfig;
   const snapshot = (): PhonePeDraftSnapshot => ({ phonePeConfig: draft.phonePeConfig, phonePePresetAvailable: draft.phonePePresetAvailable, uiPreset: draft.uiPreset, transactionInterface: draft.transactionInterface });
-  const dirty = useMemo(() => JSON.stringify(draft.phonePeConfig) !== JSON.stringify(saved.phonePeConfig) || draft.phonePePresetAvailable !== saved.phonePePresetAvailable || draft.uiPreset !== saved.uiPreset || draft.transactionInterface !== saved.transactionInterface, [draft.phonePeConfig, draft.phonePePresetAvailable, draft.transactionInterface, draft.uiPreset, saved.phonePeConfig, saved.phonePePresetAvailable, saved.transactionInterface, saved.uiPreset]);
+  const dirty = useMemo(() => JSON.stringify(draft.phonePeConfig) !== JSON.stringify(saved.phonePeConfig) || draft.phonePePresetAvailable !== saved.phonePePresetAvailable || draft.uiPreset !== saved.uiPreset || draft.transactionInterface !== saved.transactionInterface || poweredByImageFile !== null, [draft.phonePeConfig, draft.phonePePresetAvailable, draft.transactionInterface, draft.uiPreset, poweredByImageFile, saved.phonePeConfig, saved.phonePePresetAvailable, saved.transactionInterface, saved.uiPreset]);
 
   useEffect(() => {
     if (!dirty) setDraft(saved);
@@ -65,6 +70,42 @@ export function PhonePeDesigner() {
   }, [saved]);
 
   const recordChange = () => setHistory((current) => recordDesignerSnapshot(current, snapshot()));
+  const pickPoweredByImage = (file?: File) => {
+    if (!file) return;
+    if (!isAllowedPhonePePoweredByImage(file)) {
+      const validType = ["image/png", "image/jpeg", "image/webp"].includes(file.type);
+      toast.error(validType ? "Choose an image smaller than 2 MB." : "Choose a PNG, JPG, JPEG, or WebP image.");
+      return;
+    }
+    setPoweredByImageFile(file);
+  };
+  const removePoweredByImage = () => {
+    recordChange();
+    setPoweredByImageFile(null);
+    setDraft((current) => ({
+      ...current,
+      phonePePoweredByImageUrl: "",
+      phonePeConfig: {
+        ...current.phonePeConfig,
+        receipt: { ...current.phonePeConfig.receipt, poweredByImagePath: "" },
+      },
+    }));
+  };
+  const uploadPoweredByImage = async (file: File) => {
+    const upload = await preparePoweredByUpload({ data: { kind: "phonepe-powered-by", contentType: file.type, size: file.size } });
+    const bucket = supabase.storage.from("app-branding");
+    const { error: uploadError } = await bucket.uploadToSignedUrl(upload.path, upload.token, file, { contentType: file.type, cacheControl: "604800" });
+    if (uploadError) {
+      await deletePoweredByImage({ data: { path: upload.path } }).catch(() => undefined);
+      throw new Error("Could not upload the selected image.");
+    }
+    const { data, error } = await bucket.createSignedUrl(upload.path, 60 * 60 * 24 * 7);
+    if (error || !data?.signedUrl) {
+      await deletePoweredByImage({ data: { path: upload.path } }).catch(() => undefined);
+      throw new Error("The uploaded image could not be opened.");
+    }
+    return { path: upload.path, url: data.signedUrl };
+  };
   const beginPointerEdit = () => {
     if (pointerEdit.current) return;
     recordChange();
@@ -177,14 +218,44 @@ export function PhonePeDesigner() {
 
   const saveChanges = async (source: typeof draft = draft) => {
     setSaving(true);
+    const oldImagePath = saved.phonePeConfig.receipt.poweredByImagePath;
+    let nextImagePath = source.phonePeConfig.receipt.poweredByImagePath;
+    let nextImageUrl = source.phonePePoweredByImageUrl;
     try {
       const normalized = normalizePhonePeConfig(source.phonePeConfig);
-      const next = { ...source, phonePeConfig: normalized };
+      let next = { ...source, phonePeConfig: normalized };
+      if (poweredByImageFile) {
+        const uploaded = await uploadPoweredByImage(poweredByImageFile);
+        nextImagePath = uploaded.path;
+        nextImageUrl = uploaded.url;
+        next = {
+          ...next,
+          phonePePoweredByImageUrl: uploaded.url,
+          phonePeConfig: {
+            ...next.phonePeConfig,
+            receipt: { ...next.phonePeConfig.receipt, poweredByImagePath: uploaded.path },
+          },
+        };
+      } else {
+        nextImagePath = normalized.receipt.poweredByImagePath;
+        nextImageUrl = nextImagePath ? source.phonePePoweredByImageUrl : "";
+        next = { ...next, phonePePoweredByImageUrl: nextImageUrl };
+      }
       const result = await save({ data: splitForSave(next, saved) });
       if (!result) throw new Error("The settings update was not returned.");
-      applySettingsRecord(result);
-      setDraft(next);
+      const published = applySettingsRecord(result);
+      const savedSettings = { ...published, phonePePoweredByImageUrl: nextImageUrl };
+      applySavedSettings(savedSettings);
+      setDraft(savedSettings);
+      setPoweredByImageFile(null);
       setHistory({ past: [], future: [] });
+      if (oldImagePath && oldImagePath !== nextImagePath) {
+        try {
+          await deletePoweredByImage({ data: { path: oldImagePath } });
+        } catch {
+          toast.error("Settings saved, but the previous image could not be removed from storage.");
+        }
+      }
       toast.success("PHONE PE settings saved");
     } catch (error) {
       toast.error(`Could not save PHONE PE settings: ${error instanceof Error ? error.message : "Please try again."}`);
@@ -207,15 +278,19 @@ export function PhonePeDesigner() {
 
   const reset = () => {
     recordChange();
+    setPoweredByImageFile(null);
     setDraft((current) => ({ ...current, phonePeConfig: DEFAULT_PHONE_PE_CONFIG, phonePePresetAvailable: true }));
   };
   const discardChanges = () => {
-    setDraft((current) => ({ ...current, phonePeConfig: saved.phonePeConfig, phonePePresetAvailable: saved.phonePePresetAvailable, uiPreset: saved.uiPreset, transactionInterface: saved.transactionInterface }));
+    setPoweredByImageFile(null);
+    setDraft((current) => ({ ...current, phonePeConfig: saved.phonePeConfig, phonePePoweredByImageUrl: saved.phonePePoweredByImageUrl, phonePePresetAvailable: saved.phonePePresetAvailable, uiPreset: saved.uiPreset, transactionInterface: saved.transactionInterface }));
     setHistory({ past: [], future: [] });
     toast.info("PHONE PE draft discarded");
   };
 
   const activeTxn = PREVIEW_TRANSACTION;
+  const poweredByImageUrl = poweredByImagePreviewUrl || (config.receipt.poweredByImagePath ? draft.phonePePoweredByImageUrl : "");
+  const previewSettings = { ...draft, phonePePoweredByImageUrl: poweredByImageUrl };
   const renderPreview = () => {
     if (pane === "failures") {
       const failureSettings = {
@@ -229,11 +304,11 @@ export function PhonePeDesigner() {
       };
       return <PhonePeFailureResult txn={PREVIEW_FAILED_TRANSACTION} settings={failureSettings} previewMode />;
     }
-    if (preview === "home") return <PhonePeHome settings={draft} recentTransaction={PREVIEW_TRANSACTION} previewMode />;
-    if (preview === "history") return <PhonePeHistory settings={draft} txns={PREVIEW_HISTORY_TRANSACTIONS} previewMode />;
-    if (preview === "receipt") return <PhonePeReceiptPreview settings={draft} txn={activeTxn} previewMode />;
-    if (preview === "navigation") return <PhonePeBottomNav settings={draft} previewMode />;
-    return <PhonePeTransactionView settings={draft} txn={activeTxn} mode={preview === "details" ? "details" : "success"} previewMode />;
+    if (preview === "home") return <PhonePeHome settings={previewSettings} recentTransaction={PREVIEW_TRANSACTION} previewMode />;
+    if (preview === "history") return <PhonePeHistory settings={previewSettings} txns={PREVIEW_HISTORY_TRANSACTIONS} previewMode />;
+    if (preview === "receipt") return <PhonePeReceiptPreview settings={previewSettings} txn={activeTxn} previewMode />;
+    if (preview === "navigation") return <PhonePeBottomNav settings={previewSettings} previewMode />;
+    return <PhonePeTransactionView settings={previewSettings} txn={activeTxn} mode={preview === "details" ? "details" : "success"} previewMode />;
   };
   const editorValue = { config: config.editor, screen: preview, viewport, selectedId, editable: true, onSelect: setSelectedId, onChange: updateEditorElement, onGuideChange: setGuide, onGestureStart: beginPointerEdit, onGestureEnd: endPointerEdit };
 
@@ -321,7 +396,7 @@ export function PhonePeDesigner() {
           </div>
         </Card>}
         <div className="space-y-4">
-          {pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : pane === "layer-manager" ? <Card className="space-y-3"><SectionTitle title="Layer Manager" subtitle="Select layers in the tree to group them. Grouped items move together while each item remains separately editable." /><TextField label="Group name" value={groupName} onChange={setGroupName} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={groupSelection.length < 2} onClick={groupSelectedLayers}>Group selected ({groupSelection.length})</Button><Button type="button" variant="outline" disabled={!selectedId && groupSelection.length === 0} onClick={ungroupSelectedLayers}>Ungroup selected</Button></div><p className="text-xs text-muted-foreground">Required simulation notices and locked elements cannot be grouped or moved.</p></Card> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo)}
+          {pane === "failures" ? <PhonePeFailureControls config={config.failure} onChange={(failure) => patchConfig({ failure })} /> : pane === "layer-manager" ? <Card className="space-y-3"><SectionTitle title="Layer Manager" subtitle="Select layers in the tree to group them. Grouped items move together while each item remains separately editable." /><TextField label="Group name" value={groupName} onChange={setGroupName} /><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={groupSelection.length < 2} onClick={groupSelectedLayers}>Group selected ({groupSelection.length})</Button><Button type="button" variant="outline" disabled={!selectedId && groupSelection.length === 0} onClick={ungroupSelectedLayers}>Ungroup selected</Button></div><p className="text-xs text-muted-foreground">Required simulation notices and locked elements cannot be grouped or moved.</p></Card> : renderControls(pane, config, patchConfig, patchNested, updateAction, updatePromo, poweredByImageUrl, poweredByImageFile?.name ?? "", pickPoweredByImage, removePoweredByImage)}
         </div>
       </aside>
     </div>
@@ -335,6 +410,10 @@ function renderControls(
   patchNested: <K extends "sections" | "homeContent" | "history" | "colors" | "typography" | "layout" | "copy" | "receipt">(key: K, patch: Partial<PhonePeConfig[K]>) => void,
   updateAction: (id: string, patch: Partial<PhonePeAction>) => void,
   updatePromo: (id: string, patch: Partial<PhonePePromo>) => void,
+  poweredByImageUrl: string,
+  poweredByImageFileName: string,
+  onPoweredByImagePick: (file?: File) => void,
+  onPoweredByImageRemove: () => void,
 ) {
   if (["home", "history", "details", "success", "receipt", "navigation"].includes(pane)) {
     const section = pane as PhonePeSectionId;
@@ -381,7 +460,7 @@ function renderControls(
         <Card><SectionTitle title="Transaction field labels" subtitle="Labels apply to PHONE PE details and exported receipts." />{(Object.keys(config.receipt.labels) as Array<keyof PhonePeConfig["receipt"]["labels"]>).map((key) => <TextField key={key} label={key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())} value={config.receipt.labels[key]} onChange={(value) => patchNested("receipt", { labels: { ...config.receipt.labels, [key]: value } })} />)}</Card>
         <Card><SectionTitle title="Detail spacing and shape" /><SliderField label="Card radius" value={config.layout.cardRadius} min={0} max={36} step={1} onChange={(cardRadius) => patchNested("layout", { cardRadius })} /><SliderField label="Section spacing" value={config.layout.sectionSpacing} min={8} max={48} step={2} onChange={(sectionSpacing) => patchNested("layout", { sectionSpacing })} /><SliderField label="Detail text size" value={config.typography.fontSize} min={12} max={22} step={1} onChange={(fontSize) => patchNested("typography", { fontSize })} /><SliderField label="Icon size" value={config.typography.iconSize} min={14} max={36} step={1} onChange={(iconSize) => patchNested("typography", { iconSize })} /><HexField label="Header color" value={config.receipt.headerColor} onChange={(headerColor) => patchNested("receipt", { headerColor })} /><HexField label="Details card background" value={config.receipt.backgroundColor} onChange={(backgroundColor) => patchNested("receipt", { backgroundColor })} /><HexField label="Page background" value={config.receipt.pageBackground} onChange={(pageBackground) => patchNested("receipt", { pageBackground })} /></Card>
         <Card><SectionTitle title="Detail actions" />{(Object.keys(config.receipt.actionsVisible) as Array<keyof PhonePeConfig["receipt"]["actionsVisible"]>).map((key) => <Toggle key={key} label={key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())} checked={config.receipt.actionsVisible[key]} onChange={(enabled) => patchNested("receipt", { actionsVisible: { ...config.receipt.actionsVisible, [key]: enabled } })} />)}</Card>
-        <Card><SectionTitle title="Powered-by footer" /><TextField label="Powered-by label" value={config.receipt.labels.poweredBy} onChange={(poweredBy) => patchNested("receipt", { labels: { ...config.receipt.labels, poweredBy } })} /><TextField label="Additional footer text" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /></Card>
+        <Card><SectionTitle title="Powered-by footer" /><TextField label="Powered-by label" value={config.receipt.labels.poweredBy} onChange={(poweredBy) => patchNested("receipt", { labels: { ...config.receipt.labels, poweredBy } })} /><PoweredByImageField imageUrl={poweredByImageUrl} fileName={poweredByImageFileName} onPick={onPoweredByImagePick} onRemove={onPoweredByImageRemove} /><TextField label="Additional footer text" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /></Card>
       </>}
       {pane === "success" && <Card><SectionTitle title="Payment result screen" /><TextField label="Demo receipt disclosure" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /><Toggle label="Show success icon" checked={config.receipt.showSuccessIcon} onChange={(showSuccessIcon) => patchNested("receipt", { showSuccessIcon })} /><Toggle label="Show promotional media" checked={config.receipt.showPromo} onChange={(showPromo) => patchNested("receipt", { showPromo })} /></Card>}
       {pane === "receipt" && <Card><SectionTitle title="Receipt design" /><HexField label="Header / success color" value={config.receipt.headerColor} onChange={(headerColor) => patchNested("receipt", { headerColor })} /><HexField label="Receipt background" value={config.receipt.backgroundColor} onChange={(backgroundColor) => patchNested("receipt", { backgroundColor })} /><HexField label="Success icon color" value={config.receipt.successIconColor} onChange={(successIconColor) => patchNested("receipt", { successIconColor })} /><Toggle label="Show bank logos" checked={config.receipt.showLogo} onChange={(showLogo) => patchNested("receipt", { showLogo })} /><Toggle label="Show recipient details" checked={config.receipt.showRecipient} onChange={(showRecipient) => patchNested("receipt", { showRecipient })} /><Toggle label="Show source bank" checked={config.receipt.showSource} onChange={(showSource) => patchNested("receipt", { showSource })} /><Toggle label="Show transaction details" checked={config.receipt.showTransaction} onChange={(showTransaction) => patchNested("receipt", { showTransaction })} /><Toggle label="Show promotional media" checked={config.receipt.showPromo} onChange={(showPromo) => patchNested("receipt", { showPromo })} /><SliderField label="Receipt font scale" value={config.receipt.fontSizeScale} min={0.75} max={1.5} step={0.05} onChange={(fontSizeScale) => patchNested("receipt", { fontSizeScale })} /><SliderField label="Receipt width" value={config.receipt.width} min={360} max={1600} step={20} onChange={(width) => patchNested("receipt", { width })} /><SliderField label="Receipt height" value={config.receipt.height} min={600} max={2400} step={20} onChange={(height) => patchNested("receipt", { height })} /><SliderField label="Share image scale" value={config.receipt.shareScale} min={1} max={3} step={1} onChange={(shareScale) => patchNested("receipt", { shareScale })} /><TextField label="Receipt disclosure" value={config.receipt.footer} onChange={(footer) => patchNested("receipt", { footer })} /></Card>}
@@ -456,6 +535,48 @@ function PhonePeFailureControls({ config, onChange }: { config: PhonePeFailureCo
       </div>
     </Card>
   </>;
+}
+
+function useObjectUrl(file: File | null) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!file) {
+      setUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return url;
+}
+
+function PoweredByImageField({ imageUrl, fileName, onPick, onRemove }: {
+  imageUrl: string;
+  fileName: string;
+  onPick: (file?: File) => void;
+  onRemove: () => void;
+}) {
+  return <div className="space-y-2 border-t border-border pt-3">
+    <div>
+      <p className="text-sm font-medium">Powered By Image</p>
+      <p className="mt-1 text-xs text-muted-foreground">PNG, JPG, JPEG, or WebP · Max 2 MB. Save changes to apply.</p>
+    </div>
+    {imageUrl ? <div className="flex min-h-16 items-center gap-3 rounded-md border border-border p-2">
+      <img src={imageUrl} alt="Powered By image preview" width={240} height={72} className="mx-auto block h-auto max-h-14 max-w-full w-auto object-contain" />
+      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{fileName || "Current saved image"}</span>
+    </div> : <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">No image uploaded. The app name will be used as the fallback.</p>}
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted">
+        <Upload className="h-4 w-4" />{imageUrl ? "Replace image" : "Upload image"}
+        <input type="file" aria-label="Powered By Image upload" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
+          onPick(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }} />
+      </label>
+      {imageUrl && <Button type="button" variant="outline" size="sm" aria-label="Remove Powered By Image" onClick={onRemove}>Remove</Button>}
+    </div>
+  </div>;
 }
 
 function ImageUpload({ onFile }: { onFile: (url: string) => void }) {
