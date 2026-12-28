@@ -120,6 +120,8 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "home.bill.electricity.label", label: "Electricity label", kind: "text" },
     { id: "home.bill.loan.icon", label: "Loan icon", kind: "content" },
     { id: "home.bill.loan.label", label: "Loan label", kind: "text" },
+    { id: "home.bill.other.icon", label: "Other services icon", kind: "content" },
+    { id: "home.bill.other.label", label: "Other services label", kind: "text" },
     { id: "home.bill.rent.icon", label: "Rent icon", kind: "content" },
     { id: "home.bill.rent.label", label: "Rent label", kind: "text" },
     { id: "home.loan.personal.icon", label: "Personal loan icon", kind: "content" },

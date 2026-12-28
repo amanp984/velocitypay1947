@@ -123,6 +123,12 @@ describe("PHONE PE visual editor layout", () => {
     assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.reference"));
   });
 
+  it("keeps the added bill shortcut independently editable in the PHONE PE Home designer", () => {
+    const homeIds = new Set(PHONE_PE_EDITOR_LAYERS.home.map((layer) => layer.id));
+    assert.ok(homeIds.has("home.bill.other.icon"));
+    assert.ok(homeIds.has("home.bill.other.label"));
+  });
+
   it("keeps simulated-payment disclosure layers visible, locked, and uneditable", () => {
     const config = normalizePhonePeEditor({
       elements: { home: { "home.disclosure": { visible: false, locked: false, content: "" } } },

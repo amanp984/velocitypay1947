@@ -5,6 +5,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleAlert,
   Clock3,
@@ -26,14 +27,17 @@ import {
   Lightbulb,
   CreditCard,
   ReceiptText,
+  Pause,
+  Play,
+  MoreHorizontal,
 } from "lucide-react";
-import { cloneElement, createContext, isValidElement, useContext, useEffect, useMemo, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { getBankByName } from "@/lib/banks";
-import { FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig } from "@/lib/app-settings";
+import { FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo } from "@/lib/app-settings";
 import { formatINR, setDraft, buildDraftFrom, type Transaction } from "@/lib/upi-store";
 import type { MyAccount } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
@@ -82,16 +86,16 @@ function useResponsiveEditorViewport(): PhonePeEditorViewport {
   return viewport;
 }
 
-function PhonePeEditorLayer({ id, children, screen, inline = false }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen; inline?: boolean }) {
+function PhonePeEditorLayer({ id, children, screen, inline = false, className = "" }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen; inline?: boolean; className?: string }) {
   const editor = useContext(EditorContext);
   if (!editor) return <>{children}</>;
   const targetScreen = screen ?? editor.screen;
   const movable = PHONE_PE_EDITOR_LAYERS[targetScreen].find((layer) => layer.id === id)?.movable !== false;
-  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable} inline={inline}>{children}</EditorLayerItem>];
+  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable} inline={inline} className={className}>{children}</EditorLayerItem>];
   const element = resolvePhonePeEditorElement(editor.config, targetScreen, id, editor.viewport);
   for (let index = 0; index < Math.min(5, element.duplicateCount ?? 0); index += 1) {
     const duplicateId = `${id}--copy-${index + 1}`;
-    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable} inline={inline}>{children}</EditorLayerItem>);
+    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable} inline={inline} className={className}>{children}</EditorLayerItem>);
   }
   return <>{rendered}</>;
 }
@@ -119,7 +123,7 @@ function PhonePePoweredByBrand({ settings, id, screen, textClassName, imageClass
   </PhonePeEditorLayer>;
 }
 
-function EditorLayerItem({ id, children, screen, movable, inline }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean; inline: boolean }) {
+function EditorLayerItem({ id, children, screen, movable, inline, className = "" }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean; inline: boolean; className?: string }) {
   const editor = useContext(EditorContext);
   const element = editor ? resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport) : undefined;
   const [inlineEditing, setInlineEditing] = useState(false);
@@ -259,7 +263,7 @@ function EditorLayerItem({ id, children, screen, movable, inline }: { id: string
     if (textLayer && inlineText !== element.content) editor.onChange(id, { content: inlineText });
     setInlineEditing(false);
   };
-  return <div className="phone-pe-editor-layer" data-phone-pe-editor-id={id} data-phone-pe-image-fit={element.imageFit} data-editor-selected={editor.editable && editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} onInput={(event) => { if (inlineEditing) setInlineText(event.currentTarget.textContent ?? ""); }} onBlur={inlineEditing ? finishInlineEdit : undefined} onKeyDown={(event) => { if (event.key === "Escape" && inlineEditing) { setInlineText(element.content ?? ""); setInlineEditing(false); event.currentTarget.blur(); } }} contentEditable={editor.editable && inlineEditing && textLayer} suppressContentEditableWarning style={style}>
+  return <div className={`phone-pe-editor-layer ${className}`} data-phone-pe-editor-id={id} data-phone-pe-image-fit={element.imageFit} data-editor-selected={editor.editable && editor.selectedId === id || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} onInput={(event) => { if (inlineEditing) setInlineText(event.currentTarget.textContent ?? ""); }} onBlur={inlineEditing ? finishInlineEdit : undefined} onKeyDown={(event) => { if (event.key === "Escape" && inlineEditing) { setInlineText(element.content ?? ""); setInlineEditing(false); event.currentTarget.blur(); } }} contentEditable={editor.editable && inlineEditing && textLayer} suppressContentEditableWarning style={style}>
     {element.content !== undefined && isValidElement(children) ? cloneElement(children, {}, element.content) : children}
     {editor.editable && editor.selectedId === id && !element.locked && !inlineEditing && <Button type="button" variant="outline" size="icon" aria-label={`Resize ${PHONE_PE_EDITOR_LAYERS[screen].find((layer) => layer.id === baseId)?.label ?? "selected layer"}`} onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} className="absolute -bottom-2 -right-2 z-30 h-5 w-5 touch-none rounded-sm border-primary bg-background p-0 text-primary shadow-sm" style={{ cursor: "nwse-resize" }}><span aria-hidden="true" className="h-2 w-2 border-b-2 border-r-2 border-current" /></Button>}
   </div>;
@@ -341,20 +345,65 @@ function PhonePeBranding({ settings, screen, className = "", foregroundColor }: 
 
 export function PhonePeHome({ settings, recentTransaction, previewMode = false }: { settings: AppSettings; recentTransaction?: Transaction; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
-  const promos = config.promos.filter((promo) => promo.enabled && promo.mediaUrl);
   const configuredPromos = config.promos.filter((promo) => promo.enabled);
-  const promoItems = configuredPromos.length ? configuredPromos : [{ id: "cashback-default", title: "Cashback", subtitle: "", mediaUrl: "", mediaType: "image" as const, enabled: true }];
+  const supplementalPromos: PhonePePromo[] = [
+    { id: "demo-tools", title: "Explore demo payment tools", subtitle: "Browse payment flows without moving real money.", mediaUrl: "", mediaType: "image", enabled: true },
+    { id: "demo-activity", title: "Review simulated activity", subtitle: "See your test records together in History.", mediaUrl: "", mediaType: "image", enabled: true },
+  ];
+  const promoItems = [...configuredPromos, ...supplementalPromos.slice(0, Math.max(0, 2 - configuredPromos.length))].slice(0, 12);
   const [promoIndex, setPromoIndex] = useState(0);
+  const [promoAutoplay, setPromoAutoplay] = useState(false);
+  const promoRailRef = useRef<HTMLDivElement>(null);
+  const motionEnabled = settings.animationsEnabled && config.layout.animationSpeed !== "none";
   useEffect(() => {
     if (config.layout.randomPromo && promoItems.length > 1) setPromoIndex(Math.floor(Math.random() * promoItems.length));
   }, [config.layout.randomPromo, promoItems.length]);
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateAutoplay = () => setPromoAutoplay(motionEnabled && !motionPreference.matches);
+    updateAutoplay();
+    motionPreference.addEventListener("change", updateAutoplay);
+    return () => motionPreference.removeEventListener("change", updateAutoplay);
+  }, [motionEnabled]);
+  useEffect(() => {
+    if (!promoAutoplay || promoItems.length < 2) return;
+    const timer = window.setInterval(() => setPromoIndex((index) => (index + 1) % promoItems.length), 6500);
+    return () => window.clearInterval(timer);
+  }, [promoAutoplay, promoItems.length]);
   const safePromoIndex = promoItems.length ? promoIndex % promoItems.length : 0;
-  const shownPromo = promoItems[safePromoIndex] ?? null;
+  useEffect(() => {
+    const rail = promoRailRef.current;
+    const card = rail?.querySelector<HTMLElement>(`[data-promo-index="${safePromoIndex}"]`);
+    if (!rail || !card) return;
+    const railLeft = rail.getBoundingClientRect().left;
+    const cardLeft = card.getBoundingClientRect().left;
+    rail.scrollTo({ left: rail.scrollLeft + cardLeft - railLeft, behavior: promoAutoplay ? "smooth" : "auto" });
+  }, [safePromoIndex, promoAutoplay]);
+  const handlePromoScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const rail = event.currentTarget;
+    const cards = Array.from(rail.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
+    let nearestIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    const railLeft = rail.getBoundingClientRect().left;
+    cards.forEach((card, index) => {
+      const distance = Math.abs(card.getBoundingClientRect().left - railLeft);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    setPromoIndex((current) => current === nearestIndex ? current : nearestIndex);
+  };
+  const movePromo = (direction: -1 | 1) => {
+    setPromoAutoplay(false);
+    setPromoIndex((index) => (index + direction + promoItems.length) % promoItems.length);
+  };
   const billActions = [
     { id: "mobile", label: "Mobile Recharge", icon: Smartphone, route: "/recharge" as const },
-    { id: "rent", label: "Rent via Credit Card", icon: House, route: "/recharge" as const },
+    { id: "rent", label: "Rent", icon: House, route: "/recharge" as const },
     { id: "electricity", label: "Electricity Bill", icon: Lightbulb, route: "/recharge" as const },
     { id: "loan", label: "Loan Repayment", icon: ReceiptText, route: "/recharge" as const },
+    { id: "other", label: "Other services", icon: MoreHorizontal, route: "/recharge" as const },
   ];
   const loanActions = [
     { id: "personal", label: "Personal Loan", icon: Coins },
@@ -364,11 +413,27 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
   ];
   const sections = config.sections;
   return <Frame settings={settings} previewMode={previewMode} editorScreen="home">
+    <div className={`phone-pe-home ${motionEnabled ? "" : "phone-pe-motion-off"}`}>
       {sections.home && <>
-      <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, backgroundColor: settings.branding.headerBackground || config.colors.primary }}>
+      <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
         {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
+        <div className="phone-pe-market-visual" aria-hidden="true">
+          <div className="phone-pe-market-grid" />
+          <div className="phone-pe-market-line phone-pe-market-line-primary" />
+          <div className="phone-pe-market-line phone-pe-market-line-secondary" />
+          <div className="phone-pe-market-candles">{[
+            { height: 48, body: 38, delay: 0, tone: "up" },
+            { height: 67, body: 44, delay: 180, tone: "up" },
+            { height: 42, body: 30, delay: 360, tone: "down" },
+            { height: 74, body: 50, delay: 540, tone: "up" },
+            { height: 57, body: 36, delay: 720, tone: "down" },
+            { height: 84, body: 55, delay: 900, tone: "up" },
+            { height: 63, body: 40, delay: 1080, tone: "up" },
+            { height: 92, body: 58, delay: 1260, tone: "up" },
+          ].map((candle, index) => <span key={index} className={`phone-pe-market-candle phone-pe-market-candle-${candle.tone}`} style={{ height: `${candle.height}%`, animationDelay: `${candle.delay}ms` }}><span style={{ height: `${candle.body}%` }} /></span>)}</div>
+        </div>
         <div className="relative z-10 flex items-center justify-between" style={{ minHeight: `${config.layout.headerHeight}px` }}>
-      <PhonePeEditorLayer id="home.brand"><Link to="/" className="min-w-0 flex-1 font-semibold" aria-label={`${settings.appName} demo home`}><PhonePeBranding settings={settings} screen="home" foregroundColor="var(--primary-foreground)" /></Link></PhonePeEditorLayer>
+      <PhonePeEditorLayer id="home.brand" className="min-w-0 flex-1"><Link to="/" className="min-w-0 flex-1 font-semibold" aria-label={`${settings.appName} demo home`}><PhonePeBranding settings={settings} screen="home" foregroundColor="var(--primary-foreground)" /></Link></PhonePeEditorLayer>
           <div className="flex shrink-0 items-center gap-1">
             <PhonePeEditorLayer id="home.search"><Link to="/pay-anyone" aria-label="Search people to pay" title="Search" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.search.icon"><Search className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.notifications"><Link to="/alerts" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.notifications.icon"><Bell className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
@@ -378,11 +443,12 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
           <PhonePeEditorLayer id="home.eyebrow"><p className="text-sm opacity-85">{config.copy.heroEyebrow}</p></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.title"><h1 className="mt-1 text-2xl font-bold leading-tight">{config.copy.heroTitle}</h1></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{config.copy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{config.copy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
+        <p className="phone-pe-market-caption">Illustrative market motion · no live data</p>
       </section></PhonePeEditorLayer>
 
-      {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} titleId="home.transfersTitle" actionId="home.transfers.action" actionLabel="Refer → ₹1200" actionTo="/explore">
+      {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} titleId="home.transfersTitle" actionId="home.transfers.action" actionLabel="Browse tools" actionTo="/explore">
         <PhonePeEditorLayer id="home.transferActions"><div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${config.layout.homeColumns}, minmax(0, 1fr))` }}>
           {config.actions.filter((action) => action.enabled).map((action) => <TransferAction key={action.id} action={action} />)}
         </div></PhonePeEditorLayer>
@@ -396,40 +462,51 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
         </Link>
       </section></PhonePeEditorLayer>}
 
-      {config.homeContent.offers && shownPromo && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={config.copy.offersTitle} titleId="home.offersTitle" compact>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          <PhonePeEditorLayer id="home.promo"><div className="flex min-w-64 shrink-0 items-center gap-3 overflow-hidden rounded-md border border-border bg-card p-2">
-            {shownPromo.mediaUrl && shownPromo.mediaType === "video" ? <video src={shownPromo.mediaUrl} className="h-14 w-16 shrink-0 rounded object-cover" muted playsInline controls /> : shownPromo.mediaUrl ? <img src={shownPromo.mediaUrl} alt={shownPromo.title || "Configured promotion"} className="h-14 w-16 shrink-0 rounded object-cover" /> : <span className="grid h-14 w-16 shrink-0 place-items-center rounded bg-primary/10 text-primary"><Coins className="h-6 w-6" /></span>}
-            <span className="min-w-0"><PhonePeEditorLayer id="home.promo.title"><span className="block truncate text-xs font-semibold">{shownPromo.title}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.promo.subtitle"><span className="block truncate text-[10px] text-muted-foreground">{shownPromo.subtitle}</span></PhonePeEditorLayer></span>
-            {!config.layout.randomPromo && promoItems.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => setPromoIndex((index) => (index + 1) % promoItems.length)}><ChevronRight className="h-4 w-4" /></Button>}
-          </div></PhonePeEditorLayer>
+      {config.homeContent.offers && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={config.copy.offersTitle} titleId="home.offersTitle" actionId="home.offers.action" actionLabel="Browse tools" actionTo="/explore" compact>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[10px] text-muted-foreground">Demo-only ideas · no real offers</p>
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="px-1 text-[10px] tabular-nums text-muted-foreground" aria-live="polite">{safePromoIndex + 1} / {promoItems.length}</span>
+            <Button type="button" variant="ghost" size="icon" aria-label="Previous promotion" onClick={() => movePromo(-1)} className="h-8 w-8"><ChevronLeft className="h-4 w-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label={promoAutoplay ? "Pause promotions" : "Play promotions"} disabled={!motionEnabled} onClick={() => setPromoAutoplay((playing) => !playing)} className="h-8 w-8">{promoAutoplay ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => movePromo(1)} className="h-8 w-8"><ChevronRight className="h-4 w-4" /></Button>
+          </div>
         </div>
+        <PhonePeEditorLayer id="home.promo"><div ref={promoRailRef} onScroll={handlePromoScroll} onPointerDown={() => setPromoAutoplay(false)} onWheel={() => setPromoAutoplay(false)} className="phone-pe-promo-rail no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
+          {promoItems.map((promo, index) => {
+            const PromoIcon = index % 2 === 0 ? Coins : Clock3;
+            return <article key={promo.id} data-promo-index={index} className="phone-pe-promo-card flex min-w-[82%] snap-start items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-3">
+              {promo.mediaUrl && promo.mediaType === "video" ? <video src={promo.mediaUrl} className="h-14 w-16 shrink-0 rounded-lg object-cover" muted playsInline controls preload="none" width={64} height={56} /> : promo.mediaUrl ? <img src={promo.mediaUrl} alt={promo.title || "Configured promotion"} className="h-14 w-16 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async" width={64} height={56} /> : <span className="phone-pe-service-icon grid h-12 w-12 shrink-0 place-items-center rounded-full text-primary-foreground"><PromoIcon className="h-5 w-5" /></span>}
+              <span className="min-w-0">{index === 0 ? <PhonePeEditorLayer id="home.promo.title"><span className="block truncate text-xs font-semibold">{promo.title}</span></PhonePeEditorLayer> : <span className="block truncate text-xs font-semibold">{promo.title}</span>}{index === 0 ? <PhonePeEditorLayer id="home.promo.subtitle"><span className="mt-0.5 block line-clamp-2 text-[10px] leading-snug text-muted-foreground">{promo.subtitle}</span></PhonePeEditorLayer> : <span className="mt-0.5 block line-clamp-2 text-[10px] leading-snug text-muted-foreground">{promo.subtitle}</span>}</span>
+            </article>;
+          })}
+        </div></PhonePeEditorLayer>
       </PhoneSection></PhonePeEditorLayer>}
 
       {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} titleId="home.billsTitle" actionId="home.bills.action" actionLabel="More" actionTo="/recharge">
-        <div className="grid grid-cols-4 gap-2">{billActions.map(({ id, label, icon: Icon, route }) => <Link key={label} to={route} className="flex min-w-0 flex-col items-center gap-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="grid h-12 w-full place-items-center rounded-md border border-border bg-muted/50 text-primary"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
-        <Link to="/recharge" className="mt-3 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm"><PhonePeEditorLayer id="home.bills.moreLabel"><span className="min-w-0 truncate">Browse demo bill payments</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4 shrink-0" /></Link>
+        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, icon: Icon, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-service-icon grid h-12 w-12 place-items-center rounded-full text-primary-foreground"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
       </PhoneSection></PhonePeEditorLayer>}
 
       {config.homeContent.loans && <PhonePeEditorLayer id="home.loans"><PhoneSection settings={settings} title={config.copy.loansTitle} titleId="home.loansTitle" actionId="home.loans.action" actionLabel="More" actionTo="/explore">
-        <div className="grid grid-cols-4 gap-2">{loanActions.map(({ id, label, icon: Icon }) => <Link key={label} to="/explore" className="flex min-w-0 flex-col items-center gap-2 text-center"><PhonePeEditorLayer id={`home.loan.${id}.icon`}><span className="grid h-12 w-full place-items-center rounded-md border border-border bg-muted/50 text-primary"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.loan.${id}.label`}><span className="text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
-        <Link to="/explore" className="mt-3 flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm"><PhonePeEditorLayer id="home.loans.moreLabel"><span>Explore simulated financial tools</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
+        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{loanActions.map(({ id, label, icon: Icon }) => <Link key={label} to="/explore" className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.loan.${id}.icon`}><span className="phone-pe-service-icon grid h-12 w-12 place-items-center rounded-full text-primary-foreground"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.loan.${id}.label`}><span className="text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
+        <Link to="/explore" className="mt-3 flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5 text-sm shadow-card"><PhonePeEditorLayer id="home.loans.moreLabel"><span>Explore simulated financial tools</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
       </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.metals && <PhonePeEditorLayer id="home.metals"><PhoneSection settings={settings} title={config.copy.metalsTitle} titleId="home.metalsTitle" actionId="home.metals.action" actionLabel="Explore" actionTo="/explore"><div className="no-scrollbar flex gap-2 overflow-x-auto">{(["gold", "silver", "platinum"] as const).map((metal) => <Link key={metal} to="/explore" className="flex min-h-20 min-w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-md border border-border bg-card px-3 py-3 text-center"><PhonePeEditorLayer id={`home.metal.${metal}.icon`}><Coins className="h-6 w-6 text-primary" /></PhonePeEditorLayer><PhonePeEditorLayer id={`home.metal.${metal}.label`}><span className="text-xs font-semibold">{metal[0]?.toUpperCase()}{metal.slice(1)}</span></PhonePeEditorLayer></Link>)}</div></PhoneSection></PhonePeEditorLayer>}
+      {config.homeContent.metals && <PhonePeEditorLayer id="home.metals"><PhoneSection settings={settings} title={config.copy.metalsTitle} titleId="home.metalsTitle" actionId="home.metals.action" actionLabel="Explore" actionTo="/explore"><div className="no-scrollbar flex gap-2 overflow-x-auto">{(["gold", "silver", "platinum"] as const).map((metal) => <Link key={metal} to="/explore" className="phone-pe-service-tile flex min-h-20 min-w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-3 text-center"><PhonePeEditorLayer id={`home.metal.${metal}.icon`}><span className="phone-pe-service-icon grid h-11 w-11 place-items-center rounded-full text-primary-foreground"><Coins className="h-5 w-5" /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.metal.${metal}.label`}><span className="text-xs font-semibold">{metal[0]?.toUpperCase()}{metal.slice(1)}</span></PhonePeEditorLayer></Link>)}</div></PhoneSection></PhonePeEditorLayer>}
       <PhonePeEditorLayer id="home.disclosure"><p className="px-5 py-5 text-center text-[11px] text-muted-foreground">Demo interface · no actual bank or UPI transfers</p></PhonePeEditorLayer>
     </>}
+    </div>
     {previewMode && config.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}
   </Frame>;
 }
 
 function TransferAction({ action }: { action: PhonePeAction }) {
   const Icon = iconComponents[action.icon as keyof typeof iconComponents] ?? Wallet;
-  return <Link to={safeRoute(action.to)} className="flex min-w-0 flex-col items-center gap-2 rounded-md px-1 py-2 text-center hover:bg-muted"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
+  return <Link to={safeRoute(action.to)} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="phone-pe-service-icon grid h-12 w-12 place-items-center rounded-full text-primary-foreground"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
 }
 
 function PhoneSection({ settings, title, titleId, actionId, actionLabel, actionTo, compact = false, children }: { settings: AppSettings; title: string; titleId: string; actionId?: string; actionLabel?: string; actionTo?: AppRoute; compact?: boolean; children: React.ReactNode }) {
-  return <section className={`${compact ? "py-3" : "py-5"} border-b border-border px-5`} style={{ paddingBlock: compact ? "12px" : `${settings.phonePeConfig.layout.sectionSpacing}px` }}>
+  return <section className={`phone-pe-home-section ${compact ? "py-3" : "py-5"} border-b border-border px-5`} style={{ paddingBlock: compact ? "12px" : `${settings.phonePeConfig.layout.sectionSpacing}px` }}>
     <div className="mb-3 flex min-w-0 items-center justify-between gap-3"><PhonePeEditorLayer id={titleId}><h2 className="min-w-0 truncate text-base font-bold">{title}</h2></PhonePeEditorLayer>{actionLabel && actionTo && <Link to={actionTo} className="shrink-0 text-xs font-semibold text-primary">{actionId ? <PhonePeEditorLayer id={actionId}><span>{actionLabel}</span></PhonePeEditorLayer> : actionLabel}</Link>}</div>{children}
   </section>;
 }
@@ -457,8 +534,8 @@ export function PhonePeBottomNav({ settings, previewMode = false }: { settings: 
       const to = safeRoute(tab.to);
       const active = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
       const scan = tab.id === "scan";
-      return <PhonePeEditorLayer key={tab.id} id={`navigation.${tab.id}`} screen="navigation"><Link to={to} aria-current={active ? "page" : undefined} aria-label={tab.label} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center ${active ? "text-primary" : "text-muted-foreground"}`}>
-        <PhonePeEditorLayer id={`navigation.${tab.id}.icon`} screen="navigation"><span className={scan ? "-mt-5 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground" : "grid h-6 w-8 place-items-center"}><Icon className={scan ? "h-6 w-6" : "h-5 w-5"} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`navigation.${tab.id}.label`} screen="navigation"><span className="max-w-full truncate text-[10px] font-medium">{tab.label}</span></PhonePeEditorLayer>
+      return <PhonePeEditorLayer key={tab.id} id={`navigation.${tab.id}`} screen="navigation"><Link to={to} aria-current={active ? "page" : undefined} aria-label={tab.label} className={`phone-pe-nav-link flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center ${active ? "text-primary" : "text-muted-foreground"}`}>
+        <PhonePeEditorLayer id={`navigation.${tab.id}.icon`} screen="navigation"><span className={scan ? "phone-pe-scan-button -mt-5 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground" : "grid h-6 w-8 place-items-center"}><Icon className={scan ? "h-6 w-6" : "h-5 w-5"} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`navigation.${tab.id}.label`} screen="navigation"><span className="max-w-full truncate text-[10px] font-medium">{tab.label}</span></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>;
     })}
   </nav></PhonePeEditorLayer></PhonePeEditorProvider>;
