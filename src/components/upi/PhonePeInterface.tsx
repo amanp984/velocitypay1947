@@ -692,10 +692,10 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
             <PhonePeEditorLayer id="details.recipient.amount" screen="details"><p className="shrink-0 whitespace-nowrap text-right text-base font-bold tabular-nums sm:text-lg">{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</p></PhonePeEditorLayer>
           </div>
         </>}</PhonePeEditorLayer>
-        <PhonePeEditorLayer id="details.account" screen="details">{config.receipt.showBankingInfo && (txn.accountNumber || txn.upiId) && <div className="mt-4 grid grid-cols-[minmax(5.25rem,0.8fr)_auto_minmax(0,1.2fr)] items-start gap-x-2 border-y border-border py-3 text-sm sm:text-base">
-          <PhonePeEditorLayer id="details.account.holderLabel" screen="details"><span className="text-muted-foreground">{config.receipt.labels.bankingName}</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.holderColon" screen="details"><span className="text-muted-foreground">:</span></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 truncate whitespace-nowrap font-medium text-muted-foreground">{txn.accountNumber ? `${config.receipt.labels.bankAccount} ${maskedRecipient}` : `UPI ID ${maskedRecipient}`}</span></PhonePeEditorLayer>
+        <PhonePeEditorLayer id="details.account" screen="details">{config.receipt.showBankingInfo && (txn.accountNumber || txn.upiId) && <div className="mt-4 grid grid-cols-[minmax(5.25rem,0.8fr)_auto_minmax(0,1.2fr)] items-start gap-x-2 border-y border-border py-3 text-[11px] text-foreground sm:text-xs">
+          <PhonePeEditorLayer id="details.account.holderLabel" screen="details"><span className="whitespace-nowrap">{config.receipt.labels.bankingName}</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.holderColon" screen="details"><span className="whitespace-nowrap">:</span></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="details.account.holder" screen="details"><span className="min-w-0 truncate whitespace-nowrap font-medium text-foreground">{txn.accountNumber ? `${config.receipt.labels.bankAccount} ${maskedRecipient}` : `UPI ID ${maskedRecipient}`}</span></PhonePeEditorLayer>
         </div>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id="details.transfer" screen="details">{config.sections.details && (config.receipt.showTransaction || config.receipt.showSource) && <>
           <Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} aria-controls="phonepe-transfer-details" className="mt-1 h-auto w-full justify-between px-0 py-4 text-left text-base font-medium">
