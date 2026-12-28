@@ -445,7 +445,7 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
           <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{config.copy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
-        <p className="phone-pe-market-caption">Illustrative market motion · no live data</p>
+        <p className="phone-pe-market-caption">{"\n"}</p>
       </section></PhonePeEditorLayer>
 
       {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} titleId="home.transfersTitle" actionId="home.transfers.action" actionLabel="Browse tools" actionTo="/explore">
