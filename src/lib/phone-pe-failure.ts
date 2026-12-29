@@ -58,6 +58,12 @@ export function getPhonePeFailureTitle(
   return status === "failed" ? config.titles[config.active] : undefined;
 }
 
+export function shouldUsePhonePeFailedReceipt(
+  status: "success" | "failed" | "incomplete" | "pending" | "processing",
+): boolean {
+  return status === "failed";
+}
+
 export function shouldUsePhonePeFailure(
   transactionInterfaceEnabled: boolean,
   interfaceKind: string,

@@ -30,6 +30,7 @@ import {
   Pause,
   Play,
   MoreHorizontal,
+  RefreshCw,
 } from "lucide-react";
 import { cloneElement, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -47,7 +48,7 @@ import { getPhonePeHistoryPresentation } from "@/lib/phonepe-history-presentatio
 import { maskUpiId, paymentMethodLabel } from "@/lib/upi-recipient";
 import { shareReceipt, shareReceiptPdf } from "@/lib/receipt-image";
 import { PHONE_PE_EDITOR_LAYERS, resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
-import { getPhonePeFailureTitle } from "@/lib/phone-pe-failure";
+import { getPhonePeFailureTitle, shouldUsePhonePeFailedReceipt } from "@/lib/phone-pe-failure";
 import { calculateEqualSplit } from "@/lib/split-expense";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
@@ -870,6 +871,10 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
 }
 
 export function PhonePeFailureResult({ txn, settings, previewMode = false }: { txn: Transaction; settings: AppSettings; previewMode?: boolean }) {
+  if (shouldUsePhonePeFailedReceipt(txn.status)) {
+    return <PhonePeFailedReceipt txn={txn} settings={settings} previewMode={previewMode} />;
+  }
+
   const failure = settings.phonePeConfig.failure;
   const failureSettings: AppSettings = {
     ...settings,
@@ -888,6 +893,141 @@ export function PhonePeFailureResult({ txn, settings, previewMode = false }: { t
     supportDescription={settings.phonePeConfig.copy.supportDescription}
     previewMode={previewMode}
   />;
+}
+
+function PhonePeFailedReceipt({ txn, settings, previewMode }: PhonePeTransactionScreenProps) {
+  const config = settings.phonePeConfig;
+  const nav = useNavigate();
+  const [transferOpen, setTransferOpen] = useState(true);
+  const receiverFallback = getBankByName(txn.bankName);
+  const receiverById = useBankRecord(txn.bankId);
+  const receiverByName = useBankRecord(receiverFallback?.id);
+  const receiverBank = receiverById ?? receiverByName ?? receiverFallback;
+  const senderFallback = getBankByName(txn.fromBankName);
+  const senderById = useBankRecord(txn.fromBankId);
+  const senderByName = useBankRecord(senderFallback?.id);
+  const senderBank = senderById ?? senderByName ?? senderFallback;
+  const date = new Date(txn.createdAt);
+  const dateTime = `${date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })} on ${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`;
+  const recipientAccount = txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : maskUpiId(txn.upiId);
+  const sourceAccount = maskPhonePeAccount(txn.fromAccountMasked);
+  const failureReason = txn.note?.trim();
+
+  const retry = () => {
+    if (previewMode) return;
+    setDraft(buildDraftFrom({
+      recipientName: txn.beneficiaryName,
+      ...(txn.accountNumber ? { accountNumber: txn.accountNumber } : {}),
+      ...(txn.upiId ? { upiId: txn.upiId } : {}),
+      bankId: txn.bankId,
+      bankName: txn.bankName,
+      amount: txn.amount,
+      ...(txn.note !== undefined ? { note: txn.note } : {}),
+    }));
+    nav({ to: "/pay/amount" });
+  };
+
+  const copy = async (label: string, value: string) => {
+    if (previewMode) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label}`);
+    }
+  };
+
+  return <Frame settings={settings} previewMode={previewMode} editorScreen="details">
+    <header className="flex min-h-32 items-center gap-3 px-4 py-5 text-primary-foreground" style={{ backgroundColor: config.colors.error }}>
+      <Link to="/history" aria-label="Back to History" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10">
+        <ArrowLeft className="h-6 w-6" aria-hidden="true" />
+      </Link>
+      <div className="min-w-0">
+        <h1 className="text-xl font-bold leading-tight">Transaction Failed</h1>
+        <p className="mt-1 text-sm leading-5 opacity-90">{dateTime}</p>
+      </div>
+    </header>
+
+    <main className="space-y-3 px-3 pb-8 pt-3" style={{ backgroundColor: config.receipt.pageBackground }}>
+      <section aria-label="Failure message" className="rounded-2xl border border-border/60 bg-card p-4 shadow-card sm:p-5">
+        <p className="text-sm leading-relaxed">
+          {failureReason
+            ? `Your payment could not be completed. ${failureReason}`
+            : "Your payment failed due to a technical issue. Please try again after some time, or use another available payment method."}
+        </p>
+      </section>
+
+      <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-card sm:p-5">
+        <h2 className="text-base font-bold">Payment to</h2>
+        <div className="mt-4 grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-3">
+          <BankLogo bank={receiverBank} size="md" className="!rounded-full" />
+          <div className="min-w-0">
+            <p className="break-words text-sm font-medium sm:text-base">{txn.beneficiaryName}</p>
+            {recipientAccount && <p className="mt-1 break-all text-sm text-muted-foreground">{txn.accountNumber ? recipientAccount : `UPI ID · ${recipientAccount}`}</p>}
+            <p className="mt-1 break-words text-sm text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p>
+          </div>
+          <p className="whitespace-nowrap text-right text-base font-bold tabular-nums">{formatINR(txn.amount)}</p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-y border-border py-3 text-sm">
+          <span className="text-muted-foreground">Banking Name</span>
+          <span className="text-muted-foreground">:</span>
+          <span className="font-medium">Not Received</span>
+        </div>
+
+        <div className="mt-1">
+          <Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} aria-controls="phonepe-failed-transfer-details" className="h-auto w-full justify-between px-0 py-4 text-left text-base font-medium">
+            <span className="inline-flex items-center gap-3"><ReceiptText className="h-5 w-5" aria-hidden="true" />Transfer Details</span>
+            <ChevronDown className={`h-5 w-5 transition-transform ${transferOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
+
+          {transferOpen && <div id="phonepe-failed-transfer-details" className="space-y-4 border-t border-border pt-4">
+            <div>
+              <p className="mb-1 text-sm text-muted-foreground">Application Transaction ID</p>
+              {txn.txnId
+                ? <CopyRow label="Application Transaction ID" value={txn.txnId} onCopy={() => void copy("Application Transaction ID", txn.txnId)} idPrefix="failed.transaction" screen="details" />
+                : <p className="text-sm text-muted-foreground">Not available</p>}
+            </div>
+
+            <div>
+              <p className="text-sm text-muted-foreground">Debited From</p>
+              <div className="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3">
+                <BankLogo bank={senderBank} size="md" className="!rounded-full" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p>
+                  <p className="break-all text-sm text-muted-foreground">{sourceAccount || "Account number unavailable"}</p>
+                </div>
+                <p className="whitespace-nowrap text-right text-sm font-semibold tabular-nums">{formatINR(txn.amount)}</p>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1 text-sm text-muted-foreground">Simulated test reference</p>
+              {txn.utr.trim()
+                ? <CopyRow label="Simulated test reference" value={txn.utr} onCopy={() => void copy("Simulated test reference", txn.utr)} idPrefix="failed.reference" screen="details" copyButtonLabel="Copy simulated test reference" />
+                : <p className="text-sm text-muted-foreground">No test reference recorded</p>}
+            </div>
+          </div>}
+
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-5">
+            <ActionButton label="Try Again" icon={<RefreshCw className="h-5 w-5" />} idPrefix="failed.action.retry" screen="details" onClick={retry} />
+            <ActionButton label="View History" icon={<Clock3 className="h-5 w-5" />} idPrefix="failed.action.history" screen="details" to="/history" />
+          </div>
+        </div>
+      </section>
+
+      <Link to="/alerts" aria-label="Contact Support" className="flex min-h-20 items-center gap-4 rounded-2xl border border-border/60 bg-card px-4 py-4 shadow-card sm:px-5">
+        <HelpCircle className="h-6 w-6 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-sm font-medium">Contact Support</span>
+        <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+      </Link>
+
+      <div className="mx-auto max-w-sm px-4 py-3 text-center text-xs leading-relaxed text-muted-foreground">
+        <PhonePePoweredByBrand settings={settings} id="details.disclosure.brand" screen="details" />
+        <p className="mt-2 font-bold">TEST TRANSACTION — NOT BANK CONFIRMED</p>
+      </div>
+    </main>
+  </Frame>;
 }
 
 export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { txn: Transaction; settings: AppSettings; previewMode?: boolean }) {

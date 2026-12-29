@@ -5,6 +5,7 @@ import {
   getPhonePeFailureTitle,
   normalizePhonePeFailureConfig,
   PHONE_PE_FAILURE_LABELS,
+  shouldUsePhonePeFailedReceipt,
   shouldUsePhonePeFailure,
 } from "./phone-pe-failure";
 
@@ -52,5 +53,13 @@ describe("PHONE PE failure layouts", () => {
     assert.equal(shouldUsePhonePeFailure(true, "phone-pe", "success"), false);
     assert.equal(shouldUsePhonePeFailure(true, "trxn-int", "failed"), false);
     assert.equal(shouldUsePhonePeFailure(false, "phone-pe", "failed"), false);
+  });
+
+  it("uses the dedicated receipt only for failed transactions", () => {
+    assert.equal(shouldUsePhonePeFailedReceipt("failed"), true);
+    assert.equal(shouldUsePhonePeFailedReceipt("success"), false);
+    assert.equal(shouldUsePhonePeFailedReceipt("pending"), false);
+    assert.equal(shouldUsePhonePeFailedReceipt("processing"), false);
+    assert.equal(shouldUsePhonePeFailedReceipt("incomplete"), false);
   });
 });
