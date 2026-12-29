@@ -333,7 +333,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     heroSubtitle: "Preview account and payment screens without moving money.",
     heroButton: "View demo balance",
     transfersTitle: "Money Transfers",
-    offersTitle: "Demo previews",
+    offersTitle: "previews",
     billsTitle: "Recharge & Bills",
     loansTitle: "Loans",
     metalsTitle: "Gold, Silver & Platinum",
