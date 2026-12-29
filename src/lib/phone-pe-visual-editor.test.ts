@@ -123,10 +123,15 @@ describe("PHONE PE visual editor layout", () => {
     assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.reference"));
   });
 
-  it("keeps the added bill shortcut independently editable in the PHONE PE Home designer", () => {
+  it("registers the PHONE PE Home help, four bill shortcuts, and SIM preview controls", () => {
     const homeIds = new Set(PHONE_PE_EDITOR_LAYERS.home.map((layer) => layer.id));
-    assert.ok(homeIds.has("home.bill.other.icon"));
-    assert.ok(homeIds.has("home.bill.other.label"));
+    for (const id of [
+      "home.help", "home.help.icon", "home.hero.demoNotice", "home.promo.disclosure",
+      "home.bill.mobile.icon", "home.bill.rent.icon", "home.bill.electricity.icon", "home.bill.loan.icon",
+      "home.bills.simDelivery", "home.bills.simDelivery.title", "home.bills.simDelivery.notice", "home.bills.simDelivery.moreLabel",
+    ]) assert.ok(homeIds.has(id), `missing Home editor layer: ${id}`);
+    assert.ok(!homeIds.has("home.bill.other.icon"));
+    assert.ok(!homeIds.has("home.bill.other.label"));
   });
 
   it("keeps simulated-payment disclosure layers visible, locked, and uneditable", () => {
@@ -138,6 +143,17 @@ describe("PHONE PE visual editor layout", () => {
     assert.equal(disclosure.visible, true);
     assert.equal(disclosure.locked, true);
     assert.equal(setPhonePeEditorElement(config, "home", "home.disclosure", { visible: false, content: "" }), config);
+  });
+
+  it("keeps Home promotion disclosures visible and uneditable", () => {
+    for (const id of ["home.hero.demoNotice", "home.promo.disclosure"]) {
+      const config = normalizePhonePeEditor({ elements: { home: { [id]: { visible: false, locked: false, content: "" } } } });
+      const disclosure = resolvePhonePeEditorElement(config, "home", id);
+      assert.equal(isRequiredPhonePeDisclosure(id), true);
+      assert.equal(disclosure.visible, true);
+      assert.equal(disclosure.locked, true);
+      assert.equal(setPhonePeEditorElement(config, "home", id, { visible: false, content: "" }), config);
+    }
   });
 
   it("keeps the History test-transaction notice visible and uneditable", () => {

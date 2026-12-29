@@ -37,7 +37,7 @@ import { Button } from "@/components/ui/button";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { getBankByName } from "@/lib/banks";
-import { FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo } from "@/lib/app-settings";
+import { DEFAULT_PHONE_PE_CONFIG, FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo } from "@/lib/app-settings";
 import { formatINR, setDraft, buildDraftFrom, type Transaction } from "@/lib/upi-store";
 import type { MyAccount } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
@@ -345,12 +345,19 @@ function PhonePeBranding({ settings, screen, className = "", foregroundColor }: 
 
 export function PhonePeHome({ settings, recentTransaction, previewMode = false }: { settings: AppSettings; recentTransaction?: Transaction; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
+  const homeCopy = {
+    heroEyebrow: config.copy.heroEyebrow === "Switch on Auto Top-up on UPI Lite" ? DEFAULT_PHONE_PE_CONFIG.copy.heroEyebrow : config.copy.heroEyebrow,
+    heroTitle: config.copy.heroTitle === "Never run out of balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroTitle : config.copy.heroTitle,
+    heroSubtitle: config.copy.heroSubtitle === "A demo balance for your everyday payments" ? DEFAULT_PHONE_PE_CONFIG.copy.heroSubtitle : config.copy.heroSubtitle,
+    heroButton: config.copy.heroButton === "Explore demo balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroButton : config.copy.heroButton,
+    offersTitle: config.copy.offersTitle === "Featured offers" ? DEFAULT_PHONE_PE_CONFIG.copy.offersTitle : config.copy.offersTitle,
+  };
   const configuredPromos = config.promos.filter((promo) => promo.enabled);
-  const supplementalPromos: PhonePePromo[] = [
-    { id: "demo-tools", title: "Explore demo payment tools", subtitle: "Browse payment flows without moving real money.", mediaUrl: "", mediaType: "image", enabled: true },
-    { id: "demo-activity", title: "Review simulated activity", subtitle: "See your test records together in History.", mediaUrl: "", mediaType: "image", enabled: true },
+  const demoPromos: PhonePePromo[] = [
+    { id: "demo-mutual-fund", title: "Daily Mutual Fund SIP @ ₹10", subtitle: "Illustrative preview only · no real investment product is available.", mediaUrl: "", mediaType: "image", enabled: true },
+    { id: "demo-investment", title: "Explore Investment", subtitle: "Demo preview only · no investment can be purchased.", mediaUrl: "", mediaType: "image", enabled: true },
   ];
-  const promoItems = [...configuredPromos, ...supplementalPromos.slice(0, Math.max(0, 2 - configuredPromos.length))].slice(0, 12);
+  const promoItems = [...demoPromos, ...configuredPromos].slice(0, 12);
   const [promoIndex, setPromoIndex] = useState(0);
   const [promoAutoplay, setPromoAutoplay] = useState(false);
   const promoRailRef = useRef<HTMLDivElement>(null);
@@ -400,10 +407,9 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
   };
   const billActions = [
     { id: "mobile", label: "Mobile Recharge", icon: Smartphone, route: "/recharge" as const },
-    { id: "rent", label: "Rent", icon: House, route: "/recharge" as const },
+    { id: "rent", label: "Rent via Credit Card", icon: House, route: "/recharge" as const },
     { id: "electricity", label: "Electricity Bill", icon: Lightbulb, route: "/recharge" as const },
     { id: "loan", label: "Loan Repayment", icon: ReceiptText, route: "/recharge" as const },
-    { id: "other", label: "Other services", icon: MoreHorizontal, route: "/recharge" as const },
   ];
   const loanActions = [
     { id: "personal", label: "Personal Loan", icon: Coins },
@@ -437,15 +443,16 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
           <div className="flex shrink-0 items-center gap-1">
             <PhonePeEditorLayer id="home.search"><Link to="/pay-anyone" aria-label="Search people to pay" title="Search" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.search.icon"><Search className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.notifications"><Link to="/alerts" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.notifications.icon"><Bell className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.help"><Button type="button" variant="ghost" size="icon" aria-label="Help" title="Help" onClick={() => toast.info(config.copy.supportDescription)} className="h-9 w-9 rounded-full text-primary-foreground hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.help.icon"><HelpCircle className="h-5 w-5" /></PhonePeEditorLayer></Button></PhonePeEditorLayer>
           </div>
         </div>
         <div className="relative z-10 pb-4 text-center">
-          <PhonePeEditorLayer id="home.eyebrow"><p className="text-sm opacity-85">{config.copy.heroEyebrow}</p></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.title"><h1 className="mt-1 text-2xl font-bold leading-tight">{config.copy.heroTitle}</h1></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{config.copy.heroSubtitle}</p></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{config.copy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.eyebrow"><p className="phone-pe-hero-eyebrow text-sm font-semibold">{homeCopy.heroEyebrow}</p></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.title"><h1 className="mt-1 text-2xl font-bold leading-tight">{homeCopy.heroTitle}</h1></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{homeCopy.heroSubtitle}</p></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{homeCopy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
-        <p className="phone-pe-market-caption">{"\n"}</p>
+        <PhonePeEditorLayer id="home.hero.demoNotice"><p className="phone-pe-market-caption">Demo preview · no live financial data or offers</p></PhonePeEditorLayer>
       </section></PhonePeEditorLayer>
 
       {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} titleId="home.transfersTitle" actionId="home.transfers.action" actionLabel="Browse tools" actionTo="/explore">
@@ -454,17 +461,9 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
         </div></PhonePeEditorLayer>
       </PhoneSection></PhonePeEditorLayer>}
 
-      {recentTransaction && <PhonePeEditorLayer id="home.latestReference"><section className="border-b border-border px-5 py-4">
-        <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-sm font-bold">Recent test activity</h2><Link to="/history" className="shrink-0 text-xs font-semibold text-primary">View all</Link></div>
-        <Link to="/history/$txnId" params={{ txnId: recentTransaction.id }} aria-label={`Open ${recentTransaction.beneficiaryName} transaction, application reference ${recentTransaction.txnId}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card px-3 py-3">
-          <div className="min-w-0"><PhonePeEditorLayer id="home.latestReference.name"><span className="block truncate text-sm font-semibold">{recentTransaction.beneficiaryName}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.latestReference.value"><span className="mt-1 block break-all text-[10px] text-muted-foreground">Application reference · {recentTransaction.txnId}</span></PhonePeEditorLayer></div>
-          <span className="shrink-0 text-right text-sm font-bold tabular-nums">{recentTransaction.type === "received" ? "+" : "−"}{formatINR(recentTransaction.amount)}</span>
-        </Link>
-      </section></PhonePeEditorLayer>}
-
-      {config.homeContent.offers && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={config.copy.offersTitle} titleId="home.offersTitle" actionId="home.offers.action" actionLabel="Browse tools" actionTo="/explore" compact>
+      {config.homeContent.offers && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={homeCopy.offersTitle} titleId="home.offersTitle" actionId="home.offers.action" actionLabel="Browse tools" actionTo="/explore" compact>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] text-muted-foreground">{"\n"}</p>
+          <PhonePeEditorLayer id="home.promo.disclosure"><p className="text-[10px] leading-tight text-muted-foreground">Illustrative demo only · no real offers or investment products</p></PhonePeEditorLayer>
           <div className="flex shrink-0 items-center gap-1">
             <span className="px-1 text-[10px] tabular-nums text-muted-foreground" aria-live="polite">{safePromoIndex + 1} / {promoItems.length}</span>
             <Button type="button" variant="ghost" size="icon" aria-label="Previous promotion" onClick={() => movePromo(-1)} className="h-8 w-8"><ChevronLeft className="h-4 w-4" /></Button>
@@ -483,8 +482,23 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
         </div></PhonePeEditorLayer>
       </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} titleId="home.billsTitle" actionId="home.bills.action" actionLabel="More" actionTo="/recharge">
-        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, icon: Icon, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-service-icon grid h-12 w-12 place-items-center rounded-full text-primary-foreground"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
+      {recentTransaction && <PhonePeEditorLayer id="home.latestReference"><section className="border-b border-border px-5 py-4">
+        <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-sm font-bold">Recent test activity</h2><Link to="/history" className="shrink-0 text-xs font-semibold text-primary">View all</Link></div>
+        <Link to="/history/$txnId" params={{ txnId: recentTransaction.id }} aria-label={`Open ${recentTransaction.beneficiaryName} transaction, application reference ${recentTransaction.txnId}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card px-3 py-3">
+          <div className="min-w-0"><PhonePeEditorLayer id="home.latestReference.name"><span className="block truncate text-sm font-semibold">{recentTransaction.beneficiaryName}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.latestReference.value"><span className="mt-1 block break-all text-[10px] text-muted-foreground">Application reference · {recentTransaction.txnId}</span></PhonePeEditorLayer></div>
+          <span className="shrink-0 text-right text-sm font-bold tabular-nums">{recentTransaction.type === "received" ? "+" : "−"}{formatINR(recentTransaction.amount)}</span>
+        </Link>
+      </section></PhonePeEditorLayer>}
+
+      {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} titleId="home.billsTitle">
+        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, icon: Icon, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-bill-icon grid h-14 w-full max-w-20 place-items-center rounded-xl"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="min-h-7 text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
+        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <PhonePeEditorLayer id="home.bills.simDelivery"><div className="min-w-0 rounded-xl border border-border bg-muted/50 px-3 py-2.5">
+            <PhonePeEditorLayer id="home.bills.simDelivery.title"><p className="truncate text-xs font-semibold">Get a SIM delivered · FREE demo</p></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.bills.simDelivery.notice"><p className="mt-0.5 text-[10px] leading-tight text-muted-foreground">Preview only · no SIM order or delivery is placed.</p></PhonePeEditorLayer>
+          </div></PhonePeEditorLayer>
+          <Link to="/recharge" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-primary"><PhonePeEditorLayer id="home.bills.simDelivery.moreLabel"><span>More</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
+        </div>
       </PhoneSection></PhonePeEditorLayer>}
 
       {config.homeContent.loans && <PhonePeEditorLayer id="home.loans"><PhoneSection settings={settings} title={config.copy.loansTitle} titleId="home.loansTitle" actionId="home.loans.action" actionLabel="More" actionTo="/explore">
