@@ -328,7 +328,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     randomPromo: false,
   },
   copy: {
-    heroEyebrow: "Illustrative demo · no live financial data",
+    heroEyebrow: "\n",
     heroTitle: "Explore everyday payment tools",
     heroSubtitle: "Preview account and payment screens without moving money.",
     heroButton: "View demo balance",
