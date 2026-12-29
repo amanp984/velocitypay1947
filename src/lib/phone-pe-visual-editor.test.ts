@@ -128,7 +128,7 @@ describe("PHONE PE visual editor layout", () => {
     for (const id of [
       "home.help", "home.help.icon", "home.hero.demoNotice", "home.promo.disclosure",
       "home.bill.mobile.icon", "home.bill.rent.icon", "home.bill.electricity.icon", "home.bill.loan.icon",
-      "home.bills.simDelivery", "home.bills.simDelivery.title", "home.bills.simDelivery.notice", "home.bills.simDelivery.moreLabel",
+      "home.bills.simDelivery.icon", "home.bills.simDelivery", "home.bills.simDelivery.title", "home.bills.simDelivery.notice", "home.bills.simDelivery.moreLabel",
     ]) assert.ok(homeIds.has(id), `missing Home editor layer: ${id}`);
     assert.ok(!homeIds.has("home.bill.other.icon"));
     assert.ok(!homeIds.has("home.bill.other.label"));

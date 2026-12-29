@@ -568,6 +568,19 @@ html[data-brand-header-background="set"] .app-branding-lockup {
 }
 .phone-pe-service-icon svg { filter: drop-shadow(0 1px 1px color-mix(in oklab, var(--pe-text) 20%, transparent)); }
 .phone-pe-service-tile:hover .phone-pe-service-icon { transform: translateY(-1px) scale(1.04); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 30%, transparent), 0 12px 19px -12px color-mix(in oklab, var(--pe-primary) 85%, transparent); }
+.phone-pe-home {
+  --pe-home-transfer-light: #9B7CF5;
+  --pe-home-transfer-mid: #7049DD;
+  --pe-home-transfer-deep: #482BAF;
+}
+.phone-pe-transfer-icon {
+  border: 1px solid color-mix(in oklab, var(--primary-foreground) 32%, transparent);
+  background: radial-gradient(circle at 30% 20%, var(--pe-home-transfer-light), var(--pe-home-transfer-mid) 53%, var(--pe-home-transfer-deep));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 34%, transparent), 0 8px 15px -10px var(--pe-home-transfer-deep);
+  transition: transform 170ms ease, box-shadow 170ms ease;
+}
+.phone-pe-service-tile:hover .phone-pe-transfer-icon { transform: translateY(-1px) scale(1.04); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 45%, transparent), 0 11px 18px -10px var(--pe-home-transfer-deep); }
+.phone-pe-home-illustration { display: block; flex: none; overflow: visible; }
 .phone-pe-bill-icon {
   border: 1px solid color-mix(in oklab, var(--border) 78%, var(--muted));
   background: color-mix(in oklab, var(--muted) 88%, var(--card));
@@ -592,6 +605,7 @@ html[data-brand-header-background="set"] .app-branding-lockup {
 .phone-pe-motion-off .phone-pe-hero-cta,
 .phone-pe-motion-off .phone-pe-service-tile,
 .phone-pe-motion-off .phone-pe-service-icon,
+.phone-pe-motion-off .phone-pe-transfer-icon,
 .phone-pe-motion-off .phone-pe-bill-icon,
 .phone-pe-motion-off .phone-pe-nav-link,
 .phone-pe-motion-off .phone-pe-scan-button,
@@ -606,6 +620,7 @@ html[data-brand-header-background="set"] .app-branding-lockup {
   .phone-pe-hero-cta,
   .phone-pe-service-tile,
   .phone-pe-service-icon,
+  .phone-pe-transfer-icon,
   .phone-pe-bill-icon,
   .phone-pe-nav-link,
   .phone-pe-scan-button,

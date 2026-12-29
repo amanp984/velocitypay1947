@@ -51,6 +51,7 @@ import { getPhonePeFailureTitle } from "@/lib/phone-pe-failure";
 import { calculateEqualSplit } from "@/lib/split-expense";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
+import { PhonePeHomeIllustration, type PhonePeHomeIllustrationKind } from "@/components/upi/PhonePeHomeIllustrations";
 
 type EditorContextValue = {
   config: PhonePeEditorConfig;
@@ -406,11 +407,11 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
     setPromoIndex((index) => (index + direction + promoItems.length) % promoItems.length);
   };
   const billActions = [
-    { id: "mobile", label: "Mobile Recharge", icon: Smartphone, route: "/recharge" as const },
-    { id: "rent", label: "Rent via Credit Card", icon: House, route: "/recharge" as const },
-    { id: "electricity", label: "Electricity Bill", icon: Lightbulb, route: "/recharge" as const },
-    { id: "loan", label: "Loan Repayment", icon: ReceiptText, route: "/recharge" as const },
-  ];
+    { id: "mobile", label: "Mobile Recharge", illustration: "billMobile", route: "/recharge" as const },
+    { id: "rent", label: "Rent via Credit Card", illustration: "billRent", route: "/recharge" as const },
+    { id: "electricity", label: "Electricity Bill", illustration: "billElectricity", route: "/recharge" as const },
+    { id: "loan", label: "Loan Repayment", illustration: "billLoan", route: "/recharge" as const },
+  ] satisfies { id: string; label: string; illustration: PhonePeHomeIllustrationKind; route: AppRoute }[];
   const loanActions = [
     { id: "personal", label: "Personal Loan", icon: Coins },
     { id: "mutual", label: "Mutual Funds Loan", icon: Landmark },
@@ -491,12 +492,15 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
       </section></PhonePeEditorLayer>}
 
       {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} titleId="home.billsTitle">
-        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, icon: Icon, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-bill-icon grid h-14 w-full max-w-20 place-items-center rounded-xl"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="min-h-7 text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
+        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, illustration, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-bill-icon grid h-14 w-full max-w-20 place-items-center rounded-xl"><PhonePeHomeIllustration kind={illustration} className="h-12 w-12" /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="min-h-7 text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-          <PhonePeEditorLayer id="home.bills.simDelivery"><div className="min-w-0 rounded-xl border border-border bg-muted/50 px-3 py-2.5">
+          <div className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] items-center gap-2 rounded-xl border border-border bg-muted/50 px-2 py-2.5">
+            <PhonePeEditorLayer id="home.bills.simDelivery.icon"><span className="grid h-12 w-12 place-items-center"><PhonePeHomeIllustration kind="sim" className="h-11 w-11" /></span></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.bills.simDelivery"><div className="min-w-0">
             <PhonePeEditorLayer id="home.bills.simDelivery.title"><p className="truncate text-xs font-semibold">Get a SIM delivered · FREE demo</p></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.bills.simDelivery.notice"><p className="mt-0.5 text-[10px] leading-tight text-muted-foreground">Preview only · no SIM order or delivery is placed.</p></PhonePeEditorLayer>
-          </div></PhonePeEditorLayer>
+            </div></PhonePeEditorLayer>
+          </div>
           <Link to="/recharge" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-primary"><PhonePeEditorLayer id="home.bills.simDelivery.moreLabel"><span>More</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
         </div>
       </PhoneSection></PhonePeEditorLayer>}
@@ -516,7 +520,14 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
 
 function TransferAction({ action }: { action: PhonePeAction }) {
   const Icon = iconComponents[action.icon as keyof typeof iconComponents] ?? Wallet;
-  return <Link to={safeRoute(action.to)} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="phone-pe-service-icon grid h-12 w-12 place-items-center rounded-full text-primary-foreground"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
+  const illustration: Partial<Record<string, PhonePeHomeIllustrationKind>> = {
+    Smartphone: "transferPhone",
+    Landmark: "transferBank",
+    Wallet: "transferWalletOffer",
+    Eye: "transferWalletCard",
+  };
+  const illustrationKind = illustration[action.icon];
+  return <Link to={safeRoute(action.to)} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="phone-pe-transfer-icon grid h-12 w-12 place-items-center rounded-full">{illustrationKind ? <PhonePeHomeIllustration kind={illustrationKind} className="h-10 w-10" /> : <Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} />}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
 }
 
 function PhoneSection({ settings, title, titleId, actionId, actionLabel, actionTo, compact = false, children }: { settings: AppSettings; title: string; titleId: string; actionId?: string; actionLabel?: string; actionTo?: AppRoute; compact?: boolean; children: React.ReactNode }) {

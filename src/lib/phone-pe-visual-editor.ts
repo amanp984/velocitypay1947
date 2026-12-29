@@ -127,6 +127,7 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "home.bill.loan.label", label: "Loan label", kind: "text" },
     { id: "home.bill.rent.icon", label: "Rent icon", kind: "content" },
     { id: "home.bill.rent.label", label: "Rent label", kind: "text" },
+    { id: "home.bills.simDelivery.icon", label: "SIM card illustration", kind: "content" },
     { id: "home.bills.simDelivery", label: "SIM delivery demo card", kind: "content" },
     { id: "home.bills.simDelivery.title", label: "SIM delivery demo title", kind: "text" },
     { id: "home.bills.simDelivery.notice", label: "SIM delivery disclosure", kind: "text" },
