@@ -139,6 +139,12 @@ function RootComponent() {
   const settingsLoad = useAppSettingsLoadState();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const phonePeTransactionDetails = pathname.startsWith("/history/") && ((settings.transactionInterface === "phone-pe" && !paytmActive) || phonePeActive);
+  const phonePeEdgeToEdge = pathname === "/" || pathname.startsWith("/pay/success/") || pathname.startsWith("/history/");
+  const phonePeShellClass = [
+    "phone-pe-shell",
+    phonePeEdgeToEdge ? "phone-pe-edge-to-edge" : "",
+    phonePeTransactionDetails ? "" : "pb-20",
+  ].filter(Boolean).join(" ");
 
   useEffect(() => {
     if (settingsLoad.status !== "ready") return;
@@ -164,7 +170,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {settingsLoad.status === "ready" ? <>
-        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : phonePeActive ? phonePeTransactionDetails ? "phone-pe-shell" : "phone-pe-shell pb-20" : paytmActive ? "paytm-shell pb-20" : undefined}>
+        <div className={settings.uiPreset === "naaavii" ? "naaavii-shell pb-20" : settings.uiPreset === "pure-phone-style" ? "pure-phone-shell pb-20" : phonePeActive ? phonePeShellClass : paytmActive ? "paytm-shell pb-20" : undefined}>
           <Outlet />
         </div>
         <NaaaviiBottomNav />
