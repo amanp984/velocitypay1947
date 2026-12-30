@@ -42,6 +42,7 @@ export type Transaction = {
   utr: string;
   txnId: string;
   note?: string;
+  fromAccountId?: string;
   fromBankId?: string;
   fromBankName?: string;
   fromAccountMasked?: string;
@@ -210,6 +211,7 @@ type DBAcc = {
 };
 type DBTxn = {
   id: string;
+  sender_account_id: string | null;
   sender_bank_id: string | null;
   sender_bank_name: string | null;
   sender_account_masked: string | null;
@@ -281,6 +283,7 @@ function mapTxn(r: DBTxn): Transaction {
     utr: r.utr,
     txnId: resolveTransactionReference(r.app_reference, r.transaction_id),
     note: r.note ?? undefined,
+    fromAccountId: r.sender_account_id ?? undefined,
     fromBankId: r.sender_bank_id ?? undefined,
     fromBankName: r.sender_bank_name ?? undefined,
     fromAccountMasked: r.sender_account_masked ?? undefined,

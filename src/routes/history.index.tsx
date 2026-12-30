@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { PromoBanner } from "@/components/upi/PromoBanner";
-import { formatINR, maskAccount, useTransactions, type Transaction } from "@/lib/upi-store";
+import { formatINR, maskAccount, useAccounts, useTransactions, type Transaction } from "@/lib/upi-store";
 import { getBankByName } from "@/lib/banks";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
@@ -55,11 +55,12 @@ function exportTransactions(transactions: Transaction[]) {
 function History() {
   const settings = useAppSettings();
   const txns = useTransactions();
+  const accounts = useAccounts();
   const target = resolveTransactionInterface(settings.transactionInterface, settings.trxnInt.active);
   if (isPaytmGloballyActive(settings)) return <PaytmHistoryScreen settings={settings} transactions={txns} />;
-  if (isPhonePeGloballyActive(settings)) return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
+  if (isPhonePeGloballyActive(settings)) return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} accounts={accounts} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
   if (settings.trxnInt.enabled) {
-    if (target.kind === "phone-pe") return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
+    if (target.kind === "phone-pe") return settings.phonePeConfig.sections.history ? <PhonePeHistory settings={settings} txns={txns} accounts={accounts} /> : <MobileShell><div className="p-8 text-center text-sm text-muted-foreground">History is disabled in PHONE PE settings.</div></MobileShell>;
     if (target.kind === "naaavii") return <HistoryScreenRenderer settings={{ ...settings, uiPreset: target.purePhoneStyle ? "pure-phone-style" : "naaavii" }} txns={txns} />;
     return <TrxnIntHistory settings={settings} txns={txns} presetKey={target.presetKey} />;
   }

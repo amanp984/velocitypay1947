@@ -41,7 +41,7 @@ import type { MyAccount } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
 import { statusUi } from "@/lib/txn-status";
 import { groupTransactionsByMonth, maskPhonePeAccount } from "@/lib/pure-phone-history";
-import { getPhonePeHistoryPresentation } from "@/lib/phonepe-history-presentation";
+import { getNextPhonePeHistoryTimeUpdateAt, getPhonePeHistoryPresentation, getPhonePeHistoryRecipientDetails, getPhonePeHistoryTimeDisplay, getPhonePeHistoryTransferDetails } from "@/lib/phonepe-history-presentation";
 import { maskUpiId, paymentMethodLabel } from "@/lib/upi-recipient";
 import { shareReceipt, shareReceiptPdf } from "@/lib/receipt-image";
 import { PHONE_PE_EDITOR_LAYERS, resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
@@ -505,11 +505,41 @@ export function PhonePeBottomNav({ settings, previewMode = false }: { settings: 
   </nav></PhonePeEditorLayer></PhonePeEditorProvider>;
 }
 
-export function PhonePeHistory({ settings, txns, previewMode = false }: { settings: AppSettings; txns: Transaction[]; previewMode?: boolean }) {
+export function PhonePeHistory({ settings, txns, accounts = [], previewMode = false }: { settings: AppSettings; txns: Transaction[]; accounts?: MyAccount[]; previewMode?: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(() => new Set());
+  const [historyNow, setHistoryNow] = useState<number | null>(null);
+  const transactionTimestamps = useMemo(() => txns.map((txn) => txn.createdAt), [txns]);
+  const accountsById = useMemo(() => {
+    const result = new Map<string, MyAccount>();
+    for (const account of accounts) result.set(account.id, account);
+    return result;
+  }, [accounts]);
+  useEffect(() => {
+    let timer: number | undefined;
+    let disposed = false;
+    const refreshTime = () => {
+      if (disposed) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      const current = Date.now();
+      setHistoryNow(current);
+      const nextUpdateAt = getNextPhonePeHistoryTimeUpdateAt(current, transactionTimestamps);
+      if (nextUpdateAt !== null) timer = window.setTimeout(refreshTime, Math.max(0, nextUpdateAt - current));
+      else timer = undefined;
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") refreshTime();
+    };
+    refreshTime();
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      disposed = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [transactionTimestamps]);
   const filtered = useMemo(() => txns.filter((txn) => {
     const search = [txn.beneficiaryName, txn.bankName, txn.upiId, txn.accountNumber, txn.note, txn.utr, txn.txnId, txn.fromBankName, txn.fromAccountMasked].filter(Boolean).join(" ").toLowerCase();
     if (query && !search.includes(query.toLowerCase())) return false;
@@ -552,35 +582,59 @@ export function PhonePeHistory({ settings, txns, previewMode = false }: { settin
                 <PhonePeEditorLayer id="history.month.chevron"><ChevronRight className={`h-5 w-5 text-muted-foreground transition-transform ${monthCollapsed ? "" : "rotate-90"}`} /></PhonePeEditorLayer>
               </button>
             </div></PhonePeEditorLayer>
-            {!monthCollapsed && <ul className="divide-y divide-border">{group.transactions.map((txn) => <li key={txn.id}><PhonePeHistoryRow txn={txn} config={config} /></li>)}</ul>}
+            {!monthCollapsed && <ul className="divide-y divide-border">{group.transactions.map((txn) => {
+              const senderAccount = txn.fromAccountId ? accountsById.get(txn.fromAccountId) : undefined;
+              return <li key={txn.id}><PhonePeHistoryRow txn={txn} config={config} now={historyNow} {...(senderAccount ? { senderAccount } : {})} /></li>;
+            })}</ul>}
           </section>;
         }) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}
       </PhonePeEditorLayer>
     </main>{previewMode && settings.phonePeConfig.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}</Frame>;
 }
 
-function PhonePeHistoryRow({ txn, config }: { txn: Transaction; config: PhonePeConfig }) {
-  const fallback = getBankByName(txn.bankName);
-  const receiverById = useBankRecord(txn.bankId);
-  const receiverByName = useBankRecord(fallback?.id);
-  const receiverBank = receiverById ?? receiverByName ?? fallback;
-  const senderFallback = getBankByName(txn.fromBankName);
-  const senderById = useBankRecord(txn.fromBankId);
-  const senderByName = useBankRecord(senderFallback?.id);
-  const senderBank = senderById ?? senderByName ?? senderFallback;
-  const date = new Date(txn.createdAt);
-  const dateLabel = date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const timeLabel = date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+function PhonePeHistoryRow({ txn, config, now, senderAccount }: { txn: Transaction; config: PhonePeConfig; now: number | null; senderAccount?: MyAccount }) {
+  const recipientDetails = getPhonePeHistoryRecipientDetails(txn);
+  const transferDetails = getPhonePeHistoryTransferDetails(txn, senderAccount);
+  const recipientFallback = recipientDetails.kind === "bank-account" ? getBankByName(recipientDetails.bankName ?? "") : undefined;
+  const receiverById = useBankRecord(recipientDetails.kind === "bank-account" ? recipientDetails.bankId : undefined);
+  const receiverByName = useBankRecord(recipientFallback?.id);
+  const receiverBank = receiverById ?? receiverByName ?? recipientFallback;
+  const transferFallback = getBankByName(transferDetails.bankName ?? "");
+  const transferById = useBankRecord(transferDetails.bankId);
+  const transferByName = useBankRecord(transferFallback?.id);
+  const transferBank = transferById ?? transferByName ?? transferFallback;
+  const timeDisplay = getPhonePeHistoryTimeDisplay(txn.createdAt, now);
   const meta = statusMeta(txn.status);
   const StatusIcon = txn.status === "success" ? Check : txn.status === "failed" ? CircleAlert : Clock3;
-  const transferBank = txn.type === "sent" ? senderBank : receiverBank;
   const presentation = getPhonePeHistoryPresentation(txn.status, txn.type);
-  const maskedRecipient = txn.accountNumber ? maskPhonePeAccount(txn.accountNumber) : txn.upiId ? `UPI ID · ${maskUpiId(txn.upiId)}` : "";
-  const recipientBankName = receiverBank?.name ?? txn.bankName;
-  return <PhonePeEditorLayer id="history.row"><Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${meta.label}, ${txn.type === "received" ? "credited" : "debited"}, application reference ${txn.txnId}`} className="grid min-h-[8.5rem] grid-cols-[2.75rem_minmax(0,1fr)_6.25rem] items-center gap-3 px-4 py-3 hover:bg-muted/30">
-    <PhonePeEditorLayer id="history.row.receiverLogo"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-muted"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></span></PhonePeEditorLayer>
-    <div className="min-w-0"><PhonePeEditorLayer id="history.row.direction"><span className="block text-sm text-muted-foreground">{txn.type === "received" ? "Received from" : "Paid to"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.recipientName"><span className="block truncate text-base font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>{config.history.showRecipientAccount && maskedRecipient && <PhonePeEditorLayer id="history.row.recipientAccount"><span className="block truncate text-[11px] text-muted-foreground">{maskedRecipient}</span></PhonePeEditorLayer>}{config.history.showRecipientBank && recipientBankName && <PhonePeEditorLayer id="history.row.recipientBank"><span className="block truncate text-[11px] text-muted-foreground">{recipientBankName}</span></PhonePeEditorLayer>}<div className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><PhonePeEditorLayer id="history.row.date"><span className="shrink-0">{dateLabel}</span></PhonePeEditorLayer><span aria-hidden="true">·</span><PhonePeEditorLayer id="history.row.time"><span className="truncate">{timeLabel}</span></PhonePeEditorLayer></div><PhonePeEditorLayer id="history.row.reference"><span className="mt-1 block truncate text-[10px] text-muted-foreground">App reference · {txn.txnId}</span></PhonePeEditorLayer>{presentation.statusLabel && <PhonePeEditorLayer id="history.row.status"><div className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${meta.tone}`}><PhonePeEditorLayer id="history.row.statusIcon"><StatusIcon className="h-3 w-3" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.statusLabel"><span>{presentation.statusLabel}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}</div>
-    <div className="min-w-0 text-right"><PhonePeEditorLayer id="history.row.amount"><span className={`block truncate whitespace-nowrap text-base font-bold tabular-nums ${presentation.amountTone}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span></PhonePeEditorLayer><div className="mt-1 flex min-w-0 items-center justify-end gap-1 text-[10px] leading-tight text-muted-foreground"><PhonePeEditorLayer id="history.row.debitedLabel"><span className="truncate">{txn.type === "received" ? "Credited to" : "Debited from"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.senderLogo"><BankLogo bank={transferBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer></div></div>
+  const recipientBankName = recipientDetails.kind === "bank-account" ? receiverBank?.name ?? recipientDetails.bankName : undefined;
+  const transferBankName = transferBank?.name ?? transferDetails.bankName;
+  const hasRecipientLogo = recipientDetails.kind === "bank-account" && Boolean(receiverBank);
+  const columns = hasRecipientLogo ? "grid-cols-[2.75rem_minmax(0,1fr)_7rem]" : "grid-cols-[minmax(0,1fr)_7rem]";
+  return <PhonePeEditorLayer id="history.row"><Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${meta.label}, ${txn.type === "received" ? "credited" : "debited"}, application reference ${txn.txnId}`} className={`grid min-h-[8.5rem] ${columns} items-center gap-3 px-4 py-3 hover:bg-muted/30`}>
+    {hasRecipientLogo && <PhonePeEditorLayer id="history.row.receiverLogo"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-muted"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></span></PhonePeEditorLayer>}
+    <div className="min-w-0"><PhonePeEditorLayer id="history.row.direction"><span className="block text-sm text-muted-foreground">{txn.type === "received" ? "Received from" : "Paid to"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.recipientName"><span className="block truncate text-base font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>
+      {recipientDetails.kind === "bank-account" && config.history.showRecipientAccount && recipientDetails.maskedAccount && <PhonePeEditorLayer id="history.row.recipientAccount"><span className="block truncate text-[11px] text-muted-foreground">{recipientDetails.maskedAccount}</span></PhonePeEditorLayer>}
+      {recipientDetails.kind === "upi" && config.history.showRecipientAccount && recipientDetails.upiId && <PhonePeEditorLayer id="history.row.recipientUpiId"><span className="block truncate text-[11px] text-muted-foreground">UPI ID · {recipientDetails.upiId}</span></PhonePeEditorLayer>}
+      {recipientDetails.kind === "bank-account" && config.history.showRecipientBank && recipientBankName && <PhonePeEditorLayer id="history.row.recipientBank"><span className="block truncate text-[11px] text-muted-foreground">{recipientBankName}</span></PhonePeEditorLayer>}
+      {recipientDetails.kind === "upi" && <PhonePeEditorLayer id="history.row.paymentMethod"><span className="block truncate text-[10px] text-muted-foreground">Payment method · {recipientDetails.paymentMethod}</span></PhonePeEditorLayer>}
+      <div className="mt-1 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
+        {timeDisplay && <PhonePeEditorLayer id="history.row.date"><span className="shrink-0">{timeDisplay.kind === "relative" ? timeDisplay.text : timeDisplay.date}</span></PhonePeEditorLayer>}
+        {timeDisplay?.kind === "absolute" && <><span aria-hidden="true">·</span><PhonePeEditorLayer id="history.row.time"><span className="truncate">{timeDisplay.time}</span></PhonePeEditorLayer></>}
+      </div>
+      <PhonePeEditorLayer id="history.row.reference"><span className="mt-1 block truncate text-[10px] text-muted-foreground">App reference · {txn.txnId}</span></PhonePeEditorLayer>
+      {presentation.statusLabel && <PhonePeEditorLayer id="history.row.status"><div className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${meta.tone}`}><PhonePeEditorLayer id="history.row.statusIcon"><StatusIcon className="h-3 w-3" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.statusLabel"><span>{presentation.statusLabel}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}
+    </div>
+    <div className="min-w-0 text-right"><PhonePeEditorLayer id="history.row.amount"><span className={`block truncate whitespace-nowrap text-base font-bold tabular-nums ${presentation.amountTone}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span></PhonePeEditorLayer><div className="mt-1 flex min-w-0 flex-col items-end gap-0.5 text-[10px] leading-tight text-muted-foreground">
+      <PhonePeEditorLayer id="history.row.debitedLabel"><span className="truncate">{transferDetails.label}</span></PhonePeEditorLayer>
+      {(transferBank || transferBankName || transferDetails.maskedAccount) && <div className={`grid min-w-0 max-w-full items-center gap-1 ${transferBank ? "grid-cols-[1.5rem_minmax(0,1fr)]" : "grid-cols-1"}`}>
+        {transferBank && <PhonePeEditorLayer id="history.row.senderLogo"><BankLogo bank={transferBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer>}
+        <span className="min-w-0 text-right">
+          {transferBankName && <PhonePeEditorLayer id="history.row.senderBank"><span className="block truncate">{transferBankName}</span></PhonePeEditorLayer>}
+          {transferDetails.maskedAccount && <PhonePeEditorLayer id="history.row.senderAccount"><span className="block truncate">{transferDetails.maskedAccount}</span></PhonePeEditorLayer>}
+        </span>
+      </div>}
+    </div></div>
   </Link></PhonePeEditorLayer>;
 }
 
