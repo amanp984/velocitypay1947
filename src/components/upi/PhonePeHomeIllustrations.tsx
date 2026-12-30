@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import type { PhonePeHomeIconCropShape } from "@/lib/phonepe-home-icons";
 
 export type PhonePeHomeIllustrationKind =
   | "transferPhone"
@@ -14,6 +15,9 @@ export type PhonePeHomeIllustrationKind =
 type IllustrationProps = {
   kind: PhonePeHomeIllustrationKind;
   className?: string;
+  imageUrl?: string;
+  cropShape?: PhonePeHomeIconCropShape;
+  imageTestId?: string;
 };
 
 function IllustrationDefs({ id }: { id: string }) {
@@ -54,8 +58,22 @@ function IllustrationDefs({ id }: { id: string }) {
   </defs>;
 }
 
-export function PhonePeHomeIllustration({ kind, className }: IllustrationProps) {
+export function PhonePeHomeIllustration({ kind, className, imageUrl, cropShape = "rounded-square", imageTestId }: IllustrationProps) {
   const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (imageUrl) {
+    return <img
+      src={imageUrl}
+      alt=""
+      aria-hidden="true"
+      width={96}
+      height={96}
+      data-testid={imageTestId}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={`phone-pe-home-illustration object-cover ${cropShape === "circle" ? "rounded-full" : "rounded-xl"} ${className ?? ""}`.trim()}
+    />;
+  }
   const resource = (name: string) => `url(#home-art-${instanceId}-${name})`;
   const shadow = resource("shadow");
 

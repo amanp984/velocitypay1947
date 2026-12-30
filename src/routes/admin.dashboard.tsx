@@ -43,6 +43,7 @@ import { HomeDesigner } from "@/components/admin/HomeDesigner";
 import { SizeLayoutManager } from "@/components/admin/SizeLayoutManager";
 import { ScheduledTransactions } from "@/components/admin/ScheduledTransactions";
 import { PhonePeDesigner } from "@/components/admin/PhonePeDesigner";
+import { PhonePeHomeIconManager } from "@/components/admin/PhonePeHomeIconManager";
 import { BrandingManager } from "@/components/admin/BrandingManager";
 import { PaytmDesigner } from "@/components/admin/PaytmDesigner";
 
@@ -65,6 +66,7 @@ export const Route = createFileRoute("/admin/dashboard")({
 });
 
 const SECTIONS = [
+  { id: "phone-pe-icons", label: "ICON WORLD – PHONE PE", icon: Smartphone, Comp: PhonePeHomeIconManager },
   { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
   { id: "phone-pe", label: "PHONE PE", icon: Smartphone, Comp: PhonePeDesigner },
   { id: "paytm", label: "PAYTM", icon: Smartphone, Comp: PaytmDesigner },
@@ -161,7 +163,7 @@ function AdminDashboard() {
   const logout = useServerFn(adminLogout);
   const [access, setAccess] = useState<"checking" | "password" | "allowed" | "denied" | "error">("checking");
   const [retryKey, setRetryKey] = useState(0);
-  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("appearance");
+  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("phone-pe-icons");
 
   useEffect(() => {
     let mounted = true;
@@ -223,7 +225,7 @@ function AdminDashboard() {
   const Active = activeSection.Comp;
 
   return (
-    <div className="app-screen min-h-[100dvh] bg-muted/40">
+    <div className="app-screen min-h-[100dvh] bg-muted/40" style={{ maxWidth: "100%" }}>
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">

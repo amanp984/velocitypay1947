@@ -31,6 +31,12 @@ import { DEFAULT_PHONE_PE_EDITOR, normalizePhonePeEditor, type PhonePeEditorConf
 import { DEFAULT_PHONE_PE_FAILURE_CONFIG, normalizePhonePeFailureConfig, type PhonePeFailureConfig } from "./phone-pe-failure";
 import { DEFAULT_PAYTM_CONFIG, normalizePaytmConfig, type PaytmConfig } from "./paytm-config";
 import {
+  DEFAULT_PHONE_PE_HOME_ICON_PATHS,
+  normalizePhonePeHomeIconPaths,
+  PHONE_PE_HOME_ICON_IDS,
+  type PhonePeHomeIconId,
+} from "./phonepe-home-icons";
+import {
   DEFAULT_TRANSACTION_INTERFACE,
   normalizeTransactionInterface,
   type TransactionInterfaceKey,
@@ -213,6 +219,7 @@ export type PhonePeConfig = {
     securityAction: string;
   };
   actions: PhonePeAction[];
+  homeIcons: Record<PhonePeHomeIconId, string>;
   promos: PhonePePromo[];
   navigation: Array<{ id: string; label: string; icon: string; to: string }>;
   editor: PhonePeEditorConfig;
@@ -350,6 +357,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     { id: "wallet", label: "Wallet", icon: "Wallet", to: "/manage-accounts", enabled: true },
     { id: "balance", label: "Check Balance", icon: "Eye", to: "/balance", enabled: true },
   ],
+  homeIcons: DEFAULT_PHONE_PE_HOME_ICON_PATHS,
   promos: [
     { id: "cashback", title: "Cashback", subtitle: "Demo rewards preview", mediaUrl: "", mediaType: "image", enabled: true },
   ],
@@ -519,6 +527,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
       return [key, typeof value === "string" ? value.slice(0, maxLength) : fallback];
     })) as PhonePeConfig["copy"],
     actions,
+    homeIcons: normalizePhonePeHomeIconPaths(source.homeIcons),
     promos,
     editor: normalizePhonePeEditor(source.editor),
     failure: normalizePhonePeFailureConfig(source.failure),
@@ -773,6 +782,8 @@ export type AppSettings = {
   phonePeConfig: PhonePeConfig;
   /** Runtime-only signed URL; only phonePeConfig.receipt.poweredByImagePath is persisted. */
   phonePePoweredByImageUrl: string;
+  /** Runtime-only signed URLs; PHONE PE home icon paths are persisted in phonePeConfig.homeIcons. */
+  phonePeHomeIconUrls: Record<PhonePeHomeIconId, string>;
   paytmConfig: PaytmConfig;
   fontKey: string;
   buttonStyle: "rounded" | "square" | "pill" | "sharp" | "large" | "small";
@@ -869,6 +880,7 @@ const DEFAULTS: AppSettings = {
   phonePePresetAvailable: true,
   phonePeConfig: DEFAULT_PHONE_PE_CONFIG,
   phonePePoweredByImageUrl: "",
+  phonePeHomeIconUrls: Object.fromEntries(PHONE_PE_HOME_ICON_IDS.map((id) => [id, ""])) as Record<PhonePeHomeIconId, string>,
   paytmConfig: DEFAULT_PAYTM_CONFIG,
   fontKey: "jakarta",
   buttonStyle: "rounded",
@@ -1035,6 +1047,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
   merged.phonePePoweredByImageUrl = "";
+  merged.phonePeHomeIconUrls = Object.fromEntries(PHONE_PE_HOME_ICON_IDS.map((id) => [id, ""])) as Record<PhonePeHomeIconId, string>;
   merged.paytmConfig = normalizePaytmConfig(merged.paytmConfig);
   merged.branding = normalizeBrandingConfig(merged.branding);
   merged.transactionInterface = normalizeTransactionInterface(merged.transactionInterface);
@@ -1228,6 +1241,10 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
   let appLogoUrl = settings.appLogoUrl;
   let faviconUrl = branding.faviconUrl;
   let phonePePoweredByImageUrl = phonePeConfig.receipt.poweredByImagePath ? settings.phonePePoweredByImageUrl : "";
+  const phonePeHomeIconUrls = Object.fromEntries(PHONE_PE_HOME_ICON_IDS.map((id) => [
+    id,
+    phonePeConfig.homeIcons[id] ? settings.phonePeHomeIconUrls[id] ?? "" : "",
+  ])) as Record<PhonePeHomeIconId, string>;
   let paytmLogoUrl = paytmConfig.branding.logoUrl;
   const bucket = supabase.storage.from("app-branding");
   if (branding.logoPath) {
@@ -1254,6 +1271,16 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
       // Keep the last signed URL if the storage service is temporarily unavailable.
     }
   }
+  await Promise.all(PHONE_PE_HOME_ICON_IDS.map(async (id) => {
+    const path = phonePeConfig.homeIcons[id];
+    if (!path) return;
+    try {
+      const { data } = await bucket.createSignedUrl(path, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) phonePeHomeIconUrls[id] = data.signedUrl;
+    } catch {
+      // Keep a previous signed URL if storage temporarily cannot refresh this icon.
+    }
+  }));
   if (paytmConfig.branding.logoPath) {
     try {
       const { data } = await bucket.createSignedUrl(paytmConfig.branding.logoPath, 60 * 60 * 24 * 7);
@@ -1268,6 +1295,7 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
     branding: { ...branding, faviconUrl },
     phonePeConfig,
     phonePePoweredByImageUrl,
+    phonePeHomeIconUrls,
     paytmConfig: { ...paytmConfig, branding: { ...paytmConfig.branding, logoUrl: paytmLogoUrl } },
   };
 }
@@ -1278,6 +1306,7 @@ export async function refreshBrandingAssetUrls() {
   if (refreshed.appLogoUrl !== _settings.appLogoUrl
     || refreshed.branding.faviconUrl !== _settings.branding.faviconUrl
     || refreshed.phonePePoweredByImageUrl !== _settings.phonePePoweredByImageUrl
+    || PHONE_PE_HOME_ICON_IDS.some((id) => refreshed.phonePeHomeIconUrls[id] !== _settings.phonePeHomeIconUrls[id])
     || refreshed.paytmConfig.branding.logoUrl !== _settings.paytmConfig.branding.logoUrl) {
     setLocal(refreshed);
   }
@@ -1302,8 +1331,12 @@ export function applySavedSettings(s: AppSettings) {
   setLocal(s);
 }
 
-export function applySettingsRecord(record: DBSettings) {
+export function applySettingsRecord(
+  record: DBSettings,
+  phonePeHomeIconUrls?: Record<PhonePeHomeIconId, string>,
+) {
   const next = mapSettings(record);
+  if (phonePeHomeIconUrls) next.phonePeHomeIconUrls = { ...phonePeHomeIconUrls };
   setLocal(next);
   return next;
 }

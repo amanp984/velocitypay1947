@@ -57,4 +57,28 @@ describe("independent saved appearance and transaction settings", () => {
     assert.equal((patch.extras.phonePeConfig as typeof baseline.phonePeConfig).receipt.poweredByImagePath, path);
     assert.equal(JSON.stringify(patch.extras).includes("signed-preview-url"), false);
   });
+
+  it("persists PHONE PE Home icon storage paths without saving temporary signed URLs", () => {
+    const baseline = getSettings();
+    const path = "branding/phonepe-home-icon-11111111-2222-4333-8444-555555555555.png";
+    const draft = {
+      ...baseline,
+      phonePeConfig: {
+        ...baseline.phonePeConfig,
+        homeIcons: { ...baseline.phonePeConfig.homeIcons, "transfer.mobile": path },
+      },
+      phonePeHomeIconUrls: {
+        ...baseline.phonePeHomeIconUrls,
+        "transfer.mobile": "https://storage.example/signed-home-icon-url",
+      },
+    };
+    const patch = splitForSave(draft, baseline);
+
+    assert.deepEqual(Object.keys(patch.extras), ["phonePeConfig"]);
+    assert.equal(
+      (patch.extras.phonePeConfig as typeof baseline.phonePeConfig).homeIcons["transfer.mobile"],
+      path,
+    );
+    assert.equal(JSON.stringify(patch.extras).includes("signed-home-icon-url"), false);
+  });
 });
