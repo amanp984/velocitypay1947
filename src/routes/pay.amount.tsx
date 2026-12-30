@@ -86,7 +86,7 @@ function AmountScreen() {
             {draft.upiId ?? `${draft.bankName} • xx${draft.accountNumber?.slice(-4)}`}
           </p>
           {!draft.upiId && draft.ifsc && <p className="text-xs text-muted-foreground">IFSC: {draft.ifsc}</p>}
-          <p className="mt-2 rounded-full bg-muted px-3 py-1 text-[10px] font-semibold text-muted-foreground">TEST PAYMENT ONLY · NO REAL BANK OR UPI TRANSFER</p>
+          <p className="mt-2 rounded-full bg-muted px-3 py-1 text-[10px] font-semibold text-muted-foreground">{"\n"}</p>
         </div>
 
         <div className="mt-8 text-center">
