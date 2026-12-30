@@ -8,7 +8,8 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { buildDraftFrom, formatINR, maskAccount, setDraft, useAccounts, useBeneficiaries, useTransactions, type MyAccount } from "@/lib/upi-store";
 import { useAppSettings } from "@/lib/app-settings";
-import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { isPaytmGloballyActive, isPhonePeGloballyActive } from "@/lib/active-interface";
+import { PhonePeBankTransferScreen } from "@/components/upi/PhonePeTransferScreens";
 
 export const Route = createFileRoute("/to-bank/")({
   head: () => ({ meta: [
@@ -49,6 +50,8 @@ function ToBank() {
     }));
     nav({ to: "/pay/amount" });
   };
+
+  if (isPhonePeGloballyActive(settings)) return <PhonePeBankTransferScreen />;
 
   if (paytm) return <MobileShell>
     <TopBar title="Transfer money" />

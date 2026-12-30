@@ -1,6 +1,6 @@
-import { createFileRoute, notFound, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Pencil, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleHelp, Loader2, Pencil, ShieldCheck } from "lucide-react";
 import { MobileShell, TopBar } from "@/components/upi/MobileShell";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
@@ -8,6 +8,8 @@ import { buildDraftFrom, saveBeneficiary, setDraft, useBeneficiaries } from "@/l
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
 import { toast } from "sonner";
 import { useBottomNavOffset } from "@/hooks/use-bottom-nav-offset";
+import { useAppSettings } from "@/lib/app-settings";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
 
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
@@ -42,6 +44,8 @@ function maskFull(account: string) {
 function Page() {
   const { bankId } = useParams({ from: "/to-bank/$bankId" });
   const bank = getBank(bankId)!;
+  const settings = useAppSettings();
+  const phonePe = isPhonePeGloballyActive(settings);
   const nav = useNavigate();
   const [acc, setAcc] = useState("");
   const [name, setName] = useState("");
@@ -97,6 +101,11 @@ function Page() {
   const verify = () => {
     if (!canVerify || verifying) return;
     setVerifying(true);
+    if (phonePe) {
+      setVerified(true);
+      setVerifying(false);
+      return;
+    }
     // Simulate name-verification handshake for a manually entered account.
     window.setTimeout(() => {
       setVerifying(false);
@@ -147,9 +156,10 @@ function Page() {
 
   return (
     <MobileShell>
-      <TopBar title="Enter account details" showHelp />
+      {phonePe ? <header className="flex min-h-14 items-center gap-3 border-b border-border px-4"><Link to="/to-bank" aria-label="Back to Send Money" className="grid h-10 w-10 shrink-0 place-items-center rounded-full"><ArrowLeft className="h-5 w-5" /></Link><h1 className="min-w-0 flex-1 truncate text-base font-semibold">Account number &amp; IFSC</h1><CircleHelp className="h-5 w-5 text-muted-foreground" aria-hidden="true" /></header> : <TopBar title="Enter account details" showHelp />}
       <div className="px-5" style={{ paddingBottom: `${navOffset + 140}px` }}>
         <PrimaryAccountBar label="Sending from" />
+        {phonePe && <p className="mt-3 rounded-xl border border-dashed border-border px-3 py-2 text-center text-[10px] font-semibold text-muted-foreground">TEST FLOW · Details are not verified with the bank.</p>}
 
         {/* Selected / transferring-to bank */}
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
@@ -205,12 +215,10 @@ function Page() {
               <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0" />
               <div className="min-w-0 text-sm">
                 <div className="text-[11px] uppercase tracking-wider font-semibold opacity-80">
-                  Verified Account Holder Name
+                  {phonePe ? matched ? "Saved beneficiary details" : "Local details check · not bank verified" : "Verified Account Holder Name"}
                 </div>
                 <div className="font-semibold text-base text-foreground truncate">{name}</div>
-                <div className="opacity-80">
-                  {bank.name} • xx{account.slice(-4)}
-                </div>
+                <div className="opacity-80">{bank.name} • xx{account.slice(-4)}{phonePe ? " · entered details only" : ""}</div>
               </div>
             </div>
           ) : isNewAccount ? (
@@ -249,14 +257,15 @@ function Page() {
               >
                 {verifying ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Verifying account…
+                      <Loader2 className="h-4 w-4 animate-spin" /> {phonePe ? "Checking details…" : "Verifying account…"}
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="h-4 w-4" /> Verify Account
+                      {phonePe ? <CheckCircle2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />} {phonePe ? "Validate details" : "Verify Account"}
                   </>
                 )}
               </button>
+              {phonePe && <p className="text-center text-[10px] leading-relaxed text-muted-foreground">Validation checks entered fields only. It does not confirm the account holder with a bank.</p>}
             </>
           ) : null}
         </div>

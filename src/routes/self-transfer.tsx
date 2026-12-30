@@ -10,6 +10,9 @@ import {
   useAccounts,
 } from "@/lib/upi-store";
 import { PrimaryAccountBar } from "@/components/upi/PrimaryAccountBar";
+import { useAppSettings } from "@/lib/app-settings";
+import { isPhonePeGloballyActive } from "@/lib/active-interface";
+import { PhonePeSelfTransferScreen } from "@/components/upi/PhonePeTransferScreens";
 
 export const Route = createFileRoute("/self-transfer")({
   head: () => ({ meta: [
@@ -24,10 +27,13 @@ export const Route = createFileRoute("/self-transfer")({
 });
 
 function SelfTransfer() {
+  const settings = useAppSettings();
   const nav = useNavigate();
   const accounts = useAccounts();
   const primary = getPrimaryAccount();
   const others = accounts.filter((a) => a.id !== primary.id);
+
+  if (isPhonePeGloballyActive(settings)) return <PhonePeSelfTransferScreen />;
 
   return (
     <MobileShell>

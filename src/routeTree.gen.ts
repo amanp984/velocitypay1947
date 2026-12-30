@@ -17,6 +17,7 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as InsuranceRouteImport } from './routes/insurance'
 import { Route as PayAnyoneRouteImport } from './routes/pay-anyone'
+import { Route as PhonepeWalletRouteImport } from './routes/phonepe-wallet'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RechargeRouteImport } from './routes/recharge'
 import { Route as ScanRouteImport } from './routes/scan'
@@ -24,6 +25,7 @@ import { Route as SelfTransferRouteImport } from './routes/self-transfer'
 import { Route as StatementRouteImport } from './routes/statement'
 import { Route as ToBankRouteImport } from './routes/to-bank'
 import { Route as TravelRouteImport } from './routes/travel'
+import { Route as AccountBalanceAccountIdRouteImport } from './routes/account-balance.$accountId'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as BeneficiariesIndexRouteImport } from './routes/beneficiaries.index'
@@ -78,6 +80,11 @@ const PayAnyoneRoute = PayAnyoneRouteImport.update({
   path: '/pay-anyone',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PhonepeWalletRoute = PhonepeWalletRouteImport.update({
+  id: '/phonepe-wallet',
+  path: '/phonepe-wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -111,6 +118,11 @@ const ToBankRoute = ToBankRouteImport.update({
 const TravelRoute = TravelRouteImport.update({
   id: '/travel',
   path: '/travel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountBalanceAccountIdRoute = AccountBalanceAccountIdRouteImport.update({
+  id: '/account-balance/$accountId',
+  path: '/account-balance/$accountId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -188,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRouteWithChildren
   '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
+  '/phonepe-wallet': typeof PhonepeWalletRoute
   '/profile': typeof ProfileRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -195,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/statement': typeof StatementRoute
   '/to-bank': typeof ToBankRouteWithChildren
   '/travel': typeof TravelRoute
+  '/account-balance/$accountId': typeof AccountBalanceAccountIdRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
@@ -216,12 +230,14 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
+  '/phonepe-wallet': typeof PhonepeWalletRoute
   '/profile': typeof ProfileRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
   '/self-transfer': typeof SelfTransferRoute
   '/statement': typeof StatementRoute
   '/travel': typeof TravelRoute
+  '/account-balance/$accountId': typeof AccountBalanceAccountIdRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
@@ -246,6 +262,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRouteWithChildren
   '/insurance': typeof InsuranceRoute
   '/pay-anyone': typeof PayAnyoneRoute
+  '/phonepe-wallet': typeof PhonepeWalletRoute
   '/profile': typeof ProfileRoute
   '/recharge': typeof RechargeRoute
   '/scan': typeof ScanRoute
@@ -253,6 +270,7 @@ export interface FileRoutesById {
   '/statement': typeof StatementRoute
   '/to-bank': typeof ToBankRouteWithChildren
   '/travel': typeof TravelRoute
+  '/account-balance/$accountId': typeof AccountBalanceAccountIdRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/beneficiaries/add': typeof BeneficiariesAddRoute
   '/history/$txnId': typeof HistoryTxnIdRoute
@@ -278,6 +296,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/insurance'
     | '/pay-anyone'
+    | '/phonepe-wallet'
     | '/profile'
     | '/recharge'
     | '/scan'
@@ -285,6 +304,7 @@ export interface FileRouteTypes {
     | '/statement'
     | '/to-bank'
     | '/travel'
+    | '/account-balance/$accountId'
     | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
@@ -306,12 +326,14 @@ export interface FileRouteTypes {
     | '/explore'
     | '/insurance'
     | '/pay-anyone'
+    | '/phonepe-wallet'
     | '/profile'
     | '/recharge'
     | '/scan'
     | '/self-transfer'
     | '/statement'
     | '/travel'
+    | '/account-balance/$accountId'
     | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
@@ -335,6 +357,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/insurance'
     | '/pay-anyone'
+    | '/phonepe-wallet'
     | '/profile'
     | '/recharge'
     | '/scan'
@@ -342,6 +365,7 @@ export interface FileRouteTypes {
     | '/statement'
     | '/to-bank'
     | '/travel'
+    | '/account-balance/$accountId'
     | '/admin/dashboard'
     | '/beneficiaries/add'
     | '/history/$txnId'
@@ -366,6 +390,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRouteWithChildren
   InsuranceRoute: typeof InsuranceRoute
   PayAnyoneRoute: typeof PayAnyoneRoute
+  PhonepeWalletRoute: typeof PhonepeWalletRoute
   ProfileRoute: typeof ProfileRoute
   RechargeRoute: typeof RechargeRoute
   ScanRoute: typeof ScanRoute
@@ -373,6 +398,7 @@ export interface RootRouteChildren {
   StatementRoute: typeof StatementRoute
   ToBankRoute: typeof ToBankRouteWithChildren
   TravelRoute: typeof TravelRoute
+  AccountBalanceAccountIdRoute: typeof AccountBalanceAccountIdRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   ManageAccountsAccountIdRoute: typeof ManageAccountsAccountIdRoute
   PayAmountRoute: typeof PayAmountRoute
@@ -440,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayAnyoneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/phonepe-wallet': {
+      id: '/phonepe-wallet'
+      path: '/phonepe-wallet'
+      fullPath: '/phonepe-wallet'
+      preLoaderRoute: typeof PhonepeWalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -487,6 +520,13 @@ declare module '@tanstack/react-router' {
       path: '/travel'
       fullPath: '/travel'
       preLoaderRoute: typeof TravelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-balance/$accountId': {
+      id: '/account-balance/$accountId'
+      path: '/account-balance/$accountId'
+      fullPath: '/account-balance/$accountId'
+      preLoaderRoute: typeof AccountBalanceAccountIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -632,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRouteWithChildren,
   InsuranceRoute: InsuranceRoute,
   PayAnyoneRoute: PayAnyoneRoute,
+  PhonepeWalletRoute: PhonepeWalletRoute,
   ProfileRoute: ProfileRoute,
   RechargeRoute: RechargeRoute,
   ScanRoute: ScanRoute,
@@ -639,6 +680,7 @@ const rootRouteChildren: RootRouteChildren = {
   StatementRoute: StatementRoute,
   ToBankRoute: ToBankRouteWithChildren,
   TravelRoute: TravelRoute,
+  AccountBalanceAccountIdRoute: AccountBalanceAccountIdRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   ManageAccountsAccountIdRoute: ManageAccountsAccountIdRoute,
   PayAmountRoute: PayAmountRoute,

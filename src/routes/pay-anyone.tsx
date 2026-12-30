@@ -16,11 +16,13 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { getBank } from "@/lib/banks";
 import { getInitials } from "@/lib/initials";
 import { useAppSettings } from "@/lib/app-settings";
-import { isPaytmGloballyActive } from "@/lib/active-interface";
+import { isPaytmGloballyActive, isPhonePeGloballyActive } from "@/lib/active-interface";
+import { PhonePeSendMoneyScreen } from "@/components/upi/PhonePeTransferScreens";
 import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/pay-anyone")({
+  validateSearch: (search: Record<string, unknown>) => search["from"] === "to-bank" ? { from: "to-bank" as const } : {},
   head: () => ({ meta: [
     { title: "Pay Anyone — FreedomPay" },
     { name: "description", content: "Choose a saved recipient or enter a UPI ID to prepare a simulated payment." },
@@ -35,6 +37,7 @@ export const Route = createFileRoute("/pay-anyone")({
 function PayAnyone() {
   const nav = useNavigate();
   const settings = useAppSettings();
+  const { from } = Route.useSearch();
   const [upi, setUpi] = useState("");
   const beneficiaries = useBeneficiaries();
   const transactions = useTransactions();
@@ -81,6 +84,8 @@ function PayAnyone() {
     );
     nav({ to: "/pay/amount" });
   };
+
+  if (isPhonePeGloballyActive(settings)) return <PhonePeSendMoneyScreen backFromToBank={from === "to-bank"} />;
 
   const recentRecipients = transactions.filter((txn) => txn.type === "sent" && txn.beneficiaryName.trim()).filter((txn, index, list) => list.findIndex((candidate) => candidate.beneficiaryName.toLowerCase() === txn.beneficiaryName.toLowerCase()) === index).slice(0, 6);
   const payRecent = (txn: (typeof recentRecipients)[number]) => {

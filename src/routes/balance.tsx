@@ -7,11 +7,12 @@ import { formatINR, maskAccount, usePrimaryAccount, useTransactions, type MyAcco
 import { useAppSettings, type AppSettings } from "@/lib/app-settings";
 import { statusMeta } from "@/lib/screen-config";
 import { BnhScreen } from "@/components/upi/BnhScreen";
-import { PhonePeBalanceScreen } from "@/components/upi/PhonePeInterface";
+import { PhonePeBalanceAccountsScreen } from "@/components/upi/PhonePeTransferScreens";
 import { PaytmBalanceScreen } from "@/components/upi/PaytmInterface";
 import { isPaytmGloballyActive, isPhonePeGloballyActive } from "@/lib/active-interface";
 
 export const Route = createFileRoute("/balance")({
+  validateSearch: (search: Record<string, unknown>) => search["from"] === "phonepe-wallet" ? { from: "phonepe-wallet" as const } : {},
   head: () => ({
     meta: [
       { title: "Balance & History — FreedomPay" },
@@ -27,13 +28,14 @@ export const Route = createFileRoute("/balance")({
 
 function Balance() {
   const settings = useAppSettings();
+  const { from } = Route.useSearch();
   const primary = usePrimaryAccount();
   const all = useTransactions();
   if (isPaytmGloballyActive(settings)) {
     return <PaytmBalanceScreen settings={settings} />;
   }
   if (isPhonePeGloballyActive(settings)) {
-    return <PhonePeBalanceScreen settings={settings} account={primary} txns={all} />;
+    return <PhonePeBalanceAccountsScreen settings={settings} backFromWallet={from === "phonepe-wallet"} />;
   }
   if (settings.bhInt.enabled) {
     return <BnhScreen settings={settings} account={primary} txns={all} />;

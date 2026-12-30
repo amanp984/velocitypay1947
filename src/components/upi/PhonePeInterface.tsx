@@ -271,8 +271,8 @@ function EditorLayerItem({ id, children, screen, movable, inline, className = ""
   </div>;
 }
 
-type AppRoute = "/" | "/pay-anyone" | "/to-bank" | "/manage-accounts" | "/balance" | "/recharge" | "/explore" | "/alerts" | "/scan" | "/history";
-const ROUTES = new Set<AppRoute>(["/", "/pay-anyone", "/to-bank", "/manage-accounts", "/balance", "/recharge", "/explore", "/alerts", "/scan", "/history"]);
+type AppRoute = "/" | "/pay-anyone" | "/to-bank" | "/manage-accounts" | "/balance" | "/phonepe-wallet" | "/recharge" | "/explore" | "/alerts" | "/scan" | "/history";
+const ROUTES = new Set<AppRoute>(["/", "/pay-anyone", "/to-bank", "/manage-accounts", "/balance", "/phonepe-wallet", "/recharge", "/explore", "/alerts", "/scan", "/history"]);
 const iconComponents = { Smartphone, Landmark, Wallet, Eye, House, Search, QrCode, Bell, Clock3, Coins, Lightbulb, CreditCard, ReceiptText, HelpCircle };
 
 function safeRoute(value: string): AppRoute {
@@ -521,6 +521,7 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
 
 function TransferAction({ action }: { action: PhonePeAction }) {
   const Icon = iconComponents[action.icon as keyof typeof iconComponents] ?? Wallet;
+  const route = action.id === "wallet" ? "/phonepe-wallet" : safeRoute(action.to);
   const illustration: Partial<Record<string, PhonePeHomeIllustrationKind>> = {
     Smartphone: "transferPhone",
     Landmark: "transferBank",
@@ -528,7 +529,7 @@ function TransferAction({ action }: { action: PhonePeAction }) {
     Eye: "transferWalletCard",
   };
   const illustrationKind = illustration[action.icon];
-  return <Link to={safeRoute(action.to)} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="phone-pe-transfer-icon grid h-12 w-12 place-items-center rounded-full">{illustrationKind ? <PhonePeHomeIllustration kind={illustrationKind} className="h-10 w-10" /> : <Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} />}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
+  return <Link to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="phone-pe-transfer-icon grid h-12 w-12 place-items-center rounded-full">{illustrationKind ? <PhonePeHomeIllustration kind={illustrationKind} className="h-10 w-10" /> : <Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} />}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
 }
 
 function PhoneSection({ settings, title, titleId, actionId, actionLabel, actionTo, compact = false, children }: { settings: AppSettings; title: string; titleId: string; actionId?: string; actionLabel?: string; actionTo?: AppRoute; compact?: boolean; children: React.ReactNode }) {

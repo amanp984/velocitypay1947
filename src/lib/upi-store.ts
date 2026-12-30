@@ -116,6 +116,9 @@ let _txn: Transaction[] = [];
 let _acc: MyAccount[] = [];
 let _hydrated = false;
 let _hydrating: Promise<void> | null = null;
+export type OwnerDataLoadState = { status: "loading" | "ready" | "error"; message: string };
+const EMPTY_OWNER_DATA_LOAD_STATE: OwnerDataLoadState = { status: "loading", message: "" };
+let _ownerDataLoadState: OwnerDataLoadState = EMPTY_OWNER_DATA_LOAD_STATE;
 let _ownerRealtimeId: string | null = null;
 let _ownerRealtimeChannel: ReturnType<typeof supabase.channel> | null = null;
 let _bankRealtimeStarted = false;
@@ -312,8 +315,8 @@ export async function hydrate(): Promise<void> {
   if (_hydrated) return;
   if (_hydrating) return _hydrating;
   _hydrating = (async () => {
-    const owner = await ensureAuth();
     try {
+      const owner = await ensureAuth();
       const [benfs, accs, txns, banks] = await Promise.all([
         supabase
           .from("beneficiaries")
@@ -366,8 +369,11 @@ export async function hydrate(): Promise<void> {
       saveCache(ACC_KEY, _acc);
       saveCache(TXN_KEY, _txn);
       _hydrated = true;
+      _ownerDataLoadState = { status: "ready", message: "" };
       emit();
     } catch (err) {
+      _ownerDataLoadState = { status: "error", message: "Saved account data could not be loaded." };
+      emit();
       console.error("[upi-store] hydrate failed", err);
     }
   })();
@@ -714,6 +720,9 @@ export function useTransactions() {
 }
 export function useAccounts() {
   return useSyncExternalStore(subscribe, listAccounts, () => EMPTY_ACC);
+}
+export function useOwnerDataLoadState() {
+  return useSyncExternalStore(subscribe, () => _ownerDataLoadState, () => EMPTY_OWNER_DATA_LOAD_STATE);
 }
 export function usePrimaryAccount(): MyAccount {
   const accs = useAccounts();
