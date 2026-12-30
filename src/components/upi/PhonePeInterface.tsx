@@ -409,7 +409,17 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
       </PhoneSection></PhonePeEditorLayer>}
 
       {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} titleId="home.billsTitle">
-        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, illustration, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-bill-icon grid h-14 w-full max-w-20 place-items-center rounded-xl"><PhonePeHomeIllustration kind={illustration} imageUrl={settings.phonePeHomeIconUrls[`bill.${id}` as PhonePeHomeIconId] ?? ""} cropShape="rounded-square" imageTestId={`phonepe-home-icon-bill-${id}`} className="h-12 w-12" /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="min-h-7 text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
+        <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, illustration, route }) => {
+          const imageUrl = settings.phonePeHomeIconUrls[`bill.${id}` as PhonePeHomeIconId] ?? "";
+          return <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center">
+            <PhonePeEditorLayer id={`home.bill.${id}.icon`}>
+              <span className={`phone-pe-bill-icon grid h-14 w-full max-w-20 place-items-center rounded-xl ${imageUrl ? "phone-pe-bill-icon--uploaded" : ""}`}>
+                <PhonePeHomeIllustration kind={illustration} imageUrl={imageUrl} cropShape="rounded-square" imageTestId={`phonepe-home-icon-bill-${id}`} className="h-12 w-12" />
+              </span>
+            </PhonePeEditorLayer>
+            <PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="min-h-7 text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer>
+          </Link>;
+        })}</div>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_3rem] items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2.5">
             <PhonePeEditorLayer id="home.bills.simDelivery"><div className="min-w-0">
@@ -445,7 +455,13 @@ function TransferAction({ action, settings }: { action: PhonePeAction; settings:
   };
   const illustrationKind = illustration[action.icon];
   const imageUrl = settings.phonePeHomeIconUrls[`transfer.${action.id}` as PhonePeHomeIconId] ?? "";
-  return <Link to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}><span className="phone-pe-transfer-icon grid h-12 w-12 place-items-center rounded-full">{illustrationKind ? <PhonePeHomeIllustration kind={illustrationKind} imageUrl={imageUrl} cropShape="circle" imageTestId={`phonepe-home-icon-transfer-${action.id}`} className="h-10 w-10" /> : <PhonePeHomeAsset url={imageUrl} shape="circle" testId={`phonepe-home-icon-transfer-${action.id}`} className="h-10 w-10"><Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} /></PhonePeHomeAsset>}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
+  const fallbackArtwork = illustrationKind
+    ? <PhonePeHomeIllustration kind={illustrationKind} className="h-10 w-10" />
+    : <Icon style={{ height: "var(--pe-icon-size)", width: "var(--pe-icon-size)" }} />;
+  const icon = imageUrl
+    ? <PhonePeHomeAsset url={imageUrl} shape="circle" testId={`phonepe-home-icon-transfer-${action.id}`} className="h-12 w-12">{fallbackArtwork}</PhonePeHomeAsset>
+    : <span className="phone-pe-transfer-icon grid h-12 w-12 place-items-center rounded-full">{fallbackArtwork}</span>;
+  return <Link to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.action.${action.id}.icon`}>{icon}</PhonePeEditorLayer><PhonePeEditorLayer id={`home.action.${action.id}.label`}><span className="text-[11px] font-medium leading-tight">{action.label}</span></PhonePeEditorLayer></Link>;
 }
 
 function PhonePeHomeAsset({ url, shape, testId, className, children }: { url: string; shape: "circle" | "rounded-square"; testId?: string; className: string; children: React.ReactNode }) {

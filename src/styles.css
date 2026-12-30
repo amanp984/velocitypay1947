@@ -590,6 +590,9 @@ html[data-brand-header-background="set"] .app-branding-lockup {
 }
 .phone-pe-bill-icon svg { filter: drop-shadow(0 1px 1px color-mix(in oklab, var(--pe-text) 16%, transparent)); }
 .phone-pe-service-tile:hover .phone-pe-bill-icon { transform: translateY(-1px); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 86%, transparent), 0 6px 12px -8px color-mix(in oklab, var(--pe-primary) 42%, transparent); }
+.phone-pe-bill-icon--uploaded { border: 0; box-shadow: none; }
+.phone-pe-service-tile:hover .phone-pe-bill-icon--uploaded { transform: none; box-shadow: none; }
+.phone-pe-crop-preview-bill { background: color-mix(in oklab, var(--muted) 88%, var(--card)); }
 .phone-pe-promo-card {
   min-height: 5.15rem;
   box-shadow: 0 8px 20px -16px color-mix(in oklab, var(--pe-text) 28%, transparent);

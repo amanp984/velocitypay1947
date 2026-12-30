@@ -16,6 +16,7 @@ import {
   type PhonePeHomeIconCropShape,
   type PhonePeHomeIconId,
 } from "@/lib/phonepe-home-icons";
+import { getPhonePeHomeIconCropGeometry, type PhonePeHomeIconCropOffset } from "@/lib/phonepe-home-icon-crop";
 
 type PendingIconChange =
   | { kind: "upload"; blob: Blob; previewUrl: string }
@@ -293,11 +294,20 @@ function PhonePeHomeIconCard({
       : hasSavedImage
         ? "Saved image"
         : "Using built-in illustration";
+  const isTargetIconGroup = option.group === "Money Transfers" || option.group === "Recharge & Bills";
+  const showBillContainer = option.group === "Recharge & Bills";
+  const thumbnailFrameClass = showImage && isTargetIconGroup
+    ? option.shape === "circle"
+      ? "rounded-full"
+      : "phone-pe-bill-icon phone-pe-bill-icon--uploaded rounded-xl"
+    : option.shape === "circle"
+      ? "phone-pe-transfer-icon rounded-full"
+      : "phone-pe-bill-icon rounded-xl";
 
   return <div data-testid={`phonepe-home-icon-card-${option.id.replaceAll(".", "-")}`}>
     <Card className="min-w-0 space-y-3 p-3">
     <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3">
-      <div className={`grid size-14 shrink-0 place-items-center overflow-hidden ${option.shape === "circle" ? "phone-pe-transfer-icon rounded-full" : "phone-pe-bill-icon rounded-xl"}`}>
+      <div className={`grid size-14 shrink-0 place-items-center overflow-hidden ${thumbnailFrameClass}`}>
         {showImage ? <img src={imageUrl} alt={`${label} preview`} width={56} height={56} loading="lazy" decoding="async" className={`size-full object-cover ${option.shape === "circle" ? "rounded-full" : "rounded-xl"}`} /> : <span className="px-1 text-center text-[9px] text-muted-foreground">Default icon</span>}
       </div>
       <div className="min-w-0">
@@ -331,6 +341,7 @@ function PhonePeHomeIconCard({
       file={sourceFile}
       label={label}
       shape={option.shape}
+      billContainer={showBillContainer}
       onCancel={() => { setSourceFile(null); onCropOpen(false); }}
       onSave={(blob) => { onStage(blob); setSourceFile(null); }}
     />}
@@ -342,19 +353,21 @@ function PhonePeHomeIconCropEditor({
   file,
   label,
   shape,
+  billContainer,
   onCancel,
   onSave,
 }: {
   file: File;
   label: string;
   shape: PhonePeHomeIconCropShape;
+  billContainer: boolean;
   onCancel: () => void;
   onSave: (blob: Blob) => void;
 }) {
   const [sourceUrl, setSourceUrl] = useState("");
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [offset, setOffset] = useState<PhonePeHomeIconCropOffset>({ x: 0, y: 0 });
   const [processing, setProcessing] = useState(false);
   const drag = useRef<{ pointerId: number; clientX: number; clientY: number; x: number; y: number } | null>(null);
   const offsetRef = useRef(offset);
@@ -369,16 +382,19 @@ function PhonePeHomeIconCropEditor({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const scale = naturalSize ? Math.max(CROP_SIZE / naturalSize.width, CROP_SIZE / naturalSize.height) * zoom : 1;
-  const maxX = naturalSize ? Math.max(0, (naturalSize.width * scale - CROP_SIZE) / 2) : 0;
-  const maxY = naturalSize ? Math.max(0, (naturalSize.height * scale - CROP_SIZE) / 2) : 0;
+  const geometry = naturalSize
+    ? getPhonePeHomeIconCropGeometry(naturalSize.width, naturalSize.height, zoom, offset, CROP_SIZE)
+    : null;
+  const previewScale = geometry?.scale ?? 1;
+  const previewOffsetX = geometry?.offsetX ?? offset.x;
+  const previewOffsetY = geometry?.offsetY ?? offset.y;
   const imageBorder = shape === "circle" ? "rounded-full" : "rounded-xl";
 
   const setClampedOffset = (x: number, y: number, nextZoom = zoom) => {
-    const baseScale = naturalSize ? Math.max(CROP_SIZE / naturalSize.width, CROP_SIZE / naturalSize.height) * nextZoom : 1;
-    const limitX = naturalSize ? Math.max(0, (naturalSize.width * baseScale - CROP_SIZE) / 2) : 0;
-    const limitY = naturalSize ? Math.max(0, (naturalSize.height * baseScale - CROP_SIZE) / 2) : 0;
-    const next = { x: Math.max(-limitX, Math.min(limitX, x)), y: Math.max(-limitY, Math.min(limitY, y)) };
+    const nextGeometry = naturalSize
+      ? getPhonePeHomeIconCropGeometry(naturalSize.width, naturalSize.height, nextZoom, { x, y }, CROP_SIZE)
+      : null;
+    const next = nextGeometry ? { x: nextGeometry.offsetX, y: nextGeometry.offsetY } : { x: 0, y: 0 };
     offsetRef.current = next;
     setOffset(next);
   };
@@ -415,13 +431,10 @@ function PhonePeHomeIconCropEditor({
       canvas.height = 256;
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Crop canvas is unavailable.");
-      const sourceScale = Math.max(CROP_SIZE / naturalSize.width, CROP_SIZE / naturalSize.height) * zoom;
-      const cropExtent = CROP_SIZE / sourceScale;
-      const centerX = naturalSize.width / 2 - offset.x / sourceScale;
-      const centerY = naturalSize.height / 2 - offset.y / sourceScale;
-      const sx = Math.max(0, Math.min(naturalSize.width - cropExtent, centerX - cropExtent / 2));
-      const sy = Math.max(0, Math.min(naturalSize.height - cropExtent, centerY - cropExtent / 2));
-      context.drawImage(image, sx, sy, cropExtent, cropExtent, 0, 0, canvas.width, canvas.height);
+      const crop = getPhonePeHomeIconCropGeometry(naturalSize.width, naturalSize.height, zoom, offsetRef.current, CROP_SIZE);
+      if (!crop) throw new Error("The source image dimensions are invalid.");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, crop.sourceX, crop.sourceY, crop.sourceSize, crop.sourceSize, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not create the cropped icon.")), "image/png");
       });
@@ -436,7 +449,7 @@ function PhonePeHomeIconCropEditor({
   return <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-3">
     <p className="text-xs font-semibold">Crop {label}</p>
     <div
-      className={`relative mx-auto touch-none overflow-hidden border border-border bg-background ${imageBorder}`}
+      className={`relative mx-auto touch-none overflow-hidden outline outline-1 outline-border bg-background ${billContainer ? "phone-pe-crop-preview-bill" : ""} ${imageBorder}`}
       style={{ width: CROP_SIZE, height: CROP_SIZE }}
       aria-label={`Crop preview for ${label}`}
       onPointerDown={handlePointerDown}
@@ -451,16 +464,16 @@ function PhonePeHomeIconCropEditor({
         onLoad={(event) => setNaturalSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
         className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none"
         style={{
-          width: naturalSize ? `${naturalSize.width * scale}px` : "100%",
-          height: naturalSize ? `${naturalSize.height * scale}px` : "100%",
-          transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+          width: naturalSize ? `${naturalSize.width * previewScale}px` : "100%",
+          height: naturalSize ? `${naturalSize.height * previewScale}px` : "100%",
+          transform: `translate(calc(-50% + ${previewOffsetX}px), calc(-50% + ${previewOffsetY}px))`,
         }}
       />}
       {!naturalSize && <span className="absolute inset-0 grid place-items-center text-xs text-muted-foreground">Loading image…</span>}
     </div>
     <p className="text-center text-[11px] text-muted-foreground">Drag to reposition the image inside the crop.</p>
     <div className="flex items-center gap-2">
-      <Button type="button" variant="outline" size="icon" aria-label={`Zoom out ${label}`} disabled={processing || zoom <= 1} onClick={() => { const next = Math.max(1, Number((zoom - 0.1).toFixed(2))); setZoom(next); setClampedOffset(offset.x, offset.y, next); }}><Minus className="h-4 w-4" /></Button>
+      <Button type="button" variant="outline" size="icon" aria-label={`Zoom out ${label}`} disabled={processing || zoom <= 1} onClick={() => { const next = Math.max(1, Number((zoom - 0.1).toFixed(2))); setZoom(next); setClampedOffset(offsetRef.current.x, offsetRef.current.y, next); }}><Minus className="h-4 w-4" /></Button>
       <input
         type="range"
         min="1"
@@ -469,10 +482,10 @@ function PhonePeHomeIconCropEditor({
         value={zoom}
         aria-label={`Zoom for ${label}`}
         disabled={processing}
-        onChange={(event) => { const next = Number(event.currentTarget.value); setZoom(next); setClampedOffset(offset.x, offset.y, next); }}
+        onChange={(event) => { const next = Number(event.currentTarget.value); setZoom(next); setClampedOffset(offsetRef.current.x, offsetRef.current.y, next); }}
         className="min-w-0 flex-1 accent-primary"
       />
-      <Button type="button" variant="outline" size="icon" aria-label={`Zoom in ${label}`} disabled={processing || zoom >= 3} onClick={() => { const next = Math.min(3, Number((zoom + 0.1).toFixed(2))); setZoom(next); setClampedOffset(offset.x, offset.y, next); }}><Plus className="h-4 w-4" /></Button>
+      <Button type="button" variant="outline" size="icon" aria-label={`Zoom in ${label}`} disabled={processing || zoom >= 3} onClick={() => { const next = Math.min(3, Number((zoom + 0.1).toFixed(2))); setZoom(next); setClampedOffset(offsetRef.current.x, offsetRef.current.y, next); }}><Plus className="h-4 w-4" /></Button>
       <Button type="button" variant="outline" size="sm" disabled={processing} onClick={resetCrop}><RotateCcw className="h-4 w-4" />Reset crop</Button>
     </div>
     <div className="flex justify-end gap-2">
