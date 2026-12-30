@@ -5,7 +5,6 @@ import {
   Bell,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleAlert,
   Clock3,
@@ -27,8 +26,6 @@ import {
   Lightbulb,
   CreditCard,
   ReceiptText,
-  Pause,
-  Play,
   MoreHorizontal,
   RefreshCw,
 } from "lucide-react";
@@ -38,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { BankLogo } from "@/components/upi/BankLogo";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { getBankByName } from "@/lib/banks";
-import { DEFAULT_PHONE_PE_CONFIG, FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig, type PhonePePromo } from "@/lib/app-settings";
+import { DEFAULT_PHONE_PE_CONFIG, FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig } from "@/lib/app-settings";
 import { formatINR, setDraft, buildDraftFrom, type Transaction } from "@/lib/upi-store";
 import type { MyAccount } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
@@ -346,68 +343,15 @@ function PhonePeBranding({ settings, screen, className = "", foregroundColor }: 
   </div>;
 }
 
-export function PhonePeHome({ settings, recentTransaction, previewMode = false }: { settings: AppSettings; recentTransaction?: Transaction; previewMode?: boolean }) {
+export function PhonePeHome({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
   const homeCopy = {
     heroEyebrow: config.copy.heroEyebrow === "Switch on Auto Top-up on UPI Lite" ? DEFAULT_PHONE_PE_CONFIG.copy.heroEyebrow : config.copy.heroEyebrow,
     heroTitle: config.copy.heroTitle === "Never run out of balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroTitle : config.copy.heroTitle,
     heroSubtitle: config.copy.heroSubtitle === "A demo balance for your everyday payments" ? DEFAULT_PHONE_PE_CONFIG.copy.heroSubtitle : config.copy.heroSubtitle,
     heroButton: config.copy.heroButton === "Explore demo balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroButton : config.copy.heroButton,
-    offersTitle: config.copy.offersTitle === "Featured offers" ? DEFAULT_PHONE_PE_CONFIG.copy.offersTitle : config.copy.offersTitle,
   };
-  const configuredPromos = config.promos.filter((promo) => promo.enabled);
-  const demoPromos: PhonePePromo[] = [
-    { id: "demo-mutual-fund", title: "Daily Mutual Fund SIP @ ₹10", subtitle: "Illustrative preview only · no real investment product is available.", mediaUrl: "", mediaType: "image", enabled: true },
-    { id: "demo-investment", title: "Explore Investment", subtitle: "Demo preview only · no investment can be purchased.", mediaUrl: "", mediaType: "image", enabled: true },
-  ];
-  const promoItems = [...demoPromos, ...configuredPromos].slice(0, 12);
-  const [promoIndex, setPromoIndex] = useState(0);
-  const [promoAutoplay, setPromoAutoplay] = useState(false);
-  const promoRailRef = useRef<HTMLDivElement>(null);
   const motionEnabled = settings.animationsEnabled && config.layout.animationSpeed !== "none";
-  useEffect(() => {
-    if (config.layout.randomPromo && promoItems.length > 1) setPromoIndex(Math.floor(Math.random() * promoItems.length));
-  }, [config.layout.randomPromo, promoItems.length]);
-  useEffect(() => {
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateAutoplay = () => setPromoAutoplay(motionEnabled && !motionPreference.matches);
-    updateAutoplay();
-    motionPreference.addEventListener("change", updateAutoplay);
-    return () => motionPreference.removeEventListener("change", updateAutoplay);
-  }, [motionEnabled]);
-  useEffect(() => {
-    if (!promoAutoplay || promoItems.length < 2) return;
-    const timer = window.setInterval(() => setPromoIndex((index) => (index + 1) % promoItems.length), 6500);
-    return () => window.clearInterval(timer);
-  }, [promoAutoplay, promoItems.length]);
-  const safePromoIndex = promoItems.length ? promoIndex % promoItems.length : 0;
-  useEffect(() => {
-    const rail = promoRailRef.current;
-    const card = rail?.querySelector<HTMLElement>(`[data-promo-index="${safePromoIndex}"]`);
-    if (!rail || !card) return;
-    const railLeft = rail.getBoundingClientRect().left;
-    const cardLeft = card.getBoundingClientRect().left;
-    rail.scrollTo({ left: rail.scrollLeft + cardLeft - railLeft, behavior: promoAutoplay ? "smooth" : "auto" });
-  }, [safePromoIndex, promoAutoplay]);
-  const handlePromoScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    const rail = event.currentTarget;
-    const cards = Array.from(rail.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
-    let nearestIndex = 0;
-    let nearestDistance = Number.POSITIVE_INFINITY;
-    const railLeft = rail.getBoundingClientRect().left;
-    cards.forEach((card, index) => {
-      const distance = Math.abs(card.getBoundingClientRect().left - railLeft);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearestIndex = index;
-      }
-    });
-    setPromoIndex((current) => current === nearestIndex ? current : nearestIndex);
-  };
-  const movePromo = (direction: -1 | 1) => {
-    setPromoAutoplay(false);
-    setPromoIndex((index) => (index + direction + promoItems.length) % promoItems.length);
-  };
   const billActions = [
     { id: "mobile", label: "Mobile Recharge", illustration: "billMobile", route: "/recharge" as const },
     { id: "rent", label: "Rent via Credit Card", illustration: "billRent", route: "/recharge" as const },
@@ -464,44 +408,15 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
         </div></PhonePeEditorLayer>
       </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.offers && <PhonePeEditorLayer id="home.offers"><PhoneSection settings={settings} title={homeCopy.offersTitle} titleId="home.offersTitle" actionId="home.offers.action" actionLabel="Browse tools" actionTo="/explore" compact>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <PhonePeEditorLayer id="home.promo.disclosure"><p className="text-[10px] leading-tight text-muted-foreground">{"\u00a0investment products"}</p></PhonePeEditorLayer>
-          <div className="flex shrink-0 items-center gap-1">
-            <span className="px-1 text-[10px] tabular-nums text-muted-foreground" aria-live="polite">{safePromoIndex + 1} / {promoItems.length}</span>
-            <Button type="button" variant="ghost" size="icon" aria-label="Previous promotion" onClick={() => movePromo(-1)} className="h-8 w-8"><ChevronLeft className="h-4 w-4" /></Button>
-            <Button type="button" variant="ghost" size="icon" aria-label={promoAutoplay ? "Pause promotions" : "Play promotions"} disabled={!motionEnabled} onClick={() => setPromoAutoplay((playing) => !playing)} className="h-8 w-8">{promoAutoplay ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button>
-            <Button type="button" variant="ghost" size="icon" aria-label="Next promotion" onClick={() => movePromo(1)} className="h-8 w-8"><ChevronRight className="h-4 w-4" /></Button>
-          </div>
-        </div>
-        <PhonePeEditorLayer id="home.promo"><div ref={promoRailRef} onScroll={handlePromoScroll} onPointerDown={() => setPromoAutoplay(false)} onWheel={() => setPromoAutoplay(false)} className="phone-pe-promo-rail no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
-          {promoItems.map((promo, index) => {
-            const PromoIcon = index % 2 === 0 ? Coins : Clock3;
-            return <article key={promo.id} data-promo-index={index} className="phone-pe-promo-card flex min-w-[82%] snap-start items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-3">
-              {promo.mediaUrl && promo.mediaType === "video" ? <video src={promo.mediaUrl} className="h-14 w-16 shrink-0 rounded-lg object-cover" muted playsInline controls preload="none" width={64} height={56} /> : promo.mediaUrl ? <img src={promo.mediaUrl} alt={promo.title || "Configured promotion"} className="h-14 w-16 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async" width={64} height={56} /> : <span className="phone-pe-service-icon grid h-12 w-12 shrink-0 place-items-center rounded-full text-primary-foreground"><PromoIcon className="h-5 w-5" /></span>}
-              <span className="min-w-0">{index === 0 ? <PhonePeEditorLayer id="home.promo.title"><span className="block truncate text-xs font-semibold">{promo.title}</span></PhonePeEditorLayer> : <span className="block truncate text-xs font-semibold">{promo.title}</span>}{index === 0 ? <PhonePeEditorLayer id="home.promo.subtitle"><span className="mt-0.5 block line-clamp-2 text-[10px] leading-snug text-muted-foreground">{promo.subtitle}</span></PhonePeEditorLayer> : <span className="mt-0.5 block line-clamp-2 text-[10px] leading-snug text-muted-foreground">{promo.subtitle}</span>}</span>
-            </article>;
-          })}
-        </div></PhonePeEditorLayer>
-      </PhoneSection></PhonePeEditorLayer>}
-
-      {recentTransaction && <PhonePeEditorLayer id="home.latestReference"><section className="border-b border-border px-5 py-4">
-        <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-sm font-bold">Recent test activity</h2><Link to="/history" className="shrink-0 text-xs font-semibold text-primary">View all</Link></div>
-        <Link to="/history/$txnId" params={{ txnId: recentTransaction.id }} aria-label={`Open ${recentTransaction.beneficiaryName} transaction, application reference ${recentTransaction.txnId}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card px-3 py-3">
-          <div className="min-w-0"><PhonePeEditorLayer id="home.latestReference.name"><span className="block truncate text-sm font-semibold">{recentTransaction.beneficiaryName}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.latestReference.value"><span className="mt-1 block break-all text-[10px] text-muted-foreground">Application reference · {recentTransaction.txnId}</span></PhonePeEditorLayer></div>
-          <span className="shrink-0 text-right text-sm font-bold tabular-nums">{recentTransaction.type === "received" ? "+" : "−"}{formatINR(recentTransaction.amount)}</span>
-        </Link>
-      </section></PhonePeEditorLayer>}
-
       {config.homeContent.bills && <PhonePeEditorLayer id="home.bills"><PhoneSection settings={settings} title={config.copy.billsTitle} titleId="home.billsTitle">
         <div className="phone-pe-service-grid grid grid-cols-4 gap-2">{billActions.map(({ id, label, illustration, route }) => <Link key={label} to={route} className="phone-pe-service-tile flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center"><PhonePeEditorLayer id={`home.bill.${id}.icon`}><span className="phone-pe-bill-icon grid h-14 w-full max-w-20 place-items-center rounded-xl"><PhonePeHomeIllustration kind={illustration} imageUrl={settings.phonePeHomeIconUrls[`bill.${id}` as PhonePeHomeIconId] ?? ""} cropShape="rounded-square" imageTestId={`phonepe-home-icon-bill-${id}`} className="h-12 w-12" /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.bill.${id}.label`}><span className="min-h-7 text-[11px] font-medium leading-tight">{label}</span></PhonePeEditorLayer></Link>)}</div>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-          <div className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] items-center gap-2 rounded-xl border border-border bg-muted/50 px-2 py-2.5">
-            <PhonePeEditorLayer id="home.bills.simDelivery.icon"><span className="grid h-12 w-12 place-items-center"><PhonePeHomeIllustration kind="sim" imageUrl={settings.phonePeHomeIconUrls.sim} cropShape="rounded-square" imageTestId="phonepe-home-icon-sim" className="h-11 w-11" /></span></PhonePeEditorLayer>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_3rem] items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2.5">
             <PhonePeEditorLayer id="home.bills.simDelivery"><div className="min-w-0">
-            <PhonePeEditorLayer id="home.bills.simDelivery.title"><p className="truncate text-xs font-semibold">Get a SIM delivered · FREE</p></PhonePeEditorLayer>
-            <PhonePeEditorLayer id="home.bills.simDelivery.notice"><p className="mt-0.5 text-[10px] leading-tight text-muted-foreground">Preview only · no SIM order or delivery is placed.</p></PhonePeEditorLayer>
+              <PhonePeEditorLayer id="home.bills.simDelivery.title"><p className="truncate text-xs font-semibold">Get SIM delivered – FREE</p></PhonePeEditorLayer>
+              <PhonePeEditorLayer id="home.bills.simDelivery.notice"><p className="mt-0.5 text-[10px] leading-tight text-muted-foreground">Preview only · no SIM order or delivery is placed.</p></PhonePeEditorLayer>
             </div></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.bills.simDelivery.icon"><span className="grid h-12 w-12 place-items-center"><PhonePeHomeIllustration kind="sim" imageUrl={settings.phonePeHomeIconUrls.sim} cropShape="rounded-square" imageTestId="phonepe-home-icon-sim" className="h-11 w-11" /></span></PhonePeEditorLayer>
           </div>
           <Link to="/recharge" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-primary"><PhonePeEditorLayer id="home.bills.simDelivery.moreLabel"><span>More</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
         </div>
@@ -512,7 +427,6 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
         <Link to="/explore" className="mt-3 flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5 text-sm shadow-card"><PhonePeEditorLayer id="home.loans.moreLabel"><span>Explore simulated financial tools</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
       </PhoneSection></PhonePeEditorLayer>}
 
-      {config.homeContent.metals && <PhonePeEditorLayer id="home.metals"><PhoneSection settings={settings} title={config.copy.metalsTitle} titleId="home.metalsTitle" actionId="home.metals.action" actionLabel="Explore" actionTo="/explore"><div className="no-scrollbar flex gap-2 overflow-x-auto">{(["gold", "silver", "platinum"] as const).map((metal) => <Link key={metal} to="/explore" className="phone-pe-service-tile flex min-h-20 min-w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-3 text-center"><PhonePeEditorLayer id={`home.metal.${metal}.icon`}><span className="phone-pe-service-icon grid h-11 w-11 place-items-center rounded-full text-primary-foreground"><PhonePeHomeAsset url={settings.phonePeHomeIconUrls[`metal.${metal}` as PhonePeHomeIconId] ?? ""} shape="circle" testId={`phonepe-home-icon-metal-${metal}`} className="h-6 w-6"><Coins className="h-5 w-5" /></PhonePeHomeAsset></span></PhonePeEditorLayer><PhonePeEditorLayer id={`home.metal.${metal}.label`}><span className="text-xs font-semibold">{metal[0]?.toUpperCase()}{metal.slice(1)}</span></PhonePeEditorLayer></Link>)}</div></PhoneSection></PhonePeEditorLayer>}
       <PhonePeEditorLayer id="home.disclosure"><p className="px-5 py-5 text-center text-[11px] text-muted-foreground">Demo interface · no actual bank or UPI transfers</p></PhonePeEditorLayer>
     </>}
     </div>

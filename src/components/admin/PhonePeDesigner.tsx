@@ -304,7 +304,7 @@ export function PhonePeDesigner() {
       };
       return <PhonePeFailureResult txn={PREVIEW_FAILED_TRANSACTION} settings={failureSettings} previewMode />;
     }
-    if (preview === "home") return <PhonePeHome settings={previewSettings} recentTransaction={PREVIEW_TRANSACTION} previewMode />;
+    if (preview === "home") return <PhonePeHome settings={previewSettings} previewMode />;
     if (preview === "history") return <PhonePeHistory settings={previewSettings} txns={PREVIEW_HISTORY_TRANSACTIONS} previewMode />;
     if (preview === "receipt") return <PhonePeReceiptPreview settings={previewSettings} txn={activeTxn} previewMode />;
     if (preview === "navigation") return <PhonePeBottomNav settings={previewSettings} previewMode />;

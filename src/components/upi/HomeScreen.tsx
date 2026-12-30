@@ -47,7 +47,7 @@ export function HomeScreenRenderer({
   }
 
   if (s.uiPreset === "phone-pe" && s.phonePeConfig.enabled) {
-    return <PhonePeHome settings={s} previewMode={previewMode} {...(recentTransaction ? { recentTransaction } : {})} />;
+    return <PhonePeHome settings={s} previewMode={previewMode} />;
   }
 
   if (s.uiPreset === "naaavii" && !previewMode) {

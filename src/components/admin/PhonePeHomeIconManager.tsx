@@ -23,22 +23,6 @@ type PendingIconChange =
 type PendingIconMap = Partial<Record<PhonePeHomeIconId, PendingIconChange>>;
 const CROP_SIZE = 192;
 
-const PREVIEW_HOME_TRANSACTION: import("@/lib/upi-store").Transaction = {
-  id: "phone-pe-icons-preview-only",
-  amount: 875,
-  type: "sent",
-  status: "success",
-  beneficiaryName: "Preview recipient",
-  accountNumber: "3902",
-  bankId: "",
-  bankName: "Preview bank",
-  utr: "DEMO-REFERENCE",
-  txnId: "T2612222033373019547727",
-  fromAccountMasked: "XXXX 9460",
-  fromBankName: "Preview source bank",
-  createdAt: 1_798_761_600_000,
-};
-
 export function PhonePeHomeIconManager() {
   const saved = useAppSettings();
   const settingsLoad = useAppSettingsLoadState();
@@ -232,9 +216,9 @@ export function PhonePeHomeIconManager() {
         <Card className="space-y-3">
           <SectionTitle title="Live Home Page Preview" subtitle="This uses the same PHONE PE Home screen, icon backgrounds, sizes, labels, spacing, and layout." />
           <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-2xl border border-border bg-background shadow-card" data-testid="phonepe-home-icon-live-preview">
-            <PhonePeHome settings={previewSettings} recentTransaction={PREVIEW_HOME_TRANSACTION} previewMode />
+            <PhonePeHome settings={previewSettings} previewMode />
           </div>
-          <p className="text-[11px] text-muted-foreground">Admin preview uses a fixed sample transaction. It does not read or change customer transaction records.</p>
+          <p className="text-[11px] text-muted-foreground">Admin preview uses saved interface settings only. It does not read or change customer transaction records.</p>
           <p className="text-xs" role="status" aria-live="polite" data-testid="phonepe-icon-save-status">{pendingIds.length ? `${pendingIds.length} icon change${pendingIds.length === 1 ? "" : "s"} not saved` : "All icon changes saved"}</p>
         </Card>
       </aside>
