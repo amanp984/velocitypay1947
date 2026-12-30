@@ -52,7 +52,7 @@ import { getPhonePeFailureTitle, shouldUsePhonePeFailedReceipt } from "@/lib/pho
 import { calculateEqualSplit } from "@/lib/split-expense";
 import { TrxnIntFailure } from "@/components/upi/TrxnIntFailure";
 import { AppBrandingLockup } from "@/components/upi/AppBranding";
-import { PhonePeHomeIllustration, type PhonePeHomeIllustrationKind } from "@/components/upi/PhonePeHomeIllustrations";
+import { PhonePeHomeImage, PhonePeHomeIllustration, type PhonePeHomeIllustrationKind } from "@/components/upi/PhonePeHomeIllustrations";
 import type { PhonePeHomeIconId } from "@/lib/phonepe-home-icons";
 
 type EditorContextValue = {
@@ -536,7 +536,7 @@ function TransferAction({ action, settings }: { action: PhonePeAction; settings:
 
 function PhonePeHomeAsset({ url, shape, testId, className, children }: { url: string; shape: "circle" | "rounded-square"; testId?: string; className: string; children: React.ReactNode }) {
   if (!url) return children;
-  return <img src={url} alt="" aria-hidden="true" width={96} height={96} data-testid={testId} loading="lazy" decoding="async" draggable={false} className={`phone-pe-home-illustration object-cover ${shape === "circle" ? "rounded-full" : "rounded-xl"} ${className}`} />;
+  return <PhonePeHomeImage url={url} shape={shape} className={className} {...(testId ? { testId } : {})} />;
 }
 
 function PhoneSection({ settings, title, titleId, actionId, actionLabel, actionTo, compact = false, children }: { settings: AppSettings; title: string; titleId: string; actionId?: string; actionLabel?: string; actionTo?: AppRoute; compact?: boolean; children: React.ReactNode }) {

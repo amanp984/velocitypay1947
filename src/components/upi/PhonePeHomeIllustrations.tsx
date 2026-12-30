@@ -20,6 +20,30 @@ type IllustrationProps = {
   imageTestId?: string;
 };
 
+type PhonePeHomeImageProps = {
+  url: string;
+  shape: PhonePeHomeIconCropShape;
+  className: string;
+  testId?: string;
+};
+
+export function PhonePeHomeImage({ url, shape, className, testId }: PhonePeHomeImageProps) {
+  return <span className={`relative block shrink-0 overflow-hidden ${shape === "circle" ? "rounded-full" : "rounded-xl"} ${className}`.trim()}>
+    <img
+      src={url}
+      alt=""
+      aria-hidden="true"
+      width={96}
+      height={96}
+      {...(testId ? { "data-testid": testId } : {})}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className="absolute inset-0 h-full w-full object-cover"
+    />
+  </span>;
+}
+
 function IllustrationDefs({ id }: { id: string }) {
   const fill = (name: string) => `home-art-${id}-${name}`;
   return <defs>
@@ -61,17 +85,11 @@ function IllustrationDefs({ id }: { id: string }) {
 export function PhonePeHomeIllustration({ kind, className, imageUrl, cropShape = "rounded-square", imageTestId }: IllustrationProps) {
   const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (imageUrl) {
-    return <img
-      src={imageUrl}
-      alt=""
-      aria-hidden="true"
-      width={96}
-      height={96}
-      data-testid={imageTestId}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      className={`phone-pe-home-illustration object-cover ${cropShape === "circle" ? "rounded-full" : "rounded-xl"} ${className ?? ""}`.trim()}
+    return <PhonePeHomeImage
+      url={imageUrl}
+      shape={cropShape}
+      className={className ?? ""}
+      {...(imageTestId ? { testId: imageTestId } : {})}
     />;
   }
   const resource = (name: string) => `url(#home-art-${instanceId}-${name})`;
