@@ -139,7 +139,7 @@ function RootComponent() {
   const settingsLoad = useAppSettingsLoadState();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const phonePeTransactionDetails = pathname.startsWith("/history/") && ((settings.transactionInterface === "phone-pe" && !paytmActive) || phonePeActive);
-  const phonePeEdgeToEdge = pathname === "/" || pathname.startsWith("/pay/success/") || pathname.startsWith("/history/");
+  const phonePeEdgeToEdge = pathname === "/";
   const phonePeShellClass = [
     "phone-pe-shell",
     phonePeEdgeToEdge ? "phone-pe-edge-to-edge" : "",
