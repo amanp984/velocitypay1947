@@ -498,7 +498,7 @@ export function PhonePeHome({ settings, recentTransaction, previewMode = false }
           <div className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] items-center gap-2 rounded-xl border border-border bg-muted/50 px-2 py-2.5">
             <PhonePeEditorLayer id="home.bills.simDelivery.icon"><span className="grid h-12 w-12 place-items-center"><PhonePeHomeIllustration kind="sim" className="h-11 w-11" /></span></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.bills.simDelivery"><div className="min-w-0">
-            <PhonePeEditorLayer id="home.bills.simDelivery.title"><p className="truncate text-xs font-semibold">Get a SIM delivered · FREE demo</p></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.bills.simDelivery.title"><p className="truncate text-xs font-semibold">Get a SIM delivered · FREE</p></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.bills.simDelivery.notice"><p className="mt-0.5 text-[10px] leading-tight text-muted-foreground">Preview only · no SIM order or delivery is placed.</p></PhonePeEditorLayer>
             </div></PhonePeEditorLayer>
           </div>
