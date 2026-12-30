@@ -253,6 +253,13 @@ export function PhonePeSendMoneyScreen({ backFromToBank = false }: { backFromToB
 
       <p className="rounded-xl border border-dashed border-border px-3 py-3 text-center text-[10px] font-bold text-muted-foreground">TEST FLOW ONLY · No real bank or UPI transfer will be sent.</p>
     </main>
+    <Link
+      to="/admin/dashboard"
+      aria-label="Admin panel"
+      className="absolute bottom-12 right-2 z-10 text-[10px] text-muted-foreground/60 hover:text-muted-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      Admin
+    </Link>
   </MobileShell>;
 }
 
