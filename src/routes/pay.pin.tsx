@@ -200,7 +200,7 @@ function PinScreen() {
             <b className="uppercase">{draft.recipientName}</b>
           </div>
         </div>
-        <p className="mx-5 mt-3 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">TEST FLOW ONLY · NO REAL UPI PIN OR BANK TRANSFER</p>
+        <p className="mx-5 mt-3 rounded-xl border border-dashed px-3 py-2 text-center text-[10px] font-bold leading-relaxed text-muted-foreground">{"\n"}</p>
 
         <div className="flex-1" />
 
