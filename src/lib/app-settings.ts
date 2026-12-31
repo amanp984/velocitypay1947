@@ -147,6 +147,7 @@ export type PhonePeHomeContent = {
 export type PhonePeHistoryConfig = {
   pageBackground: string;
   searchBackground: string;
+  referenceDark: boolean;
   showHelp: boolean;
   showStatements: boolean;
   showSearch: boolean;
@@ -300,6 +301,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
   history: {
     pageBackground: "#ffffff",
     searchBackground: "#f8f3fc",
+    referenceDark: true,
     showHelp: true,
     showStatements: true,
     showSearch: true,
@@ -491,6 +493,7 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
     history: {
       pageBackground: validColor(history.pageBackground, DEFAULT_PHONE_PE_CONFIG.history.pageBackground),
       searchBackground: validColor(history.searchBackground, DEFAULT_PHONE_PE_CONFIG.history.searchBackground),
+      referenceDark: history.referenceDark !== false,
       showHelp: history.showHelp !== false,
       showStatements: history.showStatements !== false,
       showSearch: history.showSearch !== false,

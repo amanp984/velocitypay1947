@@ -27,3 +27,4 @@
 - Keep application transaction references unique and database-generated for new transactions; preserve legacy rows, and display PhonePe-branded IDs only as explicitly non-persisted visual samples.
 - Keep PAYTM in versioned normalized `paytmConfig` with its own designer and presenter; only global `uiPreset` activates it, and PAYTM edits never change `phonePeConfig` or transaction records.
 - Keep shared visual-designer undo/redo primitives in `src/lib/designer-history.ts` and the sticky save toolbar in `src/components/admin/DesignerSaveBar.tsx`, so editors standardize controls while retaining independent drafts.
+- Deliver transaction change notices through private owner-scoped Realtime broadcasts rather than row payload streams, because transaction rows contain account details and scheduled jobs update them.

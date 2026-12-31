@@ -1,9 +1,49 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { canAdminSetDemoFinalOutcome } from "@/lib/demo-transaction-lifecycle";
+import type { AdminDemoTransactionInput } from "@/lib/demo-transaction-lifecycle";
 
 async function assertAdmin() {
   const { hasValidAdminSession } = await import("./admin-session.server");
   if (!(await hasValidAdminSession())) throw new Error("Unauthorized");
 }
+
+const demoTransactionInputSchema = z.object({
+  sender_bank_id: z.string().min(1).max(120),
+  sender_bank_name: z.string().min(1).max(160),
+  sender_account_masked: z.string().min(1).max(32),
+  receiver_name: z.string().min(1).max(160),
+  receiver_bank_id: z.string().max(120).nullable(),
+  receiver_bank: z.string().min(1).max(160),
+  receiver_account: z.string().max(64).nullable(),
+  receiver_upi_id: z.string().max(160).nullable(),
+  payment_method: z.enum(["upi", "bank_transfer"]),
+  amount: z.number().finite().positive(),
+  utr: z.string().regex(/^\d{12}$/),
+  status: z.enum(["pending", "processing"]),
+  type: z.enum(["sent", "received"]),
+  note: z.null(),
+  created_at: z.string().datetime({ offset: true }),
+  demo_final_outcome: z.enum(["success", "failed"]),
+});
+
+/** Create Admin-owned demo rows through the protected server-held Admin session. */
+export const adminCreateDemoTransactions = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({
+    ownerId: z.string().uuid(),
+    rows: z.array(demoTransactionInputSchema).min(1).max(100),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rows = data.rows.map((row: AdminDemoTransactionInput) => ({ ...row, owner_id: data.ownerId }));
+    const { data: inserted, error } = await supabaseAdmin
+      .from("transactions")
+      .insert(rows as never)
+      .select("id");
+    if (error) throw new Error("Could not create the demo transactions.");
+    return { insertedCount: inserted?.length ?? 0 };
+  });
 
 /** Create a one-use upload token for an image that will be publicly displayed as app branding. */
 export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
@@ -405,11 +445,42 @@ export const adminUpdateTransaction = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await assertAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from("transactions")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) throw new Error("Transaction not found.");
     const patch: Record<string, unknown> = {};
     for (const field of TRANSACTION_FIELDS) {
       if (Object.prototype.hasOwnProperty.call(data.patch, field)) patch[field] = data.patch[field];
     }
     if (Object.keys(patch).length === 0) throw new Error("No transaction fields to update");
+    const currentDemoState = existing as unknown as {
+      sender_account_id: string | null;
+      demo_created_at?: string | null;
+      demo_finalize_at?: string | null;
+      demo_finalized_at?: string | null;
+      demo_review_required?: boolean | null;
+    };
+    if ((patch.status === "success" || patch.status === "failed")
+      && currentDemoState.sender_account_id === null
+      && (currentDemoState.demo_created_at || currentDemoState.demo_review_required === true)) {
+      const scheduledAt = currentDemoState.demo_finalize_at ? Date.parse(currentDemoState.demo_finalize_at) : null;
+      const finalizedAt = currentDemoState.demo_finalized_at ? Date.parse(currentDemoState.demo_finalized_at) : null;
+      if (!canAdminSetDemoFinalOutcome({
+        now: Date.now(),
+        scheduledAt,
+        finalizedAt,
+        reviewRequired: currentDemoState.demo_review_required === true,
+      })) {
+        throw new Error("This demo transaction is still before its saved finalization time.");
+      }
+      patch.demo_final_outcome = patch.status;
+      patch.demo_finalized_at = new Date().toISOString();
+      patch.demo_review_required = false;
+    }
     const { data: updated, error } = await supabaseAdmin
       .from("transactions")
       .update(patch as never)

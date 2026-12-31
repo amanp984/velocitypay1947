@@ -106,3 +106,4 @@
 - [x] Confirm statement PDF text extraction includes complete application references and the fixed simulation notice; visual screenshots were not created
 - [x] Reconstruct PHONE PE transaction Details from the latest reference while preserving saved recipient data, masked accounts, application-owned references, and the simulation notice
 - [x] Add individually selectable Details editor layers and verify History, Details, and success-view recipient consistency at 320–1280px without writes or generated screenshots
+- [ ] Verify prompt-82 Admin demo creation in a password-authenticated session and exercise pending-state refresh/restart plus Android behavior when the app/device is available

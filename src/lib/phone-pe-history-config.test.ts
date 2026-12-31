@@ -11,6 +11,7 @@ describe("PHONE PE history and details settings", () => {
     assert.equal(config.history.showFilters, true);
     assert.equal(config.history.showMonthlyTotals, true);
     assert.equal(config.history.showStatus, true);
+    assert.equal(config.history.referenceDark, true);
     assert.equal(config.receipt.showSupport, true);
     assert.equal(config.receipt.showSecurityPromo, true);
   });
@@ -23,11 +24,12 @@ describe("PHONE PE history and details settings", () => {
   it("preserves admin-selected visibility and clamps row spacing", () => {
     const config = normalizePhonePeConfig({
       ...DEFAULT_PHONE_PE_CONFIG,
-      history: { ...DEFAULT_PHONE_PE_CONFIG.history, showHelp: false, rowPadding: 100 },
+      history: { ...DEFAULT_PHONE_PE_CONFIG.history, showHelp: false, rowPadding: 100, referenceDark: false },
       receipt: { ...DEFAULT_PHONE_PE_CONFIG.receipt, showSecurityPromo: false },
     });
     assert.equal(config.history.showHelp, false);
     assert.equal(config.history.rowPadding, 36);
+    assert.equal(config.history.referenceDark, false);
     assert.equal(config.receipt.showSecurityPromo, false);
   });
 

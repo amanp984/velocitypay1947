@@ -9,7 +9,7 @@ import {
   type Transaction,
 } from "@/lib/upi-store";
 import { generateDemoTransactions, clearDemoTransactions } from "@/lib/demo-transactions";
-import { adminDeleteTransaction, adminUpdateTransaction } from "@/lib/admin.functions";
+import { adminCreateDemoTransactions, adminDeleteTransaction, adminUpdateTransaction } from "@/lib/admin.functions";
 import { Card, SectionTitle, Field, TextInput, PrimaryButton } from "./ui";
 
 function toDateInput(ts: number) {
@@ -67,8 +67,8 @@ function TxnRow({ txn }: { txn: Transaction }) {
       });
       toast.success("Transaction updated");
       setOpen(false);
-    } catch {
-      toast.error("Update failed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Update failed");
     } finally {
       setSaving(false);
     }
@@ -87,6 +87,8 @@ function TxnRow({ txn }: { txn: Transaction }) {
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{f.beneficiaryName}</div>
           <div className="text-xs text-muted-foreground">UTR {f.utr} · {f.status}</div>
+          {txn.demoReviewRequired && <div className="mt-1 text-[11px] font-semibold text-warning">Needs Admin review · no saved outcome or deadline</div>}
+          {!txn.demoReviewRequired && txn.demoFinalizeAt && txn.demoFinalOutcome && <div className="mt-1 text-[11px] text-muted-foreground">{txn.demoFinalizedAt ? "Finalized" : "Auto-finalizes"} as {txn.demoFinalOutcome} · {new Date(txn.demoFinalizedAt ?? txn.demoFinalizeAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</div>}
         </div>
         <div className="text-sm font-semibold">{formatINR(Number(f.amount) || 0)}</div>
       </button>
@@ -178,6 +180,7 @@ function TxnRow({ txn }: { txn: Transaction }) {
 
 export function TransactionManager() {
   const txns = useTransactions();
+  const createDemoTransactions = useServerFn(adminCreateDemoTransactions);
   const [gen, setGen] = useState(false);
   const [gen100, setGen100] = useState(false);
   const [clr, setClr] = useState(false);
@@ -186,7 +189,7 @@ export function TransactionManager() {
     const setter = count === 100 ? setGen100 : setGen;
     setter(true);
     try {
-      const n = await generateDemoTransactions(count);
+      const n = await generateDemoTransactions(count, (ownerId, rows) => createDemoTransactions({ data: { ownerId, rows } }));
       toast.success(`Generated ${n} demo transactions`);
     } catch (e) {
       toast.error(`Failed: ${(e as Error).message}`);

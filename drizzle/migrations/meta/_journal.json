@@ -92,6 +92,34 @@
       "when": 1797971004048,
       "tag": "0012_retire_reference_counter",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798735387708,
+      "tag": "0013_admin_demo_transaction_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798736073950,
+      "tag": "0014_block_early_demo_finalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798736267554,
+      "tag": "0015_private_transaction_change_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798736290776,
+      "tag": "0016_optimize_transaction_notice_policy",
+      "breakpoints": true
     }
   ]
 }

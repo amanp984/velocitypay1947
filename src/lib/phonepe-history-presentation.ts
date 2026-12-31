@@ -1,47 +1,22 @@
-import { statusMeta } from "./screen-config";
-import { maskPhonePeAccount } from "./pure-phone-history";
-import { paymentMethodLabel } from "./upi-recipient";
-import type { MyAccount, Transaction } from "./upi-store";
+import type { Transaction } from "./upi-store";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 export type PhonePeHistoryPresentation = {
-  amountTone: "text-destructive" | "text-warning" | "text-success" | "text-foreground";
-  statusLabel: string | null;
+  amountTone: "text-success" | "text-foreground";
 };
 
 export type PhonePeHistoryTimeDisplay =
   | { kind: "relative"; text: string }
-  | { kind: "absolute"; date: string; time: string };
-
-export type PhonePeHistoryRecipientDetails =
-  | { kind: "upi"; upiId?: string; paymentMethod: string }
-  | { kind: "bank-account"; bankId?: string; bankName?: string; maskedAccount?: string };
-
-export type PhonePeHistoryTransferDetails = {
-  label: "Debited from" | "Credited to";
-  bankId?: string;
-  bankName?: string;
-  maskedAccount?: string;
-};
+  | { kind: "absolute"; date: string };
 
 export function getPhonePeHistoryPresentation(
-  status: Transaction["status"],
   type: Transaction["type"],
 ): PhonePeHistoryPresentation {
-  const amountTone = status === "failed"
-    ? "text-destructive"
-    : status === "pending" || status === "processing" || status === "incomplete"
-      ? "text-warning"
-      : type === "received"
-        ? "text-success"
-        : "text-foreground";
-
   return {
-    amountTone,
-    statusLabel: status === "success" ? null : statusMeta(status).label,
+    amountTone: type === "received" ? "text-success" : "text-foreground",
   };
 }
 
@@ -51,7 +26,6 @@ function absoluteTimeDisplay(createdAt: number): PhonePeHistoryTimeDisplay | nul
   return {
     kind: "absolute",
     date: date.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
-    time: date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }),
   };
 }
 
@@ -92,56 +66,4 @@ export function getNextPhonePeHistoryTimeUpdateAt(now: number, timestamps: reado
   }
 
   return nextUpdateAt;
-}
-
-export function getPhonePeHistoryRecipientDetails(txn: Transaction): PhonePeHistoryRecipientDetails {
-  const upiId = txn.upiId?.trim() ?? "";
-  const hasBankAccount = Boolean(txn.accountNumber?.trim());
-  const isUpi = txn.paymentMethod === "upi" || (!hasBankAccount && Boolean(upiId));
-
-  if (isUpi) {
-    return {
-      kind: "upi",
-      ...(upiId ? { upiId } : {}),
-      paymentMethod: paymentMethodLabel(txn.paymentMethod, upiId),
-    };
-  }
-
-  const bankId = txn.bankId.trim();
-  const bankName = txn.bankName.trim();
-  const maskedAccount = maskPhonePeAccount(txn.accountNumber);
-  return {
-    kind: "bank-account",
-    ...(bankId ? { bankId } : {}),
-    ...(bankName ? { bankName } : {}),
-    ...(maskedAccount ? { maskedAccount } : {}),
-  };
-}
-
-export function getPhonePeHistoryTransferDetails(
-  txn: Transaction,
-  linkedSenderAccount?: Pick<MyAccount, "bankId" | "bankName" | "accountNumber">,
-): PhonePeHistoryTransferDetails {
-  if (txn.type === "sent") {
-    const bankId = txn.fromBankId?.trim() || linkedSenderAccount?.bankId.trim();
-    const bankName = txn.fromBankName?.trim() || linkedSenderAccount?.bankName.trim();
-    const accountNumber = txn.fromAccountMasked?.trim() || linkedSenderAccount?.accountNumber;
-    const maskedAccount = maskPhonePeAccount(accountNumber);
-    return {
-      label: "Debited from",
-      ...(bankId ? { bankId } : {}),
-      ...(bankName ? { bankName } : {}),
-      ...(maskedAccount ? { maskedAccount } : {}),
-    };
-  }
-
-  const bankId = txn.bankId.trim();
-  const bankName = txn.bankName.trim();
-  const maskedAccount = maskPhonePeAccount(txn.accountNumber);
-  return {
-    label: "Credited to",
-    ...(bankId ? { bankId } : {}),
-    ...(bankName ? { bankName } : {}),
-    ...(maskedAccount ? { maskedAccount } : {}),
-  };
 }

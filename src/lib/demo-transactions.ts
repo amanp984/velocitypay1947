@@ -5,7 +5,15 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { BANKS } from "@/lib/banks";
-import { listBanks } from "@/lib/upi-store";
+import { listBanks, type Transaction } from "@/lib/upi-store";
+import { findScheduledMatch } from "@/lib/demo-schedule";
+import { findScheduledRule } from "@/lib/scheduled";
+import {
+  chooseDemoFinalOutcome,
+  chooseDemoInitialStatus,
+  isDemoFinalOutcome,
+  type AdminDemoTransactionInput,
+} from "@/lib/demo-transaction-lifecycle";
 
 export const DEMO_TAG = "[DEMO]";
 
@@ -52,7 +60,8 @@ async function currentOwner(): Promise<string> {
 }
 
 /**
- * Generate 10–15 demo transactions for the current owner.
+ * Generate a demo batch for the current owner. New rows begin Pending or
+ * Processing and carry a saved terminal outcome for the database scheduler.
  * Skips insertion of duplicate UTRs.
  */
 /**
@@ -60,7 +69,10 @@ async function currentOwner(): Promise<string> {
  * fresh batch — never replaces previous rows. Pass `count` to force an
  * exact number (e.g. 100); omit to get 10–15 random.
  */
-export async function generateDemoTransactions(count?: number): Promise<number> {
+export async function generateDemoTransactions(
+  count: number | undefined,
+  insertBatch: (ownerId: string, rows: AdminDemoTransactionInput[]) => Promise<{ insertedCount: number }>,
+): Promise<number> {
   const owner = await currentOwner();
   const n = count && count > 0 ? count : randInt(10, 15);
 
@@ -83,13 +95,9 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
 
   // Realistic mix: ~60% debit / 40% credit, mostly successful with a
   // sprinkle of failed / pending / processing, and both UPI and bank rails.
-  const STATUS_POOL = [
-    "success", "success", "success", "success", "success", "success", "success",
-    "failed", "failed", "pending", "processing",
-  ] as const;
   const TYPE_POOL = ["sent", "sent", "sent", "received", "received"] as const;
 
-  const rows: Record<string, unknown>[] = [];
+  const rows: AdminDemoTransactionInput[] = [];
   for (let i = 0; i < n; i++) {
     let utr = randomUtr();
     let attempts = 0;
@@ -99,27 +107,58 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
     const senderId = pick(SENDER_BANK_IDS);
     const receiver = pick(receiverPool);
     const acctNum = randomAccount();
-    const status = pick([...STATUS_POOL]);
     const type = pick([...TYPE_POOL]);
+    const status = chooseDemoInitialStatus();
     const viaUpi = Math.random() < 0.45;
     const name = randomName();
     const upiId = viaUpi
       ? `${name.split(" ")[0].toLowerCase()}${randInt(10, 99)}@${pick(["okaxis", "ybl", "oksbi", "paytm", "ibl"])}`
       : null;
 
+    const bankId = viaUpi ? "upi" : receiver.id;
+    const bankName = viaUpi ? "UPI" : receiver.name;
+    const accountNumber = viaUpi ? null : acctNum;
+    const transactionForRules: Transaction = {
+      id: "demo-generation-rule-match",
+      amount: pick(AMOUNTS),
+      type,
+      status,
+      beneficiaryName: name,
+      ...(accountNumber ? { accountNumber } : {}),
+      ...(upiId ? { upiId } : {}),
+      paymentMethod: viaUpi ? "upi" : "bank_transfer",
+      bankId,
+      bankName,
+      utr,
+      txnId: "",
+      createdAt: Date.now(),
+    };
+    const demoRule = findScheduledMatch({
+      ...(accountNumber ? { accountNumber } : {}),
+      bankId,
+      ...(upiId ? { upiId } : {}),
+      amount: transactionForRules.amount,
+    });
+    const scheduledRule = findScheduledRule(transactionForRules);
+    const configuredOutcome = isDemoFinalOutcome(demoRule?.status)
+      ? demoRule.status
+      : isDemoFinalOutcome(scheduledRule?.outcome)
+        ? scheduledRule.outcome
+        : undefined;
+
     rows.push({
-      owner_id: owner,
       sender_bank_id: senderId,
       sender_bank_name: senderMap[senderId],
       sender_account_masked: "xx" + String(randInt(1000, 9999)),
       receiver_name: name,
       receiver_bank_id: viaUpi ? null : receiver.id,
-      receiver_bank: viaUpi ? "UPI" : receiver.name,
-      receiver_account: viaUpi ? null : acctNum,
+      receiver_bank: bankName,
+      receiver_account: accountNumber,
       receiver_upi_id: upiId,
       payment_method: viaUpi ? "upi" : "bank_transfer",
-      amount: pick(AMOUNTS),
+      amount: transactionForRules.amount,
       utr,
+      demo_final_outcome: chooseDemoFinalOutcome(configuredOutcome),
       status,
       type,
       note: null,
@@ -127,9 +166,8 @@ export async function generateDemoTransactions(count?: number): Promise<number> 
     });
   }
 
-  const { error } = await supabase.from("transactions").insert(rows as never);
-  if (error) throw error;
-  return rows.length;
+  const result = await insertBatch(owner, rows);
+  return result.insertedCount;
 }
 
 /** Remove only demo transactions for the current owner. */

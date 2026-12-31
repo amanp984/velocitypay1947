@@ -139,6 +139,32 @@
   --sidebar-border: oklch(0.3 0.02 260);
 }
 
+:root {
+  --pe-history-dark-background: #050505;
+  --pe-history-dark-search: #242424;
+  --pe-history-dark-nav: #181818;
+}
+
+.phone-pe-history-dark {
+  --background: var(--pe-history-dark-background);
+  --foreground: #f4f4f5;
+  --card: #171717;
+  --card-foreground: #f4f4f5;
+  --muted: #1b1b1b;
+  --muted-foreground: #a3a3a3;
+  --border: #282828;
+  --input: #333333;
+  --color-background: var(--pe-history-dark-background);
+  --color-foreground: #f4f4f5;
+  --color-card: #171717;
+  --color-card-foreground: #f4f4f5;
+  --color-muted: #1b1b1b;
+  --color-muted-foreground: #a3a3a3;
+  --color-border: #282828;
+  --color-input: #333333;
+  color: #f4f4f5;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

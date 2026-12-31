@@ -14,6 +14,7 @@ import { applyBankLogo, getBank as getBankFromCatalog, getBankByName } from "@/l
 import { syncBank } from "@/lib/bank-sync.functions";
 import { normalizeTxnStatus } from "@/lib/txn-status";
 import { resolveTransactionReference } from "@/lib/transaction-reference";
+import type { DemoFinalOutcome } from "@/lib/demo-transaction-lifecycle";
 
 /* -------- Types -------- */
 export type Beneficiary = {
@@ -47,6 +48,11 @@ export type Transaction = {
   fromBankName?: string;
   fromAccountMasked?: string;
   createdAt: number;
+  demoCreatedAt?: number;
+  demoFinalizeAt?: number;
+  demoFinalOutcome?: DemoFinalOutcome;
+  demoFinalizedAt?: number;
+  demoReviewRequired?: boolean;
 };
 
 export type MyAccount = {
@@ -122,6 +128,7 @@ const EMPTY_OWNER_DATA_LOAD_STATE: OwnerDataLoadState = { status: "loading", mes
 let _ownerDataLoadState: OwnerDataLoadState = EMPTY_OWNER_DATA_LOAD_STATE;
 let _ownerRealtimeId: string | null = null;
 let _ownerRealtimeChannel: ReturnType<typeof supabase.channel> | null = null;
+let _ownerTransactionRealtimeChannel: ReturnType<typeof supabase.channel> | null = null;
 let _bankRealtimeStarted = false;
 
 function loadCache<T>(key: string): T[] {
@@ -229,6 +236,11 @@ type DBTxn = {
   type: string;
   note: string | null;
   created_at: string;
+  demo_created_at?: string | null;
+  demo_finalize_at?: string | null;
+  demo_final_outcome?: string | null;
+  demo_finalized_at?: string | null;
+  demo_review_required?: boolean | null;
 };
 
 function bankNameFor(bankId: string, fallback?: string): string {
@@ -288,6 +300,11 @@ function mapTxn(r: DBTxn): Transaction {
     fromBankName: r.sender_bank_name ?? undefined,
     fromAccountMasked: r.sender_account_masked ?? undefined,
     createdAt: new Date(r.created_at).getTime(),
+    ...(r.demo_created_at ? { demoCreatedAt: new Date(r.demo_created_at).getTime() } : {}),
+    ...(r.demo_finalize_at ? { demoFinalizeAt: new Date(r.demo_finalize_at).getTime() } : {}),
+    ...(r.demo_final_outcome === "success" || r.demo_final_outcome === "failed" ? { demoFinalOutcome: r.demo_final_outcome } : {}),
+    ...(r.demo_finalized_at ? { demoFinalizedAt: new Date(r.demo_finalized_at).getTime() } : {}),
+    ...(r.demo_review_required !== undefined ? { demoReviewRequired: r.demo_review_required === true } : {}),
   };
 }
 
@@ -930,12 +947,18 @@ async function refetchOwnerData(owner: string) {
 async function startOwnerRealtime(owner: string) {
   if (!isBrowser || _ownerRealtimeId === owner) return;
   if (_ownerRealtimeChannel) await supabase.removeChannel(_ownerRealtimeChannel);
+  if (_ownerTransactionRealtimeChannel) await supabase.removeChannel(_ownerTransactionRealtimeChannel);
   _ownerRealtimeId = owner;
   _ownerRealtimeChannel = supabase
     .channel(`owner_data_rt_${owner}`)
     .on("postgres_changes", { event: "*", schema: "public", table: "accounts", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
     .on("postgres_changes", { event: "*", schema: "public", table: "beneficiaries", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
-    .on("postgres_changes", { event: "*", schema: "public", table: "transactions", filter: `owner_id=eq.${owner}` }, () => refetchOwnerData(owner))
+    .subscribe();
+  _ownerTransactionRealtimeChannel = supabase
+    .channel(`transactions:${owner}`, { config: { private: true } })
+    .on("broadcast", { event: "transactions.changed" }, () => {
+      void refetchOwnerData(owner);
+    })
     .subscribe();
 }
 

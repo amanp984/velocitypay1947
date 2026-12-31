@@ -86,8 +86,10 @@ describe("PHONE PE visual editor layout", () => {
     assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.account.holder"));
     assert.equal(PHONE_PE_EDITOR_LAYERS.details.find((layer) => layer.id === "details.recipient")?.movable, false);
     assert.equal(PHONE_PE_EDITOR_LAYERS.details.find((layer) => layer.id === "details.account")?.movable, false);
-    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientAccount"));
-    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientBank"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientName"));
+    assert.ok(!PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientAccount"));
+    assert.ok(!PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.recipientBank"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.details.some((layer) => layer.id === "details.recipient.account"));
     assert.ok(PHONE_PE_EDITOR_LAYERS.receipt.some((layer) => layer.id === "receipt.recipient.bank"));
   });
 
@@ -118,9 +120,16 @@ describe("PHONE PE visual editor layout", () => {
     ]) assert.ok(!detailIds.has(removedId), `removed detail layer is still registered: ${removedId}`);
   });
 
-  it("registers the saved application reference on Home and every History row", () => {
+  it("keeps application references on Home but excludes them from History row layers", () => {
     assert.ok(PHONE_PE_EDITOR_LAYERS.home.some((layer) => layer.id === "home.latestReference.value"));
-    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.reference"));
+    assert.ok(!PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.reference"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.receiverLogo"));
+    assert.ok(PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === "history.row.senderLogo"));
+    for (const hiddenId of [
+      "history.row.recipientAccount", "history.row.recipientUpiId", "history.row.recipientBank",
+      "history.row.paymentMethod", "history.row.time", "history.row.senderBank",
+      "history.row.senderAccount", "history.row.status", "history.row.statusLabel",
+    ]) assert.ok(!PHONE_PE_EDITOR_LAYERS.history.some((layer) => layer.id === hiddenId), `${hiddenId} must not be selectable on History`);
   });
 
   it("registers the PHONE PE Home help, four bill shortcuts, and SIM preview controls", () => {

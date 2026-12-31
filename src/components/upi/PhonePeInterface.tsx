@@ -41,7 +41,7 @@ import type { MyAccount } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
 import { statusUi } from "@/lib/txn-status";
 import { groupTransactionsByMonth, maskPhonePeAccount } from "@/lib/pure-phone-history";
-import { getNextPhonePeHistoryTimeUpdateAt, getPhonePeHistoryPresentation, getPhonePeHistoryRecipientDetails, getPhonePeHistoryTimeDisplay, getPhonePeHistoryTransferDetails } from "@/lib/phonepe-history-presentation";
+import { getNextPhonePeHistoryTimeUpdateAt, getPhonePeHistoryPresentation, getPhonePeHistoryTimeDisplay } from "@/lib/phonepe-history-presentation";
 import { maskUpiId, paymentMethodLabel } from "@/lib/upi-recipient";
 import { shareReceipt, shareReceiptPdf } from "@/lib/receipt-image";
 import { PHONE_PE_EDITOR_LAYERS, resolvePhonePeEditorElement, type PhonePeEditorConfig, type PhonePeEditorScreen, type PhonePeEditorViewport } from "@/lib/phone-pe-visual-editor";
@@ -483,22 +483,23 @@ const DEFAULT_NAV = [
   { id: "history", label: "History", icon: Clock3, to: "/history" as const },
 ];
 
-export function PhonePeBottomNav({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
+export function PhonePeBottomNav({ settings, previewMode = false, previewHistory = false }: { settings: AppSettings; previewMode?: boolean; previewHistory?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const config = settings.phonePeConfig;
+  const historyDark = config.history.referenceDark && (previewHistory || pathname === "/history" || pathname === "/history/");
   const inheritedEditor = useContext(EditorContext);
   const viewport = useResponsiveEditorViewport();
   const editor = inheritedEditor ?? customerEditorContext(config.editor, "navigation", viewport);
   if (!config.sections.navigation || (!previewMode && (pathname.startsWith("/admin") || pathname === "/pay/amount" || pathname === "/pay/pin"))) return null;
   const tabs = config.navigation.length === 5 ? config.navigation : DEFAULT_NAV;
-  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: config.colors.background }}>
+  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} ${historyDark ? "phone-pe-history-dark" : ""} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: historyDark ? "var(--pe-history-dark-nav)" : config.colors.background }}>
     {tabs.map((tab, index) => {
       const defaultTab = DEFAULT_NAV.find((item) => item.id === tab.id) ?? DEFAULT_NAV[index] ?? DEFAULT_NAV[0];
       const Icon = iconComponents[tab.icon as keyof typeof iconComponents] ?? defaultTab.icon;
       const to = safeRoute(tab.to);
       const active = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
       const scan = tab.id === "scan";
-      return <PhonePeEditorLayer key={tab.id} id={`navigation.${tab.id}`} screen="navigation"><Link to={to} aria-current={active ? "page" : undefined} aria-label={tab.label} className={`phone-pe-nav-link flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center ${active ? "text-primary" : "text-muted-foreground"}`}>
+      return <PhonePeEditorLayer key={tab.id} id={`navigation.${tab.id}`} screen="navigation"><Link to={to} aria-current={active ? "page" : undefined} aria-label={tab.label} className={`phone-pe-nav-link flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center ${active ? historyDark ? "text-foreground" : "text-primary" : "text-muted-foreground"}`}>
         <PhonePeEditorLayer id={`navigation.${tab.id}.icon`} screen="navigation"><span className={scan ? "phone-pe-scan-button -mt-5 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground" : "grid h-6 w-8 place-items-center"}><Icon className={scan ? "h-6 w-6" : "h-5 w-5"} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`navigation.${tab.id}.label`} screen="navigation"><span className="max-w-full truncate text-[10px] font-medium">{tab.label}</span></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>;
     })}
@@ -558,11 +559,14 @@ export function PhonePeHistory({ settings, txns, accounts = [], previewMode = fa
   };
   const filters = ["Sent", "Received", "Success", "Pending", "Processing", "Failed", "Incomplete"];
   const config = settings.phonePeConfig;
+  const historyDark = config.history.referenceDark;
+  const historyBackground = historyDark ? "var(--pe-history-dark-background)" : config.history.pageBackground;
+  const searchBackground = historyDark ? "var(--pe-history-dark-search)" : config.history.searchBackground;
   return <Frame settings={settings} previewMode={previewMode} editorScreen="history" onClickCapture={previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); } : undefined}>
-    <main className="min-h-[100dvh] pb-28" style={{ backgroundColor: config.history.pageBackground }}>
+    <main className={`min-h-[100dvh] pb-28 ${historyDark ? "phone-pe-history-dark" : ""}`} style={{ backgroundColor: historyBackground }}>
       <PhonePeEditorLayer id="history.heading"><header className="px-4 pb-4 pt-4">
         <div className="flex min-w-0 items-center justify-between gap-2"><PhonePeEditorLayer id="history.heading.text"><h1 className="min-w-0 truncate text-2xl font-bold">{config.copy.historyTitle}</h1></PhonePeEditorLayer><div className="flex shrink-0 items-center gap-1">{config.history.showStatements && <PhonePeEditorLayer id="history.statement"><Button variant="outline" size="sm" onClick={exportRows} className="h-11 shrink-0 gap-2 rounded-full px-3 text-sm font-semibold max-[360px]:h-10 max-[360px]:px-2 max-[360px]:text-xs"><PhonePeEditorLayer id="history.statement.icon"><Download className="h-4 w-4" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.statement.label"><span>My Statements</span></PhonePeEditorLayer></Button></PhonePeEditorLayer>}{config.history.showHelp && <PhonePeEditorLayer id="history.help"><Link to="/alerts" aria-label="History help" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-muted max-[360px]:h-8 max-[360px]:w-8"><PhonePeEditorLayer id="history.help.icon"><HelpCircle className="h-6 w-6 max-[360px]:h-5 max-[360px]:w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>}</div></div>
-        {config.history.showSearch && <PhonePeEditorLayer id="history.search"><div className="mt-5 flex h-14 min-w-0 items-center gap-3 rounded-full px-4" style={{ backgroundColor: config.history.searchBackground }}><PhonePeEditorLayer id="history.search.icon"><Search className="h-6 w-6 shrink-0" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.search.input"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /></PhonePeEditorLayer>{config.history.showFilters && <><span className="h-8 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="h-10 w-10 shrink-0"><PhonePeEditorLayer id="history.filter.icon"><SlidersHorizontal className="h-6 w-6" /></PhonePeEditorLayer></Button></>}</div></PhonePeEditorLayer>}
+        {config.history.showSearch && <PhonePeEditorLayer id="history.search"><div className="mt-5 flex h-14 min-w-0 items-center gap-3 rounded-full px-4" style={{ backgroundColor: searchBackground }}><PhonePeEditorLayer id="history.search.icon"><Search className="h-6 w-6 shrink-0" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.search.input"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /></PhonePeEditorLayer>{config.history.showFilters && <><span className="h-8 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="h-10 w-10 shrink-0"><PhonePeEditorLayer id="history.filter.icon"><SlidersHorizontal className="h-6 w-6" /></PhonePeEditorLayer></Button></>}</div></PhonePeEditorLayer>}
         {filtersOpen && config.history.showFilters && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{filters.map((filter) => <Button key={filter} variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0">{filter}</Button>)}</div>}
       </header></PhonePeEditorLayer>
       {txns.length > 0 && <PhonePeEditorLayer id="history.notice"><div className="mx-5 mb-2 rounded-md bg-muted/40 px-3 py-2 text-center text-[10px] font-semibold tracking-wide text-muted-foreground">SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div></PhonePeEditorLayer>}
@@ -584,56 +588,42 @@ export function PhonePeHistory({ settings, txns, accounts = [], previewMode = fa
             </div></PhonePeEditorLayer>
             {!monthCollapsed && <ul className="divide-y divide-border">{group.transactions.map((txn) => {
               const senderAccount = txn.fromAccountId ? accountsById.get(txn.fromAccountId) : undefined;
-              return <li key={txn.id}><PhonePeHistoryRow txn={txn} config={config} now={historyNow} {...(senderAccount ? { senderAccount } : {})} /></li>;
+              return <li key={txn.id}><PhonePeHistoryRow txn={txn} now={historyNow} {...(senderAccount ? { senderAccount } : {})} /></li>;
             })}</ul>}
           </section>;
         }) : <p className="px-5 py-16 text-center text-sm text-muted-foreground">{query || active ? "No transactions match your search." : "No saved transactions yet."}</p>}
       </PhonePeEditorLayer>
-    </main>{previewMode && settings.phonePeConfig.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}</Frame>;
+    </main>{previewMode && settings.phonePeConfig.sections.navigation && <PhonePeBottomNav settings={settings} previewMode previewHistory />}</Frame>;
 }
 
-function PhonePeHistoryRow({ txn, config, now, senderAccount }: { txn: Transaction; config: PhonePeConfig; now: number | null; senderAccount?: MyAccount }) {
-  const recipientDetails = getPhonePeHistoryRecipientDetails(txn);
-  const transferDetails = getPhonePeHistoryTransferDetails(txn, senderAccount);
-  const recipientFallback = recipientDetails.kind === "bank-account" ? getBankByName(recipientDetails.bankName ?? "") : undefined;
-  const receiverById = useBankRecord(recipientDetails.kind === "bank-account" ? recipientDetails.bankId : undefined);
-  const receiverByName = useBankRecord(recipientFallback?.id);
-  const receiverBank = receiverById ?? receiverByName ?? recipientFallback;
-  const transferFallback = getBankByName(transferDetails.bankName ?? "");
-  const transferById = useBankRecord(transferDetails.bankId);
+function PhonePeHistoryRow({ txn, now, senderAccount }: { txn: Transaction; now: number | null; senderAccount?: MyAccount }) {
+  const counterpartyBankId = txn.type === "received" ? txn.fromBankId : txn.bankId;
+  const counterpartyBankName = txn.type === "received" ? txn.fromBankName : txn.bankName;
+  const counterpartyFallback = getBankByName(counterpartyBankName ?? "");
+  const counterpartyById = useBankRecord(counterpartyBankId);
+  const counterpartyByName = useBankRecord(counterpartyFallback?.id);
+  const counterpartyBank = counterpartyById ?? counterpartyByName ?? counterpartyFallback;
+  const transferBankId = txn.type === "sent" ? txn.fromBankId || senderAccount?.bankId : txn.bankId;
+  const transferBankName = txn.type === "sent" ? txn.fromBankName || senderAccount?.bankName : txn.bankName;
+  const transferFallback = getBankByName(transferBankName ?? "");
+  const transferById = useBankRecord(transferBankId);
   const transferByName = useBankRecord(transferFallback?.id);
   const transferBank = transferById ?? transferByName ?? transferFallback;
   const timeDisplay = getPhonePeHistoryTimeDisplay(txn.createdAt, now);
-  const meta = statusMeta(txn.status);
-  const StatusIcon = txn.status === "success" ? Check : txn.status === "failed" ? CircleAlert : Clock3;
-  const presentation = getPhonePeHistoryPresentation(txn.status, txn.type);
-  const recipientBankName = recipientDetails.kind === "bank-account" ? receiverBank?.name ?? recipientDetails.bankName : undefined;
-  const transferBankName = transferBank?.name ?? transferDetails.bankName;
-  const hasRecipientLogo = recipientDetails.kind === "bank-account" && Boolean(receiverBank);
-  const columns = hasRecipientLogo ? "grid-cols-[2.75rem_minmax(0,1fr)_7rem]" : "grid-cols-[minmax(0,1fr)_7rem]";
-  return <PhonePeEditorLayer id="history.row"><Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${txn.beneficiaryName}, ${formatINR(txn.amount)}, ${meta.label}, ${txn.type === "received" ? "credited" : "debited"}, application reference ${txn.txnId}`} className={`grid min-h-[8.5rem] ${columns} items-center gap-3 px-4 py-3 hover:bg-muted/30`}>
-    {hasRecipientLogo && <PhonePeEditorLayer id="history.row.receiverLogo"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-muted"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></span></PhonePeEditorLayer>}
-    <div className="min-w-0"><PhonePeEditorLayer id="history.row.direction"><span className="block text-sm text-muted-foreground">{txn.type === "received" ? "Received from" : "Paid to"}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.recipientName"><span className="block truncate text-base font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>
-      {recipientDetails.kind === "bank-account" && config.history.showRecipientAccount && recipientDetails.maskedAccount && <PhonePeEditorLayer id="history.row.recipientAccount"><span className="block truncate text-[11px] text-muted-foreground">{recipientDetails.maskedAccount}</span></PhonePeEditorLayer>}
-      {recipientDetails.kind === "upi" && config.history.showRecipientAccount && recipientDetails.upiId && <PhonePeEditorLayer id="history.row.recipientUpiId"><span className="block truncate text-[11px] text-muted-foreground">UPI ID · {recipientDetails.upiId}</span></PhonePeEditorLayer>}
-      {recipientDetails.kind === "bank-account" && config.history.showRecipientBank && recipientBankName && <PhonePeEditorLayer id="history.row.recipientBank"><span className="block truncate text-[11px] text-muted-foreground">{recipientBankName}</span></PhonePeEditorLayer>}
-      {recipientDetails.kind === "upi" && <PhonePeEditorLayer id="history.row.paymentMethod"><span className="block truncate text-[10px] text-muted-foreground">Payment method · {recipientDetails.paymentMethod}</span></PhonePeEditorLayer>}
-      <div className="mt-1 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
-        {timeDisplay && <PhonePeEditorLayer id="history.row.date"><span className="shrink-0">{timeDisplay.kind === "relative" ? timeDisplay.text : timeDisplay.date}</span></PhonePeEditorLayer>}
-        {timeDisplay?.kind === "absolute" && <><span aria-hidden="true">·</span><PhonePeEditorLayer id="history.row.time"><span className="truncate">{timeDisplay.time}</span></PhonePeEditorLayer></>}
-      </div>
-      <PhonePeEditorLayer id="history.row.reference"><span className="mt-1 block truncate text-[10px] text-muted-foreground">App reference · {txn.txnId}</span></PhonePeEditorLayer>
-      {presentation.statusLabel && <PhonePeEditorLayer id="history.row.status"><div className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${meta.tone}`}><PhonePeEditorLayer id="history.row.statusIcon"><StatusIcon className="h-3 w-3" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.statusLabel"><span>{presentation.statusLabel}</span></PhonePeEditorLayer></div></PhonePeEditorLayer>}
+  const presentation = getPhonePeHistoryPresentation(txn.type);
+  const sourceLabel = txn.type === "received" ? "Credited to" : "Debited from";
+  const directionLabel = txn.type === "received" ? "Received from" : "Paid to";
+  const dateLabel = timeDisplay?.kind === "relative" ? timeDisplay.text : timeDisplay?.date;
+  const hasCounterpartyLogo = Boolean(counterpartyBank);
+  const columns = hasCounterpartyLogo ? "grid-cols-[3rem_minmax(0,1fr)_7.5rem]" : "grid-cols-[minmax(0,1fr)_7.5rem]";
+  return <PhonePeEditorLayer id="history.row"><Link to="/history/$txnId" params={{ txnId: txn.id }} aria-label={`${directionLabel} ${txn.beneficiaryName}, ${formatINR(txn.amount)}${dateLabel ? `, ${dateLabel}` : ""}`} className={`grid min-h-[8.5rem] ${columns} items-center gap-3 px-4 py-3 hover:bg-muted/30`}>
+    {hasCounterpartyLogo && <PhonePeEditorLayer id="history.row.receiverLogo"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-muted"><BankLogo bank={counterpartyBank} size="md" className="!rounded-full" /></span></PhonePeEditorLayer>}
+    <div className="min-w-0"><PhonePeEditorLayer id="history.row.direction"><span className="block text-sm text-muted-foreground">{directionLabel}</span></PhonePeEditorLayer><PhonePeEditorLayer id="history.row.recipientName"><span className="block truncate text-base font-medium">{txn.beneficiaryName}</span></PhonePeEditorLayer>
+      {dateLabel && <PhonePeEditorLayer id="history.row.date"><span className="mt-2 block truncate text-sm text-muted-foreground">{dateLabel}</span></PhonePeEditorLayer>}
     </div>
-    <div className="min-w-0 text-right"><PhonePeEditorLayer id="history.row.amount"><span className={`block truncate whitespace-nowrap text-base font-bold tabular-nums ${presentation.amountTone}`}>{txn.type === "received" ? "+" : "−"}{formatINR(txn.amount)}</span></PhonePeEditorLayer><div className="mt-1 flex min-w-0 flex-col items-end gap-0.5 text-[10px] leading-tight text-muted-foreground">
-      <PhonePeEditorLayer id="history.row.debitedLabel"><span className="truncate">{transferDetails.label}</span></PhonePeEditorLayer>
-      {(transferBank || transferBankName || transferDetails.maskedAccount) && <div className={`grid min-w-0 max-w-full items-center gap-1 ${transferBank ? "grid-cols-[1.5rem_minmax(0,1fr)]" : "grid-cols-1"}`}>
-        {transferBank && <PhonePeEditorLayer id="history.row.senderLogo"><BankLogo bank={transferBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer>}
-        <span className="min-w-0 text-right">
-          {transferBankName && <PhonePeEditorLayer id="history.row.senderBank"><span className="block truncate">{transferBankName}</span></PhonePeEditorLayer>}
-          {transferDetails.maskedAccount && <PhonePeEditorLayer id="history.row.senderAccount"><span className="block truncate">{transferDetails.maskedAccount}</span></PhonePeEditorLayer>}
-        </span>
-      </div>}
+    <div className="min-w-0 text-right"><PhonePeEditorLayer id="history.row.amount"><span className={`block truncate whitespace-nowrap text-base font-bold tabular-nums ${presentation.amountTone}`}>{txn.type === "received" ? "+" : ""}{formatINR(txn.amount)}</span></PhonePeEditorLayer><div className="mt-2 inline-flex max-w-full items-center justify-end gap-1 text-[11px] leading-tight text-muted-foreground">
+      <PhonePeEditorLayer id="history.row.debitedLabel"><span className="truncate">{sourceLabel}</span></PhonePeEditorLayer>
+      {transferBank && <PhonePeEditorLayer id="history.row.senderLogo"><BankLogo bank={transferBank} size="sm" className="!rounded-full" /></PhonePeEditorLayer>}
     </div></div>
   </Link></PhonePeEditorLayer>;
 }

@@ -218,6 +218,11 @@ export type Database = {
           app_reference: string | null
           beneficiary_id: string | null
           created_at: string
+          demo_created_at: string | null
+          demo_final_outcome: string | null
+          demo_finalize_at: string | null
+          demo_finalized_at: string | null
+          demo_review_required: boolean
           id: string
           note: string | null
           owner_id: string
@@ -242,6 +247,11 @@ export type Database = {
           app_reference?: string | null
           beneficiary_id?: string | null
           created_at?: string
+          demo_created_at?: string | null
+          demo_final_outcome?: string | null
+          demo_finalize_at?: string | null
+          demo_finalized_at?: string | null
+          demo_review_required?: boolean
           id?: string
           note?: string | null
           owner_id: string
@@ -265,6 +275,11 @@ export type Database = {
           app_reference?: string | null
           beneficiary_id?: string | null
           created_at?: string
+          demo_created_at?: string | null
+          demo_final_outcome?: string | null
+          demo_finalize_at?: string | null
+          demo_finalized_at?: string | null
+          demo_review_required?: boolean
           id?: string
           note?: string | null
           owner_id?: string
@@ -324,6 +339,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      finalize_due_demo_transactions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -349,6 +368,11 @@ export type Database = {
           app_reference: string | null
           beneficiary_id: string | null
           created_at: string
+          demo_created_at: string | null
+          demo_final_outcome: string | null
+          demo_finalize_at: string | null
+          demo_finalized_at: string | null
+          demo_review_required: boolean
           id: string
           note: string | null
           owner_id: string
