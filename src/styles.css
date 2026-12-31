@@ -508,6 +508,7 @@ html[data-brand-header-background="set"] .app-branding-lockup {
     radial-gradient(ellipse at 82% 18%, color-mix(in oklab, var(--pe-home-market-blue) 68%, transparent), transparent 58%),
     linear-gradient(126deg, color-mix(in oklab, var(--pe-home-market-blue) 88%, var(--pe-hero-brand)), color-mix(in oklab, var(--pe-home-market-blue) 74%, var(--pe-hero-brand)) 58%, color-mix(in oklab, var(--pe-home-market-blue) 62%, var(--pe-hero-brand)));
 }
+.phone-pe-home-actions { transform: translateY(var(--app-safe-area-top, 0px)); }
 .phone-pe-market-visual {
   position: absolute;
   z-index: 0;
