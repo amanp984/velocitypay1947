@@ -846,7 +846,7 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
         <div className="min-w-0 flex-1"><PhonePeEditorLayer id="details.support.title" screen="details"><span className="block truncate font-medium">{config.copy.supportTitle}</span></PhonePeEditorLayer></div>
         <PhonePeEditorLayer id="details.support.arrow" screen="details"><ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" /></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>}
-      <PhonePeEditorLayer id="details.disclosure" screen="details"><div className="mx-auto max-w-sm px-6 py-3 text-center text-xs leading-relaxed text-muted-foreground"><PhonePePoweredByBrand settings={settings} id="details.disclosure.brand" screen="details" /><PhonePeEditorLayer id="details.disclosure.simulation" screen="details"><span className="block font-bold">SIMULATED TRANSACTION · NOT BANK CONFIRMED</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
+      <PhonePeEditorLayer id="details.disclosure" screen="details"><div className="mx-auto max-w-sm px-6 py-3 text-center text-xs leading-relaxed text-muted-foreground"><PhonePePoweredByBrand settings={settings} id="details.disclosure.brand" screen="details" /><PhonePeEditorLayer id="details.disclosure.simulation" screen="details"><span className="block font-bold">SIMULA</span></PhonePeEditorLayer></div></PhonePeEditorLayer>
     </main>
   </Frame>;
 }
