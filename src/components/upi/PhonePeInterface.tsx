@@ -86,16 +86,16 @@ function useResponsiveEditorViewport(): PhonePeEditorViewport {
   return viewport;
 }
 
-function PhonePeEditorLayer({ id, children, screen, inline = false, className = "" }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen; inline?: boolean; className?: string }) {
+function PhonePeEditorLayer({ id, children, screen, inline = false, className = "", heroHeight }: { id: string; children: ReactNode; screen?: PhonePeEditorScreen; inline?: boolean; className?: string; heroHeight?: number }) {
   const editor = useContext(EditorContext);
   if (!editor) return <>{children}</>;
   const targetScreen = screen ?? editor.screen;
   const movable = PHONE_PE_EDITOR_LAYERS[targetScreen].find((layer) => layer.id === id)?.movable !== false;
-  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable} inline={inline} className={className}>{children}</EditorLayerItem>];
+  const rendered: ReactNode[] = [<EditorLayerItem key={id} id={id} screen={targetScreen} movable={movable} inline={inline} className={className} {...(heroHeight === undefined ? {} : { heroHeight })}>{children}</EditorLayerItem>];
   const element = resolvePhonePeEditorElement(editor.config, targetScreen, id, editor.viewport);
   for (let index = 0; index < Math.min(5, element.duplicateCount ?? 0); index += 1) {
     const duplicateId = `${id}--copy-${index + 1}`;
-    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable} inline={inline} className={className}>{children}</EditorLayerItem>);
+    rendered.push(<EditorLayerItem key={duplicateId} id={duplicateId} screen={targetScreen} movable={movable} inline={inline} className={className} {...(heroHeight === undefined ? {} : { heroHeight })}>{children}</EditorLayerItem>);
   }
   return <>{rendered}</>;
 }
@@ -123,7 +123,7 @@ function PhonePePoweredByBrand({ settings, id, screen, textClassName, imageClass
   </PhonePeEditorLayer>;
 }
 
-function EditorLayerItem({ id, children, screen, movable, inline, className = "" }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean; inline: boolean; className?: string }) {
+function EditorLayerItem({ id, children, screen, movable, inline, className = "", heroHeight }: { id: string; children: ReactNode; screen: PhonePeEditorScreen; movable: boolean; inline: boolean; className?: string; heroHeight?: number }) {
   const editor = useContext(EditorContext);
   const element = editor ? resolvePhonePeEditorElement(editor.config, screen, id, editor.viewport) : undefined;
   const [inlineEditing, setInlineEditing] = useState(false);
@@ -131,13 +131,16 @@ function EditorLayerItem({ id, children, screen, movable, inline, className = ""
   useEffect(() => setInlineText(element?.content ?? ""), [element?.content, id]);
   if (!editor || !element) return <>{children}</>;
   const baseId = id.replace(/--copy-\d+$/, "");
+  const heroButtonYOffset = element.y === undefined ? undefined : element.yUnit === "%" && heroHeight !== undefined ? element.y * heroHeight / 100 : element.y;
+  const suppressOutOfBoundsHeroButtonOffset = screen === "home" && baseId === "home.heroButton" && heroHeight !== undefined && heroButtonYOffset !== undefined && Math.abs(heroButtonYOffset) > heroHeight / 2;
+  const effectiveElementY = suppressOutOfBoundsHeroButtonOffset ? 0 : element.y ?? 0;
   const textLayer = PHONE_PE_EDITOR_LAYERS[screen].find((item) => item.id === baseId)?.kind === "text" || /^home\.action\.[a-z0-9.-]+\.label$/i.test(baseId);
   if (element.visible === false) return null;
   const style: CSSProperties = {
     position: "relative",
     boxSizing: "border-box",
     left: movable && element.x ? `${element.x}${element.xUnit ?? "px"}` : undefined,
-    top: movable && element.y ? `${element.y}${element.yUnit ?? "px"}` : undefined,
+    top: movable && element.y && !suppressOutOfBoundsHeroButtonOffset ? `${element.y}${element.yUnit ?? "px"}` : undefined,
     transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
     width: element.width ? element.widthUnit === "%" ? `${element.width}%` : `${element.width}px` : undefined,
     height: element.height !== undefined ? `${element.height}${element.heightUnit === "%" ? "%" : "px"}` : undefined,
@@ -191,7 +194,7 @@ function EditorLayerItem({ id, children, screen, movable, inline, className = ""
     const responsiveX = Boolean(parentRect?.width);
     const responsiveY = Boolean(parentRect?.height);
     const baseX = element.xUnit === "%" ? element.x ?? 0 : responsiveX ? ((element.x ?? 0) / (parentRect?.width ?? 1)) * 100 : element.x ?? 0;
-    const baseY = element.yUnit === "%" ? element.y ?? 0 : responsiveY ? ((element.y ?? 0) / (parentRect?.height ?? 1)) * 100 : element.y ?? 0;
+    const baseY = element.yUnit === "%" ? effectiveElementY : responsiveY ? (effectiveElementY / (parentRect?.height ?? 1)) * 100 : effectiveElementY;
     const nextX = baseX + (responsiveX ? ((event.clientX - lastX) / (parentRect?.width ?? 1)) * 100 : event.clientX - lastX);
     const nextY = baseY + (responsiveY ? ((event.clientY - lastY) / (parentRect?.height ?? 1)) * 100 : event.clientY - lastY);
     event.currentTarget.dataset.dragX = String(event.clientX);
@@ -348,8 +351,8 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   const homeCopy = {
     heroEyebrow: config.copy.heroEyebrow === "Switch on Auto Top-up on UPI Lite" ? DEFAULT_PHONE_PE_CONFIG.copy.heroEyebrow : config.copy.heroEyebrow,
     heroTitle: config.copy.heroTitle === "Never run out of balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroTitle : config.copy.heroTitle,
-    heroSubtitle: config.copy.heroSubtitle === "A demo balance for your everyday payments" ? DEFAULT_PHONE_PE_CONFIG.copy.heroSubtitle : config.copy.heroSubtitle,
-    heroButton: config.copy.heroButton === "Explore demo balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroButton : config.copy.heroButton,
+    heroSubtitle: ["A demo balance for your everyday payments", "Preview account and payment screens without moving money."].includes(config.copy.heroSubtitle) ? DEFAULT_PHONE_PE_CONFIG.copy.heroSubtitle : config.copy.heroSubtitle,
+    heroButton: ["Explore demo balance", "View demo balance"].includes(config.copy.heroButton) ? DEFAULT_PHONE_PE_CONFIG.copy.heroButton : config.copy.heroButton,
   };
   const motionEnabled = settings.animationsEnabled && config.layout.animationSpeed !== "none";
   const billActions = [
@@ -368,7 +371,7 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   return <Frame settings={settings} previewMode={previewMode} editorScreen="home">
     <div className={`phone-pe-home ${motionEnabled ? "" : "phone-pe-motion-off"}`}>
       {sections.home && <>
-      <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
+      <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, "--pe-home-header-height": `${config.layout.headerHeight}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
         {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
         <div className="phone-pe-market-visual" aria-hidden="true">
           <div className="phone-pe-market-grid" />
@@ -385,7 +388,7 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
             { height: 92, body: 58, delay: 1260, tone: "up" },
           ].map((candle, index) => <span key={index} className={`phone-pe-market-candle phone-pe-market-candle-${candle.tone}`} style={{ height: `${candle.height}%`, animationDelay: `${candle.delay}ms` }}><span style={{ height: `${candle.body}%` }} /></span>)}</div>
         </div>
-        <div className="relative z-10 flex items-center justify-between" style={{ minHeight: `${config.layout.headerHeight}px` }}>
+        <div className="phone-pe-hero-header relative z-10 flex items-center justify-between">
       <PhonePeEditorLayer id="home.brand" className="min-w-0 flex-1"><Link to="/" className="min-w-0 flex-1 font-semibold" aria-label={`${settings.appName} demo home`}><PhonePeBranding settings={settings} screen="home" foregroundColor="var(--primary-foreground)" /></Link></PhonePeEditorLayer>
           <div className="phone-pe-home-actions flex shrink-0 items-center gap-1">
             <PhonePeEditorLayer id="home.search"><Link to="/pay-anyone" aria-label="Search people to pay" title="Search" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.search.icon"><Search className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
@@ -393,11 +396,11 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
             <PhonePeEditorLayer id="home.help"><Button type="button" variant="ghost" size="icon" aria-label="Help" title="Help" onClick={() => toast.info(config.copy.supportDescription)} className="h-9 w-9 rounded-full text-primary-foreground hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.help.icon"><HelpCircle className="!size-5" /></PhonePeEditorLayer></Button></PhonePeEditorLayer>
           </div>
         </div>
-        <div className="relative z-10 pb-4 text-center">
+        <div className="phone-pe-hero-copy relative z-10 pb-4 text-center">
           <PhonePeEditorLayer id="home.eyebrow"><p className="phone-pe-hero-eyebrow text-sm font-semibold">{homeCopy.heroEyebrow}</p></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.title"><h1 className="mt-1 text-2xl font-bold leading-tight">{homeCopy.heroTitle}</h1></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{homeCopy.heroSubtitle}</p></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.heroButton"><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{homeCopy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.heroButton" heroHeight={config.layout.heroHeight}><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{homeCopy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
         <PhonePeEditorLayer id="home.hero.demoNotice"><p className="phone-pe-market-caption">{"\n"}</p></PhonePeEditorLayer>
       </section></PhonePeEditorLayer>

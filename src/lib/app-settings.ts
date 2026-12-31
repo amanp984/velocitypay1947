@@ -337,8 +337,8 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
   copy: {
     heroEyebrow: "\n",
     heroTitle: "Explore everyday payment tools",
-    heroSubtitle: "Preview account and payment screens without moving money.",
-    heroButton: "View demo balance",
+    heroSubtitle: "A balance for your everyday payments",
+    heroButton: "Explore balance",
     transfersTitle: "Money Transfers",
     offersTitle: "previews",
     billsTitle: "Recharge & Bills",

@@ -504,10 +504,13 @@ html[data-brand-header-background="set"] .app-branding-lockup {
 }
 
 .phone-pe-hero {
+  --pe-home-safe-header-space: max(0px, calc(28px + var(--app-safe-area-top, 0px) + var(--app-safe-area-top, 0px) - var(--pe-home-header-height, 60px)));
   background:
     radial-gradient(ellipse at 82% 18%, color-mix(in oklab, var(--pe-home-market-blue) 68%, transparent), transparent 58%),
     linear-gradient(126deg, color-mix(in oklab, var(--pe-home-market-blue) 88%, var(--pe-hero-brand)), color-mix(in oklab, var(--pe-home-market-blue) 74%, var(--pe-hero-brand)) 58%, color-mix(in oklab, var(--pe-home-market-blue) 62%, var(--pe-hero-brand)));
 }
+.phone-pe-hero-header { min-height: calc(var(--pe-home-header-height, 60px) + var(--pe-home-safe-header-space, 0px)); }
+.phone-pe-hero-copy { padding-bottom: max(0px, calc(1rem - var(--pe-home-safe-header-space, 0px))); }
 .phone-pe-home-actions { transform: translateY(var(--app-safe-area-top, 0px)); }
 .phone-pe-market-visual {
   position: absolute;
