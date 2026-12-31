@@ -486,20 +486,20 @@ const DEFAULT_NAV = [
 export function PhonePeBottomNav({ settings, previewMode = false, previewHistory = false }: { settings: AppSettings; previewMode?: boolean; previewHistory?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const config = settings.phonePeConfig;
-  const historyDark = config.history.referenceDark && (previewHistory || pathname === "/history" || pathname === "/history/");
+  const historyScreen = previewHistory || pathname === "/history" || pathname === "/history/";
   const inheritedEditor = useContext(EditorContext);
   const viewport = useResponsiveEditorViewport();
   const editor = inheritedEditor ?? customerEditorContext(config.editor, "navigation", viewport);
   if (!config.sections.navigation || (!previewMode && (pathname.startsWith("/admin") || pathname === "/pay/amount" || pathname === "/pay/pin"))) return null;
   const tabs = config.navigation.length === 5 ? config.navigation : DEFAULT_NAV;
-  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} ${historyDark ? "phone-pe-history-dark" : ""} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: historyDark ? "var(--pe-history-dark-nav)" : config.colors.background }}>
+  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} ${historyScreen ? "phone-pe-history-light" : ""} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: historyScreen ? config.history.pageBackground : config.colors.background }}>
     {tabs.map((tab, index) => {
       const defaultTab = DEFAULT_NAV.find((item) => item.id === tab.id) ?? DEFAULT_NAV[index] ?? DEFAULT_NAV[0];
       const Icon = iconComponents[tab.icon as keyof typeof iconComponents] ?? defaultTab.icon;
       const to = safeRoute(tab.to);
       const active = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
       const scan = tab.id === "scan";
-      return <PhonePeEditorLayer key={tab.id} id={`navigation.${tab.id}`} screen="navigation"><Link to={to} aria-current={active ? "page" : undefined} aria-label={tab.label} className={`phone-pe-nav-link flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center ${active ? historyDark ? "text-foreground" : "text-primary" : "text-muted-foreground"}`}>
+      return <PhonePeEditorLayer key={tab.id} id={`navigation.${tab.id}`} screen="navigation"><Link to={to} aria-current={active ? "page" : undefined} aria-label={tab.label} className={`phone-pe-nav-link flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center ${active ? historyScreen ? "text-foreground" : "text-primary" : "text-muted-foreground"}`}>
         <PhonePeEditorLayer id={`navigation.${tab.id}.icon`} screen="navigation"><span className={scan ? "phone-pe-scan-button -mt-5 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground" : "grid h-6 w-8 place-items-center"}><Icon className={scan ? "h-6 w-6" : "h-5 w-5"} /></span></PhonePeEditorLayer><PhonePeEditorLayer id={`navigation.${tab.id}.label`} screen="navigation"><span className="max-w-full truncate text-[10px] font-medium">{tab.label}</span></PhonePeEditorLayer>
       </Link></PhonePeEditorLayer>;
     })}
@@ -559,11 +559,10 @@ export function PhonePeHistory({ settings, txns, accounts = [], previewMode = fa
   };
   const filters = ["Sent", "Received", "Success", "Pending", "Processing", "Failed", "Incomplete"];
   const config = settings.phonePeConfig;
-  const historyDark = config.history.referenceDark;
-  const historyBackground = historyDark ? "var(--pe-history-dark-background)" : config.history.pageBackground;
-  const searchBackground = historyDark ? "var(--pe-history-dark-search)" : config.history.searchBackground;
+  const historyBackground = config.history.pageBackground;
+  const searchBackground = config.history.searchBackground;
   return <Frame settings={settings} previewMode={previewMode} editorScreen="history" onClickCapture={previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); } : undefined}>
-    <main className={`min-h-[100dvh] pb-28 ${historyDark ? "phone-pe-history-dark" : ""}`} style={{ backgroundColor: historyBackground }}>
+    <main className="phone-pe-history-light min-h-[100dvh] pb-28" style={{ backgroundColor: historyBackground }}>
       <PhonePeEditorLayer id="history.heading"><header className="px-4 pb-4 pt-4">
         <div className="flex min-w-0 items-center justify-between gap-2"><PhonePeEditorLayer id="history.heading.text"><h1 className="min-w-0 truncate text-2xl font-bold">{config.copy.historyTitle}</h1></PhonePeEditorLayer><div className="flex shrink-0 items-center gap-1">{config.history.showStatements && <PhonePeEditorLayer id="history.statement"><Button variant="outline" size="sm" onClick={exportRows} className="h-11 shrink-0 gap-2 rounded-full px-3 text-sm font-semibold max-[360px]:h-10 max-[360px]:px-2 max-[360px]:text-xs"><PhonePeEditorLayer id="history.statement.icon"><Download className="h-4 w-4" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.statement.label"><span>My Statements</span></PhonePeEditorLayer></Button></PhonePeEditorLayer>}{config.history.showHelp && <PhonePeEditorLayer id="history.help"><Link to="/alerts" aria-label="History help" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-muted max-[360px]:h-8 max-[360px]:w-8"><PhonePeEditorLayer id="history.help.icon"><HelpCircle className="h-6 w-6 max-[360px]:h-5 max-[360px]:w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>}</div></div>
         {config.history.showSearch && <PhonePeEditorLayer id="history.search"><div className="mt-5 flex h-14 min-w-0 items-center gap-3 rounded-full px-4" style={{ backgroundColor: searchBackground }}><PhonePeEditorLayer id="history.search.icon"><Search className="h-6 w-6 shrink-0" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.search.input"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /></PhonePeEditorLayer>{config.history.showFilters && <><span className="h-8 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="h-10 w-10 shrink-0"><PhonePeEditorLayer id="history.filter.icon"><SlidersHorizontal className="h-6 w-6" /></PhonePeEditorLayer></Button></>}</div></PhonePeEditorLayer>}

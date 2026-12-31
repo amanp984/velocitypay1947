@@ -11,9 +11,22 @@ describe("PHONE PE history and details settings", () => {
     assert.equal(config.history.showFilters, true);
     assert.equal(config.history.showMonthlyTotals, true);
     assert.equal(config.history.showStatus, true);
-    assert.equal(config.history.referenceDark, true);
+    assert.equal(config.history.pageBackground, "#ffffff");
+    assert.equal(config.history.searchBackground, "#f8f3fc");
     assert.equal(config.receipt.showSupport, true);
     assert.equal(config.receipt.showSecurityPromo, true);
+  });
+
+  it("ignores legacy dark-reference settings and keeps History surfaces light", () => {
+    const legacyConfig = {
+      ...DEFAULT_PHONE_PE_CONFIG,
+      history: { ...DEFAULT_PHONE_PE_CONFIG.history, referenceDark: true },
+    };
+    const config = normalizePhonePeConfig(legacyConfig);
+
+    assert.equal(config.history.pageBackground, "#ffffff");
+    assert.equal(config.history.searchBackground, "#f8f3fc");
+    assert.equal("referenceDark" in config.history, false);
   });
 
   it("does not imply fingerprint security is enabled", () => {
@@ -24,12 +37,11 @@ describe("PHONE PE history and details settings", () => {
   it("preserves admin-selected visibility and clamps row spacing", () => {
     const config = normalizePhonePeConfig({
       ...DEFAULT_PHONE_PE_CONFIG,
-      history: { ...DEFAULT_PHONE_PE_CONFIG.history, showHelp: false, rowPadding: 100, referenceDark: false },
+      history: { ...DEFAULT_PHONE_PE_CONFIG.history, showHelp: false, rowPadding: 100 },
       receipt: { ...DEFAULT_PHONE_PE_CONFIG.receipt, showSecurityPromo: false },
     });
     assert.equal(config.history.showHelp, false);
     assert.equal(config.history.rowPadding, 36);
-    assert.equal(config.history.referenceDark, false);
     assert.equal(config.receipt.showSecurityPromo, false);
   });
 

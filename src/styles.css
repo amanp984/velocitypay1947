@@ -140,29 +140,45 @@
 }
 
 :root {
-  --pe-history-dark-background: #050505;
-  --pe-history-dark-search: #242424;
-  --pe-history-dark-nav: #181818;
+  --pe-history-light-background: oklch(1 0 0);
+  --pe-history-light-foreground: oklch(0.18 0.02 260);
+  --pe-history-light-card: oklch(1 0 0);
+  --pe-history-light-muted: oklch(0.97 0.005 255);
+  --pe-history-light-muted-foreground: oklch(0.5 0.02 260);
+  --pe-history-light-border: oklch(0.92 0.008 260);
+  --pe-history-light-input: oklch(0.96 0.025 300);
 }
 
-.phone-pe-history-dark {
-  --background: var(--pe-history-dark-background);
-  --foreground: #f4f4f5;
-  --card: #171717;
-  --card-foreground: #f4f4f5;
-  --muted: #1b1b1b;
-  --muted-foreground: #a3a3a3;
-  --border: #282828;
-  --input: #333333;
-  --color-background: var(--pe-history-dark-background);
-  --color-foreground: #f4f4f5;
-  --color-card: #171717;
-  --color-card-foreground: #f4f4f5;
-  --color-muted: #1b1b1b;
-  --color-muted-foreground: #a3a3a3;
-  --color-border: #282828;
-  --color-input: #333333;
-  color: #f4f4f5;
+.phone-pe-history-light {
+  --background: var(--pe-history-light-background);
+  --foreground: var(--pe-history-light-foreground);
+  --card: var(--pe-history-light-card);
+  --card-foreground: var(--pe-history-light-foreground);
+  --popover: var(--pe-history-light-card);
+  --popover-foreground: var(--pe-history-light-foreground);
+  --secondary: var(--pe-history-light-muted);
+  --secondary-foreground: var(--pe-history-light-foreground);
+  --muted: var(--pe-history-light-muted);
+  --muted-foreground: var(--pe-history-light-muted-foreground);
+  --accent: var(--pe-history-light-muted);
+  --accent-foreground: var(--pe-history-light-foreground);
+  --border: var(--pe-history-light-border);
+  --input: var(--pe-history-light-input);
+  --color-background: var(--pe-history-light-background);
+  --color-foreground: var(--pe-history-light-foreground);
+  --color-card: var(--pe-history-light-card);
+  --color-card-foreground: var(--pe-history-light-foreground);
+  --color-popover: var(--pe-history-light-card);
+  --color-popover-foreground: var(--pe-history-light-foreground);
+  --color-secondary: var(--pe-history-light-muted);
+  --color-secondary-foreground: var(--pe-history-light-foreground);
+  --color-muted: var(--pe-history-light-muted);
+  --color-muted-foreground: var(--pe-history-light-muted-foreground);
+  --color-accent: var(--pe-history-light-muted);
+  --color-accent-foreground: var(--pe-history-light-foreground);
+  --color-border: var(--pe-history-light-border);
+  --color-input: var(--pe-history-light-input);
+  color: var(--pe-history-light-foreground);
 }
 
 @layer base {
