@@ -391,8 +391,6 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
         <div className="phone-pe-hero-header relative z-10 flex items-center justify-between">
       <PhonePeEditorLayer id="home.brand" className="min-w-0 flex-1"><Link to="/" className="min-w-0 flex-1 font-semibold" aria-label={`${settings.appName} demo home`}><PhonePeBranding settings={settings} screen="home" foregroundColor="var(--primary-foreground)" /></Link></PhonePeEditorLayer>
           <div className="phone-pe-home-actions flex shrink-0 items-center gap-1">
-            <PhonePeEditorLayer id="home.search"><Link to="/pay-anyone" aria-label="Search people to pay" title="Search" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.search.icon"><Search className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
-            <PhonePeEditorLayer id="home.notifications"><Link to="/alerts" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.notifications.icon"><Bell className="h-5 w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.help"><Button type="button" variant="ghost" size="icon" aria-label="Help" title="Help" onClick={() => toast.info(config.copy.supportDescription)} className="h-9 w-9 rounded-full text-primary-foreground hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.help.icon"><HelpCircle className="!size-5" /></PhonePeEditorLayer></Button></PhonePeEditorLayer>
           </div>
         </div>
