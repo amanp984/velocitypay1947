@@ -104,39 +104,40 @@
 }
 
 .dark {
-  --background: oklch(0.17 0.02 260);
-  --foreground: oklch(0.96 0.005 260);
+  --background: #0b0b0d;
+  --foreground: #ffffff;
 
-  --card: oklch(0.21 0.02 260);
-  --card-foreground: oklch(0.96 0.005 260);
+  --card: #171719;
+  --card-foreground: #ffffff;
 
-  --popover: oklch(0.21 0.02 260);
-  --popover-foreground: oklch(0.96 0.005 260);
+  --popover: #171719;
+  --popover-foreground: #ffffff;
 
-  --primary-foreground: oklch(0.99 0 0);
+  --primary-foreground: #ffffff;
 
-  --secondary: oklch(0.26 0.02 260);
-  --secondary-foreground: oklch(0.96 0.005 260);
+  --secondary: #222225;
+  --secondary-foreground: #ffffff;
 
-  --muted: oklch(0.25 0.02 260);
-  --muted-foreground: oklch(0.68 0.02 260);
+  --muted: #222225;
+  --muted-foreground: #a5a5aa;
 
-  --accent: oklch(0.28 0.03 260);
-  --accent-foreground: oklch(0.96 0.005 260);
+  --accent: #222225;
+  --accent-foreground: #ffffff;
 
   --destructive: oklch(0.6 0.22 27);
   --destructive-foreground: oklch(0.99 0 0);
 
-  --border: oklch(0.3 0.02 260);
-  --input: oklch(0.3 0.02 260);
+  --border: #303034;
+  --input: #303034;
 
-  --bank-foreground: oklch(0.99 0 0);
+  --bank-foreground: #ffffff;
 
-  --sidebar: oklch(0.19 0.02 260);
-  --sidebar-foreground: oklch(0.96 0.005 260);
-  --sidebar-accent: oklch(0.28 0.03 260);
-  --sidebar-accent-foreground: oklch(0.96 0.005 260);
-  --sidebar-border: oklch(0.3 0.02 260);
+  --sidebar: #171719;
+  --sidebar-foreground: #ffffff;
+  --sidebar-accent: #222225;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #303034;
+  --success-surface: color-mix(in oklab, var(--success) 16%, #171719);
 }
 
 :root {
@@ -179,6 +180,141 @@
   --color-border: var(--pe-history-light-border);
   --color-input: var(--pe-history-light-input);
   color: var(--pe-history-light-foreground);
+}
+
+.dark .phone-pe-page,
+.dark .phone-pe-route-content,
+.dark .paytm-page,
+.dark .paytm-route-content,
+.dark .pure-phone-page {
+  --background: #0b0b0d !important;
+  --foreground: #ffffff !important;
+  --card: #171719 !important;
+  --card-foreground: #ffffff !important;
+  --popover: #171719 !important;
+  --popover-foreground: #ffffff !important;
+  --secondary: #222225 !important;
+  --secondary-foreground: #ffffff !important;
+  --muted: #222225 !important;
+  --muted-foreground: #a5a5aa !important;
+  --accent: #222225 !important;
+  --accent-foreground: #ffffff !important;
+  --border: #303034 !important;
+  --input: #303034 !important;
+  --color-background: #0b0b0d !important;
+  --color-foreground: #ffffff !important;
+  --color-card: #171719 !important;
+  --color-card-foreground: #ffffff !important;
+  --color-popover: #171719 !important;
+  --color-popover-foreground: #ffffff !important;
+  --color-secondary: #222225 !important;
+  --color-secondary-foreground: #ffffff !important;
+  --color-muted: #222225 !important;
+  --color-muted-foreground: #a5a5aa !important;
+  --color-accent: #222225 !important;
+  --color-accent-foreground: #ffffff !important;
+  --color-border: #303034 !important;
+  --color-input: #303034 !important;
+  background-color: #0b0b0d !important;
+  color: #ffffff !important;
+}
+
+.dark .phone-pe-page main[style*="background-color"] {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+}
+
+.dark .phone-pe-page main section[style*="background-color"],
+.dark .phone-pe-page article[style*="background-color"] {
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
+}
+
+.dark .phone-pe-history-light {
+  --background: #0b0b0d !important;
+  --foreground: #ffffff !important;
+  --card: #171719 !important;
+  --card-foreground: #ffffff !important;
+  --popover: #171719 !important;
+  --popover-foreground: #ffffff !important;
+  --secondary: #222225 !important;
+  --secondary-foreground: #ffffff !important;
+  --muted: #222225 !important;
+  --muted-foreground: #a5a5aa !important;
+  --accent: #222225 !important;
+  --accent-foreground: #ffffff !important;
+  --border: #303034 !important;
+  --input: #303034 !important;
+  --color-background: #0b0b0d !important;
+  --color-foreground: #ffffff !important;
+  --color-card: #171719 !important;
+  --color-card-foreground: #ffffff !important;
+  --color-popover: #171719 !important;
+  --color-popover-foreground: #ffffff !important;
+  --color-secondary: #222225 !important;
+  --color-secondary-foreground: #ffffff !important;
+  --color-muted: #222225 !important;
+  --color-muted-foreground: #a5a5aa !important;
+  --color-accent: #222225 !important;
+  --color-accent-foreground: #ffffff !important;
+  --color-border: #303034 !important;
+  --color-input: #303034 !important;
+  background-color: #0b0b0d !important;
+  color: #ffffff !important;
+}
+
+.dark .phone-pe-history-light.phone-pe-nav {
+  background-color: #0b0b0d !important;
+}
+
+.dark .phone-pe-nav:not(.phone-pe-history-light),
+.dark .paytm-nav {
+  background-color: #0b0b0d !important;
+  color: #ffffff !important;
+  border-color: #303034 !important;
+}
+
+.dark .phone-pe-history-search {
+  background-color: #222225 !important;
+}
+
+.dark .home-int {
+  --h-bg: #0b0b0d !important;
+  --h-text: #ffffff !important;
+  --h-card: #171719 !important;
+  --h-border: #303034 !important;
+  --h-icon: #a5a5aa !important;
+}
+
+.dark .app-screen {
+  background-color: #0b0b0d !important;
+  color: #ffffff;
+}
+
+.dark .app-screen [class~="bg-white"] {
+  background-color: #171719 !important;
+  color: #ffffff !important;
+}
+
+.dark .app-screen main[style*="background"] {
+  background: #0b0b0d !important;
+  color: #ffffff !important;
+}
+
+.dark .app-screen main section[style*="background"],
+.dark .app-screen main article[style*="background"] {
+  background: #171719 !important;
+  color: #ffffff !important;
+}
+
+.dark .success-compact {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+}
+
+.dark .success-compact .success-card {
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
 }
 
 @layer base {
@@ -508,6 +644,43 @@ html[data-brand-header-background="set"] .app-branding-lockup {
   background:
     radial-gradient(ellipse at 82% 18%, color-mix(in oklab, var(--pe-home-market-blue) 68%, transparent), transparent 58%),
     linear-gradient(126deg, color-mix(in oklab, var(--pe-home-market-blue) 88%, var(--pe-hero-brand)), color-mix(in oklab, var(--pe-home-market-blue) 74%, var(--pe-hero-brand)) 58%, color-mix(in oklab, var(--pe-home-market-blue) 62%, var(--pe-hero-brand)));
+}
+.phone-pe-home-video,
+.phone-pe-home-video-poster {
+  object-fit: cover;
+  object-position: var(--phone-pe-video-mobile-position, 50% 50%);
+  transform: scale(var(--phone-pe-video-mobile-scale, 1));
+}
+.phone-pe-hero-video-text-light,
+.phone-pe-hero-video-text-light .text-primary-foreground,
+.phone-pe-hero-video-text-light .app-branding-lockup,
+.phone-pe-hero-video-text-light .phone-pe-hero-eyebrow { color: #ffffff !important; }
+.phone-pe-hero-video-text-dark,
+.phone-pe-hero-video-text-dark .text-primary-foreground,
+.phone-pe-hero-video-text-dark .app-branding-lockup,
+.phone-pe-hero-video-text-dark .phone-pe-hero-eyebrow { color: #171719 !important; }
+.phone-pe-video-playback {
+  border: 1px solid rgb(255 255 255 / 0.42);
+  background-color: rgb(0 0 0 / 0.42);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+}
+@media (min-width: 768px) {
+  .phone-pe-home-video,
+  .phone-pe-home-video-poster {
+    object-position: var(--phone-pe-video-desktop-position, 50% 50%);
+    transform: scale(var(--phone-pe-video-desktop-scale, 1));
+  }
+}
+.video-header-preview-mobile .phone-pe-home-video,
+.video-header-preview-mobile .phone-pe-home-video-poster {
+  object-position: var(--phone-pe-video-mobile-position, 50% 50%);
+  transform: scale(var(--phone-pe-video-mobile-scale, 1));
+}
+.video-header-preview-desktop .phone-pe-home-video,
+.video-header-preview-desktop .phone-pe-home-video-poster {
+  object-position: var(--phone-pe-video-desktop-position, 50% 50%);
+  transform: scale(var(--phone-pe-video-desktop-scale, 1));
 }
 .phone-pe-hero-header {
   min-height: calc(var(--pe-home-header-height, 60px) + var(--pe-home-safe-header-space, 0px));

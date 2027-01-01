@@ -45,17 +45,23 @@ export const adminCreateDemoTransactions = createServerFn({ method: "POST" })
     return { insertedCount: inserted?.length ?? 0 };
   });
 
-/** Create a one-use upload token for an image that will be publicly displayed as app branding. */
+/** Create a one-use upload token for Admin-managed app-branding images and video. */
 export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
-  .inputValidator((data: { kind: "logo" | "favicon" | "paytm-logo" | "phonepe-powered-by" | "phonepe-home-icon"; contentType: string; size?: number }) => data)
+  .inputValidator((data: { kind: "logo" | "favicon" | "paytm-logo" | "phonepe-powered-by" | "phonepe-home-icon" | "home-video" | "home-video-poster"; contentType: string; size?: number }) => data)
   .handler(async ({ data }) => {
     await assertAdmin();
-    if (data.kind !== "logo" && data.kind !== "favicon" && data.kind !== "paytm-logo" && data.kind !== "phonepe-powered-by" && data.kind !== "phonepe-home-icon") throw new Error("Unsupported branding image.");
+    if (data.kind !== "logo" && data.kind !== "favicon" && data.kind !== "paytm-logo" && data.kind !== "phonepe-powered-by" && data.kind !== "phonepe-home-icon" && data.kind !== "home-video" && data.kind !== "home-video-poster") throw new Error("Unsupported branding asset.");
     if (data.kind === "phonepe-powered-by" && (!Number.isFinite(data.size) || !data.size || data.size > 2 * 1024 * 1024)) {
       throw new Error("Choose an image smaller than 2 MB.");
     }
     if (data.kind === "phonepe-home-icon" && (!Number.isFinite(data.size) || !data.size || data.size > 8 * 1024 * 1024)) {
       throw new Error("Choose a cropped image smaller than 8 MB.");
+    }
+    if (data.kind === "home-video" && (!Number.isFinite(data.size) || !data.size || data.size > 20 * 1024 * 1024)) {
+      throw new Error("Choose a compressed MP4 or WebM video smaller than 20 MB.");
+    }
+    if (data.kind === "home-video-poster" && (!Number.isFinite(data.size) || !data.size || data.size > 2 * 1024 * 1024)) {
+      throw new Error("Choose a poster image smaller than 2 MB.");
     }
     const extensions: Record<string, string> = {
       "image/png": "png",
@@ -63,10 +69,14 @@ export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
       "image/webp": "webp",
       "image/x-icon": "ico",
       "image/vnd.microsoft.icon": "ico",
+      "video/mp4": "mp4",
+      "video/webm": "webm",
     };
     const extension = extensions[data.contentType];
-    if (!extension || ((data.kind === "phonepe-powered-by" || data.kind === "phonepe-home-icon") && data.contentType !== "image/png" && data.contentType !== "image/jpeg" && data.contentType !== "image/webp")) {
-      throw new Error(data.kind === "phonepe-powered-by" || data.kind === "phonepe-home-icon" ? "Choose a PNG, JPEG, or WebP image." : "Choose a PNG, JPEG, WebP, or ICO image.");
+    const imageContentTypes = ["image/png", "image/jpeg", "image/webp"];
+    const videoContentTypes = ["video/mp4", "video/webm"];
+    if (!extension || (data.kind === "home-video" && !videoContentTypes.includes(data.contentType)) || ((data.kind === "phonepe-powered-by" || data.kind === "phonepe-home-icon" || data.kind === "home-video-poster") && !imageContentTypes.includes(data.contentType))) {
+      throw new Error(data.kind === "home-video" ? "Choose an MP4 or WebM video." : data.kind === "phonepe-powered-by" || data.kind === "phonepe-home-icon" || data.kind === "home-video-poster" ? "Choose a PNG, JPEG, or WebP image." : "Choose a PNG, JPEG, WebP, or ICO image.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const path = `branding/${data.kind}-${crypto.randomUUID()}.${extension}`;
@@ -75,6 +85,20 @@ export const adminCreateBrandAssetUpload = createServerFn({ method: "POST" })
       .createSignedUploadUrl(path, { upsert: false });
     if (error || !signed) throw new Error("Could not prepare the branding upload.");
     return { path, token: signed.token };
+  });
+
+/** Remove only a replaced or cleared Home video or poster from private storage. */
+export const adminDeleteHomeVideoAsset = createServerFn({ method: "POST" })
+  .inputValidator((data: { path: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    if (!/^branding\/home-video-(?:poster-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|webm|png|jpg|webp)$/i.test(data.path)) {
+      throw new Error("Unsupported Home video asset path.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.storage.from("app-branding").remove([data.path]);
+    if (error) throw new Error("Could not remove the Home video asset.");
+    return { ok: true as const };
   });
 
 /** Remove a replaced or cleared PHONE PE Home icon from the existing private branding bucket. */

@@ -21,6 +21,7 @@ import {
   ReceiptText,
   CalendarClock,
   Smartphone,
+  Video,
   LogOut,
 } from "lucide-react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
@@ -46,6 +47,7 @@ import { PhonePeDesigner } from "@/components/admin/PhonePeDesigner";
 import { PhonePeHomeIconManager } from "@/components/admin/PhonePeHomeIconManager";
 import { BrandingManager } from "@/components/admin/BrandingManager";
 import { PaytmDesigner } from "@/components/admin/PaytmDesigner";
+import { VideoHeaderManager } from "@/components/admin/VideoHeaderManager";
 
 export const Route = createFileRoute("/admin/dashboard")({
   head: () => ({
@@ -67,7 +69,8 @@ export const Route = createFileRoute("/admin/dashboard")({
 
 const SECTIONS = [
   { id: "phone-pe-icons", label: "ICON WORLD – PHONE PE", icon: Smartphone, Comp: PhonePeHomeIconManager },
-  { id: "appearance", label: "Appearance & Theme", icon: Palette, Comp: AppearanceManager },
+  { id: "appearance", label: "Appearance & Night Mode", icon: Palette, Comp: AppearanceManager },
+  { id: "video-header", label: "Video Header", icon: Video, Comp: VideoHeaderManager },
   { id: "phone-pe", label: "PHONE PE", icon: Smartphone, Comp: PhonePeDesigner },
   { id: "paytm", label: "PAYTM", icon: Smartphone, Comp: PaytmDesigner },
   { id: "size-layout", label: "Size & Layout", icon: Ruler, Comp: SizeLayoutManager },

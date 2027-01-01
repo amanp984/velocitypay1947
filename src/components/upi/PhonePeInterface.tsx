@@ -16,6 +16,8 @@ import {
   House,
   Landmark,
   MapPin,
+  Pause,
+  Play,
   Search,
   Share2,
   SlidersHorizontal,
@@ -348,6 +350,45 @@ function PhonePeBranding({ settings, screen, className = "", foregroundColor }: 
 
 export function PhonePeHome({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
+  const videoHeader = settings.homeVideoHeader;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const videoSource = settings.homeVideoHeaderVideoUrl;
+  const posterSource = settings.homeVideoHeaderPosterUrl;
+  const canRenderVideo = videoHeader.enabled && Boolean(videoSource) && !videoFailed;
+  const canShowVideo = canRenderVideo;
+  const canShowPoster = videoHeader.enabled && Boolean(posterSource) && (videoFailed || !videoPlaying);
+  const hasVideoSurface = (canShowVideo && videoPlaying) || canShowPoster;
+  const videoTextContrast = videoHeader.textContrast === "dark" ? "phone-pe-hero-video-text-dark" : "phone-pe-hero-video-text-light";
+  const videoCropStyle = {
+    "--phone-pe-video-mobile-position": `${50 + videoHeader.mobile.x}% ${50 + videoHeader.mobile.y}%`,
+    "--phone-pe-video-mobile-scale": videoHeader.mobile.scale,
+    "--phone-pe-video-desktop-position": `${50 + videoHeader.desktop.x}% ${50 + videoHeader.desktop.y}%`,
+    "--phone-pe-video-desktop-scale": videoHeader.desktop.scale,
+  } as CSSProperties;
+  const videoSurfaceStyle = { ...videoCropStyle, opacity: videoPlaying ? videoHeader.videoOpacity / 100 : 0 };
+
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [videoSource, videoHeader.enabled]);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncPlayback = () => setVideoPlaying(videoHeader.enabled && videoHeader.autoplay && !reducedMotion.matches);
+    syncPlayback();
+    reducedMotion.addEventListener("change", syncPlayback);
+    return () => reducedMotion.removeEventListener("change", syncPlayback);
+  }, [videoHeader.enabled, videoHeader.autoplay]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.playbackRate = videoHeader.playbackRate;
+    if (videoPlaying && canRenderVideo) void video.play().catch(() => { setVideoFailed(true); setVideoPlaying(false); });
+    else video.pause();
+  }, [canRenderVideo, videoHeader.muted, videoHeader.playbackRate, videoPlaying, videoSource]);
+
   const homeCopy = {
     heroEyebrow: config.copy.heroEyebrow === "Switch on Auto Top-up on UPI Lite" ? DEFAULT_PHONE_PE_CONFIG.copy.heroEyebrow : config.copy.heroEyebrow,
     heroTitle: config.copy.heroTitle === "Never run out of balance" ? DEFAULT_PHONE_PE_CONFIG.copy.heroTitle : config.copy.heroTitle,
@@ -371,9 +412,13 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   return <Frame settings={settings} previewMode={previewMode} editorScreen="home">
     <div className={`phone-pe-home ${motionEnabled ? "" : "phone-pe-motion-off"}`}>
       {sections.home && <>
-      <PhonePeEditorLayer id="home.hero"><section className="phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground" style={{ minHeight: `${config.layout.heroHeight}px`, "--pe-home-header-height": `${config.layout.headerHeight}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
-        {config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
-        <div className="phone-pe-market-visual" aria-hidden="true">
+      <PhonePeEditorLayer id="home.hero"><section className={`phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground ${hasVideoSurface ? videoTextContrast : ""}`} style={{ minHeight: `${config.layout.heroHeight}px`, "--pe-home-header-height": `${config.layout.headerHeight}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
+        {canShowVideo && <video ref={videoRef} key={videoSource} src={videoSource} poster={posterSource || undefined} aria-hidden="true" autoPlay={videoPlaying} loop={videoHeader.loop} muted={videoHeader.muted} playsInline preload={videoPlaying ? "metadata" : "none"} onLoadedMetadata={(event) => { event.currentTarget.playbackRate = videoHeader.playbackRate; }} onError={() => { setVideoFailed(true); setVideoPlaying(false); }} className="phone-pe-home-video pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" style={videoSurfaceStyle} />}
+        {canShowPoster && <img src={posterSource} alt="" aria-hidden="true" className="phone-pe-home-video-poster pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" style={videoCropStyle} />}
+        {hasVideoSurface && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundColor: videoHeader.overlayColor, opacity: videoHeader.overlayOpacity / 100 }} />}
+        {hasVideoSurface && videoHeader.gradientOverlay && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={{ backgroundImage: `linear-gradient(145deg, ${videoHeader.overlayColor}00, ${videoHeader.overlayColor}99)`, opacity: videoHeader.overlayOpacity / 100 }} />}
+        {!hasVideoSurface && config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}
+        {!hasVideoSurface && <div className="phone-pe-market-visual" aria-hidden="true">
           <div className="phone-pe-market-grid" />
           <div className="phone-pe-market-line phone-pe-market-line-primary" />
           <div className="phone-pe-market-line phone-pe-market-line-secondary" />
@@ -387,10 +432,12 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
             { height: 63, body: 40, delay: 1080, tone: "up" },
             { height: 92, body: 58, delay: 1260, tone: "up" },
           ].map((candle, index) => <span key={index} className={`phone-pe-market-candle phone-pe-market-candle-${candle.tone}`} style={{ height: `${candle.height}%`, animationDelay: `${candle.delay}ms` }}><span style={{ height: `${candle.body}%` }} /></span>)}</div>
-        </div>
+        </div>}
         <div className="phone-pe-hero-header relative z-10 flex items-center justify-between">
       <PhonePeEditorLayer id="home.brand" className="min-w-0 flex-1"><Link to="/" className="min-w-0 flex-1 font-semibold" aria-label={`${settings.appName} demo home`}><PhonePeBranding settings={settings} screen="home" foregroundColor="var(--primary-foreground)" /></Link></PhonePeEditorLayer>
           <div className="phone-pe-home-actions flex shrink-0 items-center gap-1">
+            <PhonePeEditorLayer id="home.search"><Link to="/pay-anyone" aria-label="Search" title="Search" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.search.icon"><Search className="!size-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
+            <PhonePeEditorLayer id="home.notifications"><Link to="/alerts" aria-label="Notifications" title="Notifications" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.notifications.icon"><Bell className="!size-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
             <PhonePeEditorLayer id="home.help"><Button type="button" variant="ghost" size="icon" aria-label="Help" title="Help" onClick={() => toast.info(config.copy.supportDescription)} className="h-9 w-9 rounded-full text-primary-foreground hover:bg-primary-foreground/10"><PhonePeEditorLayer id="home.help.icon"><HelpCircle className="!size-5" /></PhonePeEditorLayer></Button></PhonePeEditorLayer>
           </div>
         </div>
@@ -401,6 +448,9 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
           <PhonePeEditorLayer id="home.heroButton" heroHeight={config.layout.heroHeight}><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{homeCopy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
         <PhonePeEditorLayer id="home.hero.demoNotice"><p className="phone-pe-market-caption">{"\n"}</p></PhonePeEditorLayer>
+        {videoHeader.enabled && videoSource && <button type="button" aria-label={videoPlaying ? "Pause Home background video" : "Play Home background video"} aria-pressed={videoPlaying} onClick={() => { if (videoFailed) setVideoFailed(false); setVideoPlaying((playing) => !playing); }} className="phone-pe-video-playback absolute bottom-2 left-2 z-20 inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-[10px] font-semibold">
+          {videoPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}{videoPlaying ? "Pause video" : "Play video"}
+        </button>}
       </section></PhonePeEditorLayer>
 
       {config.homeContent.transfers && <PhonePeEditorLayer id="home.transfers"><PhoneSection settings={settings} title={config.copy.transfersTitle} titleId="home.transfersTitle" actionId="home.transfers.action" actionLabel="Browse tools" actionTo="/explore">
@@ -566,7 +616,7 @@ export function PhonePeHistory({ settings, txns, accounts = [], previewMode = fa
     <main className="phone-pe-history-light min-h-[100dvh] pb-28" style={{ backgroundColor: historyBackground }}>
       <PhonePeEditorLayer id="history.heading"><header className="px-4 pb-4 pt-4">
         <div className="flex min-w-0 items-center justify-between gap-2"><PhonePeEditorLayer id="history.heading.text"><h1 className="min-w-0 truncate text-2xl font-bold">{config.copy.historyTitle}</h1></PhonePeEditorLayer><div className="flex shrink-0 items-center gap-1">{config.history.showStatements && <PhonePeEditorLayer id="history.statement"><Button variant="outline" size="sm" onClick={exportRows} className="h-11 shrink-0 gap-2 rounded-full px-3 text-sm font-semibold max-[360px]:h-10 max-[360px]:px-2 max-[360px]:text-xs"><PhonePeEditorLayer id="history.statement.icon"><Download className="h-4 w-4" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.statement.label"><span>My Statements</span></PhonePeEditorLayer></Button></PhonePeEditorLayer>}{config.history.showHelp && <PhonePeEditorLayer id="history.help"><Link to="/alerts" aria-label="History help" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-muted max-[360px]:h-8 max-[360px]:w-8"><PhonePeEditorLayer id="history.help.icon"><HelpCircle className="h-6 w-6 max-[360px]:h-5 max-[360px]:w-5" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>}</div></div>
-        {config.history.showSearch && <PhonePeEditorLayer id="history.search"><div className="mt-5 flex h-14 min-w-0 items-center gap-3 rounded-full px-4" style={{ backgroundColor: searchBackground }}><PhonePeEditorLayer id="history.search.icon"><Search className="h-6 w-6 shrink-0" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.search.input"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /></PhonePeEditorLayer>{config.history.showFilters && <><span className="h-8 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="h-10 w-10 shrink-0"><PhonePeEditorLayer id="history.filter.icon"><SlidersHorizontal className="h-6 w-6" /></PhonePeEditorLayer></Button></>}</div></PhonePeEditorLayer>}
+        {config.history.showSearch && <PhonePeEditorLayer id="history.search"><div className="phone-pe-history-search mt-5 flex h-14 min-w-0 items-center gap-3 rounded-full px-4" style={{ backgroundColor: searchBackground }}><PhonePeEditorLayer id="history.search.icon"><Search className="h-6 w-6 shrink-0" /></PhonePeEditorLayer><PhonePeEditorLayer id="history.search.input"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions" className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" /></PhonePeEditorLayer>{config.history.showFilters && <><span className="h-8 w-px shrink-0 bg-border" /><Button variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="h-10 w-10 shrink-0"><PhonePeEditorLayer id="history.filter.icon"><SlidersHorizontal className="h-6 w-6" /></PhonePeEditorLayer></Button></>}</div></PhonePeEditorLayer>}
         {filtersOpen && config.history.showFilters && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{filters.map((filter) => <Button key={filter} variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0">{filter}</Button>)}</div>}
       </header></PhonePeEditorLayer>
       {txns.length > 0 && <PhonePeEditorLayer id="history.notice"><div className="mx-5 mb-2 rounded-md bg-muted/40 px-3 py-2 text-center text-[10px] font-semibold tracking-wide text-muted-foreground">{config.history.simulationNoticeText}</div></PhonePeEditorLayer>}

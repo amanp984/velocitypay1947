@@ -154,7 +154,7 @@ function RootComponent() {
   useEffect(() => {
     if (settingsLoad.status !== "ready") return;
     const refresh = () => void refreshBrandingAssetUrls().catch((error: unknown) => {
-      console.warn("Could not refresh application branding images", error);
+      console.warn("Could not refresh application branding media", error);
     });
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();

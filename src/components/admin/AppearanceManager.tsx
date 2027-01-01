@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Sun, Moon, Save, Undo2 } from "lucide-react";
+import { Check, Loader2, Sun, Moon, Monitor, Save, Undo2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import {
   useAppSettings,
   applyTheme,
   applySettingsRecord,
+  DEFAULT_NIGHT_MODE_SCHEDULE,
   ACCENTS,
   UI_PRESETS,
   FONTS,
@@ -40,7 +41,9 @@ function settingsSaveParts(s: AppSettings): SettingsSaveParts {
     shortName: s.shortName,
     footerName: s.footerName,
     appLogoUrl: s.appLogoUrl,
+    homeVideoHeader: s.homeVideoHeader,
     uiPreset: s.uiPreset,
+      nightModeSchedule: s.nightModeSchedule,
     transactionInterface: s.transactionInterface,
     naaaviiPresetAvailable: s.naaaviiPresetAvailable,
     naaaviiConfig: s.naaaviiConfig,
@@ -114,6 +117,7 @@ export function AppearanceManager() {
   const nav = useNavigate();
 
   const [draft, setDraft] = useState<AppSettings>(saved);
+  const [previewThemeMode, setPreviewThemeMode] = useState<AppSettings["themeMode"] | null>(null);
   const [savingAll, setSavingAll] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
 
@@ -140,13 +144,20 @@ export function AppearanceManager() {
     setDraft((d) => ({ ...d, [key]: value }));
 
   useEffect(() => {
-    applyTheme(draft);
-  }, [draft]);
+    applyTheme(previewThemeMode ? {
+      ...draft,
+      themeMode: previewThemeMode,
+      nightModeSchedule: { ...draft.nightModeSchedule, enabled: false },
+    } : draft);
+  }, [draft, previewThemeMode]);
 
 
 
 
-  const discard = () => setDraft(saved);
+  const discard = () => {
+    setPreviewThemeMode(null);
+    setDraft(saved);
+  };
 
   const doSave = async () => {
     setSavingAll(true);
@@ -154,6 +165,7 @@ export function AppearanceManager() {
       const result = await save({ data: splitForSave(draft, saved) });
       if (!result) throw new Error("The settings update was not returned.");
       applySettingsRecord(result);
+      setPreviewThemeMode(null);
       setJustSaved(true);
       toast.success("✓ Settings Saved Successfully");
       setTimeout(() => {
@@ -168,28 +180,70 @@ export function AppearanceManager() {
 
   return (
     <div className="space-y-6 pb-32">
-      <SectionTitle title="Appearance & Theme" subtitle="Edit freely. Nothing is saved until you press Save Changes." />
+      <SectionTitle title="Appearance & Night Mode" subtitle="Preview updates immediately. Nothing is saved until you apply the theme." />
 
       {/* ── Mode ─────────────────────────────────────────────── */}
       <Card className="max-w-xl">
-        <p className="mb-2 text-sm font-medium">Mode</p>
-        <div className="flex gap-2">
-          {(["light", "dark"] as const).map((m) => {
-            const on = draft.themeMode === m;
+        <p className="mb-2 text-sm font-medium">Default theme preview</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {([
+            { value: "light", label: "Light Mode Preview", Icon: Sun },
+            { value: "dark", label: "Dark Mode Preview", Icon: Moon },
+            { value: "system", label: "System Default", Icon: Monitor },
+          ] as const).map(({ value, label, Icon }) => {
+            const on = draft.themeMode === value;
             return (
               <button
-                key={m}
-                onClick={() => set("themeMode", m)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
+                type="button"
+                key={value}
+                aria-pressed={on}
+                onClick={() => {
+                  setPreviewThemeMode(value);
+                  set("themeMode", value);
+                }}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium ${
                   on ? "border-primary bg-primary/10 text-primary" : "border-border"
                 }`}
               >
-                {m === "light" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                {m === "light" ? "Light" : "Dark"}
+                <Icon className="h-4 w-4" />
+                {label}
               </button>
             );
           })}
         </div>
+        <p className="mt-3 text-xs text-muted-foreground">Selecting a mode previews it now, even when a schedule is enabled. The schedule takes over after Apply Theme.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setPreviewThemeMode(null);
+            set("themeMode", "light");
+            set("nightModeSchedule", DEFAULT_NIGHT_MODE_SCHEDULE);
+          }}
+          className="mt-3 rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
+        >
+          Reset Theme
+        </button>
+      </Card>
+
+      <Card className="max-w-xl">
+        <SectionTitle title="Night Mode Schedule" subtitle="Automatically switch between dark and light using Asia/Kolkata time." />
+        <ToggleRow
+          label="Enable Night Mode"
+          value={draft.nightModeSchedule.enabled}
+          onToggle={(enabled) => {
+            setPreviewThemeMode(null);
+            set("nightModeSchedule", { ...draft.nightModeSchedule, enabled });
+          }}
+        />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Field label="Start time (Asia/Kolkata)">
+            <TextInput type="time" value={draft.nightModeSchedule.startTime} onChange={(event) => { setPreviewThemeMode(null); set("nightModeSchedule", { ...draft.nightModeSchedule, startTime: event.target.value }); }} />
+          </Field>
+          <Field label="End time (Asia/Kolkata)">
+            <TextInput type="time" value={draft.nightModeSchedule.endTime} onChange={(event) => { setPreviewThemeMode(null); set("nightModeSchedule", { ...draft.nightModeSchedule, endTime: event.target.value }); }} />
+          </Field>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Dark Mode runs from the start time until the end time, including schedules that cross midnight.</p>
       </Card>
 
       {/* ── Accent (15) ───────────────────────────────────────── */}
@@ -497,7 +551,7 @@ export function AppearanceManager() {
               <Undo2 className="h-4 w-4" /> Discard
             </button>
             <PrimaryButton onClick={doSave} disabled={!dirty || savingAll} className="px-4 py-2">
-              {savingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Changes
+              {savingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Apply Theme
             </PrimaryButton>
           </div>
         </div>

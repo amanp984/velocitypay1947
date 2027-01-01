@@ -762,7 +762,8 @@ export type HomeToggles = {
 
 export type AppSettings = {
   // First-class columns
-  themeMode: "light" | "dark";
+  themeMode: "light" | "dark" | "system";
+  nightModeSchedule: NightModeSchedule;
   accent: string;
   receiptPoweredBy: string;
   receiptFooter: string;
@@ -776,6 +777,11 @@ export type AppSettings = {
   footerName: string;
   appLogoUrl: string;
   branding: BrandingConfig;
+  homeVideoHeader: HomeVideoHeaderConfig;
+  /** Runtime-only signed URL; only homeVideoHeader.videoPath is persisted. */
+  homeVideoHeaderVideoUrl: string;
+  /** Runtime-only signed URL; only homeVideoHeader.posterPath is persisted. */
+  homeVideoHeaderPosterUrl: string;
 
   uiPreset: string;
   transactionInterface: TransactionInterfaceKey;
@@ -860,9 +866,154 @@ export type AppSettings = {
   accountVisibility: AccountVisibility;
 };
 
+export type ThemeMode = "light" | "dark" | "system";
+
+export type NightModeSchedule = {
+  enabled: boolean;
+  startTime: string;
+  endTime: string;
+  timeZone: "Asia/Kolkata";
+};
+
+export type HomeVideoCrop = {
+  scale: number;
+  x: number;
+  y: number;
+};
+
+export type HomeVideoHeaderConfig = {
+  version: 1;
+  enabled: boolean;
+  videoPath: string;
+  posterPath: string;
+  videoOpacity: number;
+  overlayOpacity: number;
+  overlayColor: string;
+  textContrast: "light" | "dark";
+  gradientOverlay: boolean;
+  autoplay: boolean;
+  loop: boolean;
+  muted: boolean;
+  playbackRate: number;
+  mobile: HomeVideoCrop;
+  desktop: HomeVideoCrop;
+};
+
+export const DEFAULT_NIGHT_MODE_SCHEDULE: NightModeSchedule = {
+  enabled: false,
+  startTime: "22:00",
+  endTime: "06:00",
+  timeZone: "Asia/Kolkata",
+};
+
+export const DEFAULT_HOME_VIDEO_HEADER_CONFIG: HomeVideoHeaderConfig = {
+  version: 1,
+  enabled: false,
+  videoPath: "",
+  posterPath: "",
+  videoOpacity: 100,
+  overlayOpacity: 32,
+  overlayColor: "#0b0b0d",
+  textContrast: "light",
+  gradientOverlay: true,
+  autoplay: true,
+  loop: true,
+  muted: true,
+  playbackRate: 1,
+  mobile: { scale: 1, x: 0, y: 0 },
+  desktop: { scale: 1, x: 0, y: 0 },
+};
+
+function normalizeHomeVideoCrop(input: unknown, fallback: HomeVideoCrop): HomeVideoCrop {
+  const source = input && typeof input === "object" && !Array.isArray(input)
+    ? input as Partial<HomeVideoCrop>
+    : {};
+  const clamp = (value: unknown, min: number, max: number, defaultValue: number) =>
+    typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : defaultValue;
+  return {
+    scale: clamp(source.scale, 1, 3, fallback.scale),
+    x: clamp(source.x, -50, 50, fallback.x),
+    y: clamp(source.y, -50, 50, fallback.y),
+  };
+}
+
+export function normalizeHomeVideoHeaderConfig(input?: Partial<HomeVideoHeaderConfig> | null): HomeVideoHeaderConfig {
+  const source = input ?? {};
+  const videoPath = typeof source.videoPath === "string"
+    && /^branding\/home-video-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|webm)$/i.test(source.videoPath)
+    ? source.videoPath
+    : "";
+  const posterPath = typeof source.posterPath === "string"
+    && /^branding\/home-video-poster-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/i.test(source.posterPath)
+    ? source.posterPath
+    : "";
+  const validColor = typeof source.overlayColor === "string" && /^#[0-9a-fA-F]{6}$/.test(source.overlayColor)
+    ? source.overlayColor
+    : DEFAULT_HOME_VIDEO_HEADER_CONFIG.overlayColor;
+  const clamp = (value: unknown, min: number, max: number, fallback: number) =>
+    typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  const rates = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  return {
+    version: 1,
+    enabled: source.enabled === true,
+    videoPath,
+    posterPath,
+    videoOpacity: clamp(source.videoOpacity, 0, 100, DEFAULT_HOME_VIDEO_HEADER_CONFIG.videoOpacity),
+    overlayOpacity: clamp(source.overlayOpacity, 0, 100, DEFAULT_HOME_VIDEO_HEADER_CONFIG.overlayOpacity),
+    overlayColor: validColor,
+    textContrast: source.textContrast === "dark" ? "dark" : "light",
+    gradientOverlay: source.gradientOverlay !== false,
+    autoplay: source.autoplay !== false,
+    loop: source.loop !== false,
+    muted: source.muted !== false,
+    playbackRate: typeof source.playbackRate === "number" && rates.includes(source.playbackRate) ? source.playbackRate : 1,
+    mobile: normalizeHomeVideoCrop(source.mobile, DEFAULT_HOME_VIDEO_HEADER_CONFIG.mobile),
+    desktop: normalizeHomeVideoCrop(source.desktop, DEFAULT_HOME_VIDEO_HEADER_CONFIG.desktop),
+  };
+}
+
+function isValidClockTime(value: unknown): value is string {
+  return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+export function normalizeNightModeSchedule(input?: Partial<NightModeSchedule> | null): NightModeSchedule {
+  const source = input ?? {};
+  return {
+    enabled: source.enabled === true,
+    startTime: isValidClockTime(source.startTime) ? source.startTime : DEFAULT_NIGHT_MODE_SCHEDULE.startTime,
+    endTime: isValidClockTime(source.endTime) ? source.endTime : DEFAULT_NIGHT_MODE_SCHEDULE.endTime,
+    timeZone: "Asia/Kolkata",
+  };
+}
+
+export function resolveThemeMode(
+  mode: ThemeMode,
+  schedule: NightModeSchedule,
+  now: Date,
+  systemPrefersDark: boolean,
+): "light" | "dark" {
+  if (!schedule.enabled) return mode === "system" ? (systemPrefersDark ? "dark" : "light") : mode;
+
+  const start = Number(schedule.startTime.slice(0, 2)) * 60 + Number(schedule.startTime.slice(3, 5));
+  const end = Number(schedule.endTime.slice(0, 2)) * 60 + Number(schedule.endTime.slice(3, 5));
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value);
+  const minute = Number(parts.find((part) => part.type === "minute")?.value);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return "light";
+  const current = hour * 60 + minute;
+  const isNight = start === end || (start < end ? current >= start && current < end : current >= start || current < end);
+  return isNight ? "dark" : "light";
+}
+
 
 const DEFAULTS: AppSettings = {
   themeMode: "light",
+  nightModeSchedule: DEFAULT_NIGHT_MODE_SCHEDULE,
   accent: "green",
   receiptPoweredBy: "Powered by UPI",
   receiptFooter: "This is a system generated receipt.",
@@ -875,6 +1026,9 @@ const DEFAULTS: AppSettings = {
   footerName: DEFAULT_APP_NAME,
   appLogoUrl: "",
   branding: DEFAULT_BRANDING_CONFIG,
+  homeVideoHeader: DEFAULT_HOME_VIDEO_HEADER_CONFIG,
+  homeVideoHeaderVideoUrl: "",
+  homeVideoHeaderPosterUrl: "",
 
   uiPreset: "classic",
   transactionInterface: DEFAULT_TRANSACTION_INTERFACE,
@@ -1021,7 +1175,7 @@ export function buildBrandingSettingsPatch(settings: Pick<AppSettings, "appName"
 function mapSettings(r: DBSettings): AppSettings {
   const base: AppSettings = {
     ...DEFAULTS,
-    themeMode: r.theme_mode === "dark" ? "dark" : "light",
+    themeMode: r.theme_mode === "dark" ? "dark" : r.theme_mode === "system" ? "system" : "light",
     accent: r.accent || DEFAULTS.accent,
     receiptPoweredBy: r.receipt_powered_by,
     receiptFooter: r.receipt_footer,
@@ -1035,6 +1189,9 @@ function mapSettings(r: DBSettings): AppSettings {
   const merged = mergeDeep(base, extras);
   merged.appName = typeof merged.appName === "string" ? merged.appName.slice(0, 48) : DEFAULT_APP_NAME;
   merged.appLogoUrl = typeof merged.appLogoUrl === "string" ? merged.appLogoUrl.slice(0, 2048) : "";
+  merged.homeVideoHeader = normalizeHomeVideoHeaderConfig(merged.homeVideoHeader);
+  merged.homeVideoHeaderVideoUrl = "";
+  merged.homeVideoHeaderPosterUrl = "";
   merged.homeConfig = normalizeHomeConfig(merged.homeConfig);
   merged.successConfig = normalizeSuccessConfig(merged.successConfig);
   merged.detailsConfig = normalizeDetailsConfig(merged.detailsConfig);
@@ -1048,6 +1205,7 @@ function mapSettings(r: DBSettings): AppSettings {
   merged.receiptInt = normalizeReceiptInt(merged.receiptInt);
   merged.sizeLayout = normalizeSizeLayout(merged.sizeLayout);
   merged.accountVisibility = normalizeAccountVisibility(merged.accountVisibility);
+  merged.nightModeSchedule = normalizeNightModeSchedule(merged.nightModeSchedule);
   merged.naaaviiConfig = normalizeNaaaviiConfig(merged.naaaviiConfig);
   merged.purePhoneStyleConfig = normalizePurePhoneStyleConfig(merged.purePhoneStyleConfig);
   merged.phonePeConfig = normalizePhonePeConfig(merged.phonePeConfig);
@@ -1080,8 +1238,47 @@ const SPEED_MULT: Record<AppSettings["animationSpeed"], string> = {
   slow: "1.6",
 };
 
+let activeAppearanceSettings: AppSettings | null = null;
+let appearanceRefreshInterval: number | null = null;
+let systemColorScheme: MediaQueryList | null = null;
+let lastResolvedThemeMode: "light" | "dark" | null = null;
+let appearanceVisibilityListenerStarted = false;
+
+function getResolvedTheme(settings: AppSettings) {
+  return resolveThemeMode(
+    settings.themeMode,
+    normalizeNightModeSchedule(settings.nightModeSchedule),
+    new Date(),
+    systemColorScheme?.matches ?? false,
+  );
+}
+
+function refreshAppearanceModeIfNeeded() {
+  if (!activeAppearanceSettings) return;
+  if (getResolvedTheme(activeAppearanceSettings) !== lastResolvedThemeMode) {
+    applyTheme(activeAppearanceSettings);
+  }
+}
+
 export function applyTheme(s: AppSettings) {
   if (!isBrowser) return;
+  activeAppearanceSettings = s;
+  if (!appearanceVisibilityListenerStarted) {
+    document.addEventListener("visibilitychange", refreshAppearanceModeIfNeeded);
+    appearanceVisibilityListenerStarted = true;
+  }
+  if (!systemColorScheme && typeof window.matchMedia === "function") {
+    systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+    systemColorScheme.addEventListener("change", refreshAppearanceModeIfNeeded);
+  }
+  if (s.nightModeSchedule.enabled && appearanceRefreshInterval === null) {
+    appearanceRefreshInterval = window.setInterval(refreshAppearanceModeIfNeeded, 60_000);
+  } else if (!s.nightModeSchedule.enabled && appearanceRefreshInterval !== null) {
+    window.clearInterval(appearanceRefreshInterval);
+    appearanceRefreshInterval = null;
+  }
+  const resolvedThemeMode = getResolvedTheme(s);
+  lastResolvedThemeMode = resolvedThemeMode;
   const root = document.documentElement;
   const naaavii = s.uiPreset === "naaavii";
   const purePhone = s.uiPreset === "pure-phone-style";
@@ -1096,7 +1293,9 @@ export function applyTheme(s: AppSettings) {
   root.dataset.transactionInterface = s.transactionInterface;
   root.dataset.textScale = s.textScale;
   root.dataset.listDensity = s.listDensity;
-  root.classList.toggle("dark", s.themeMode === "dark");
+  root.classList.toggle("dark", resolvedThemeMode === "dark");
+  root.dataset.themeMode = s.themeMode;
+  root.dataset.resolvedTheme = resolvedThemeMode;
 
   const textScale = (value: AppSettings["textScale"]) => value === "small" ? 0.875 : value === "large" ? 1.125 : 1;
   const presetTextScale = naaavii ? textScale(naaaviiConfig.textScale) : 1;
@@ -1132,7 +1331,7 @@ export function applyTheme(s: AppSettings) {
   root.style.setProperty("--sidebar-primary", appBrandColor);
   root.style.setProperty("--accent", appBrandColor);
 
-  if ((naaavii || purePhone || phonePe || paytm) && (s.themeMode === "light" || paytm)) {
+  if ((naaavii || purePhone || phonePe || paytm) && resolvedThemeMode === "light") {
     const bg = phonePe ? phonePeConfig.colors.background : paytm ? paytmConfig.colors.background : purePhone ? purePhoneConfig.backgroundColor : naaaviiConfig.background;
     root.style.setProperty("--background", bg);
     const neutralText = paytm ? paytmConfig.colors.text : purePhone ? "oklch(0.22 0.015 295)" : "oklch(0.19 0.015 155)";
@@ -1155,8 +1354,8 @@ export function applyTheme(s: AppSettings) {
     root.style.setProperty("--radius-button", s.buttonRadiusOverride || buttonRadius);
   } else {
     for (const variable of ["--background", "--foreground", "--card", "--card-foreground", "--secondary", "--muted", "--muted-foreground", "--border", "--input", "--success", "--success-surface"]) root.style.removeProperty(variable);
-    if (s.backgroundOverride) root.style.setProperty("--background", s.backgroundOverride); else root.style.removeProperty("--background");
-    if (s.cardOverride) root.style.setProperty("--card", s.cardOverride); else root.style.removeProperty("--card");
+    if (resolvedThemeMode === "light" && s.backgroundOverride) root.style.setProperty("--background", s.backgroundOverride); else root.style.removeProperty("--background");
+    if (resolvedThemeMode === "light" && s.cardOverride) root.style.setProperty("--card", s.cardOverride); else root.style.removeProperty("--card");
     if (s.errorColor) root.style.setProperty("--destructive", s.errorColor); else root.style.removeProperty("--destructive");
   }
 
@@ -1241,6 +1440,7 @@ export function applyTheme(s: AppSettings) {
 
 async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSettings> {
   const branding = normalizeBrandingConfig(settings.branding);
+  const homeVideoHeader = normalizeHomeVideoHeaderConfig(settings.homeVideoHeader);
   const phonePeConfig = normalizePhonePeConfig(settings.phonePeConfig);
   const paytmConfig = normalizePaytmConfig(settings.paytmConfig);
   let appLogoUrl = settings.appLogoUrl;
@@ -1251,6 +1451,8 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
     phonePeConfig.homeIcons[id] ? settings.phonePeHomeIconUrls[id] ?? "" : "",
   ])) as Record<PhonePeHomeIconId, string>;
   let paytmLogoUrl = paytmConfig.branding.logoUrl;
+  let homeVideoHeaderVideoUrl = homeVideoHeader.videoPath ? settings.homeVideoHeaderVideoUrl : "";
+  let homeVideoHeaderPosterUrl = homeVideoHeader.posterPath ? settings.homeVideoHeaderPosterUrl : "";
   const bucket = supabase.storage.from("app-branding");
   if (branding.logoPath) {
     try {
@@ -1294,6 +1496,22 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
       // Keep the last signed URL if the storage service is temporarily unavailable.
     }
   }
+  if (homeVideoHeader.videoPath) {
+    try {
+      const { data } = await bucket.createSignedUrl(homeVideoHeader.videoPath, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) homeVideoHeaderVideoUrl = data.signedUrl;
+    } catch {
+      // Keep the previous signed URL if storage temporarily cannot refresh this video.
+    }
+  }
+  if (homeVideoHeader.posterPath) {
+    try {
+      const { data } = await bucket.createSignedUrl(homeVideoHeader.posterPath, 60 * 60 * 24 * 7);
+      if (data?.signedUrl) homeVideoHeaderPosterUrl = data.signedUrl;
+    } catch {
+      // Keep the previous signed URL if storage temporarily cannot refresh this poster.
+    }
+  }
   return {
     ...settings,
     appLogoUrl,
@@ -1302,6 +1520,9 @@ async function resolveBrandingAssetUrls(settings: AppSettings): Promise<AppSetti
     phonePePoweredByImageUrl,
     phonePeHomeIconUrls,
     paytmConfig: { ...paytmConfig, branding: { ...paytmConfig.branding, logoUrl: paytmLogoUrl } },
+    homeVideoHeader,
+    homeVideoHeaderVideoUrl,
+    homeVideoHeaderPosterUrl,
   };
 }
 
@@ -1312,7 +1533,9 @@ export async function refreshBrandingAssetUrls() {
     || refreshed.branding.faviconUrl !== _settings.branding.faviconUrl
     || refreshed.phonePePoweredByImageUrl !== _settings.phonePePoweredByImageUrl
     || PHONE_PE_HOME_ICON_IDS.some((id) => refreshed.phonePeHomeIconUrls[id] !== _settings.phonePeHomeIconUrls[id])
-    || refreshed.paytmConfig.branding.logoUrl !== _settings.paytmConfig.branding.logoUrl) {
+    || refreshed.paytmConfig.branding.logoUrl !== _settings.paytmConfig.branding.logoUrl
+    || refreshed.homeVideoHeaderVideoUrl !== _settings.homeVideoHeaderVideoUrl
+    || refreshed.homeVideoHeaderPosterUrl !== _settings.homeVideoHeaderPosterUrl) {
     setLocal(refreshed);
   }
 }

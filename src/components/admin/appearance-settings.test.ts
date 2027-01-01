@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getSettings } from "@/lib/app-settings";
+import { DEFAULT_HOME_VIDEO_HEADER_CONFIG, getSettings, normalizeHomeVideoHeaderConfig, resolveThemeMode, type HomeVideoHeaderConfig, type NightModeSchedule } from "@/lib/app-settings";
 import { splitForSave } from "./AppearanceManager";
 
 describe("independent saved appearance and transaction settings", () => {
@@ -10,6 +10,65 @@ describe("independent saved appearance and transaction settings", () => {
 
     assert.deepEqual(patch.core, { theme_mode: "dark", accent: "purple" });
     assert.deepEqual(patch.extras, {});
+  });
+
+  it("persists System Default and the optional Asia/Kolkata night schedule", () => {
+    const baseline = getSettings();
+    const schedule: NightModeSchedule = {
+      ...baseline.nightModeSchedule,
+      enabled: true,
+      startTime: "21:30",
+      endTime: "06:15",
+    };
+    const patch = splitForSave({ ...baseline, themeMode: "system", nightModeSchedule: schedule }, baseline);
+
+    assert.deepEqual(patch.core, { theme_mode: "system" });
+    assert.deepEqual(patch.extras, { nightModeSchedule: schedule });
+  });
+
+  it("switches on the Asia/Kolkata schedule across midnight and follows the system when unscheduled", () => {
+    const schedule: NightModeSchedule = { enabled: true, startTime: "22:00", endTime: "06:00", timeZone: "Asia/Kolkata" };
+    assert.equal(resolveThemeMode("light", schedule, new Date("2027-01-01T16:30:00.000Z"), false), "dark");
+    assert.equal(resolveThemeMode("light", schedule, new Date("2027-01-01T20:30:00.000Z"), false), "dark");
+    assert.equal(resolveThemeMode("light", schedule, new Date("2027-01-01T06:00:00.000Z"), false), "light");
+    assert.equal(resolveThemeMode("system", { ...schedule, enabled: false }, new Date("2027-01-01T12:00:00.000Z"), true), "dark");
+    assert.equal(resolveThemeMode("system", { ...schedule, enabled: false }, new Date("2027-01-01T12:00:00.000Z"), false), "light");
+  });
+
+  it("persists only Home video storage paths and normalizes responsive crop bounds", () => {
+    const baseline = getSettings();
+    const videoConfig: HomeVideoHeaderConfig = {
+      ...DEFAULT_HOME_VIDEO_HEADER_CONFIG,
+      enabled: true,
+      videoPath: "branding/home-video-11111111-2222-4333-8444-555555555555.mp4",
+      posterPath: "branding/home-video-poster-11111111-2222-4333-8444-555555555555.webp",
+    };
+    const draft = {
+      ...baseline,
+      homeVideoHeader: videoConfig,
+      homeVideoHeaderVideoUrl: "https://storage.example/signed-video-url",
+      homeVideoHeaderPosterUrl: "https://storage.example/signed-poster-url",
+    };
+    const patch = splitForSave(draft, baseline);
+
+    assert.deepEqual(Object.keys(patch.extras), ["homeVideoHeader"]);
+    assert.equal(JSON.stringify(patch.extras).includes("signed-video-url"), false);
+    assert.equal(JSON.stringify(patch.extras).includes("signed-poster-url"), false);
+    const normalized = normalizeHomeVideoHeaderConfig({ ...videoConfig, mobile: { scale: 9, x: -80, y: 80 } });
+    assert.deepEqual(normalized.mobile, { scale: 3, x: -50, y: 50 });
+  });
+
+  it("keeps Home video media as storage paths and defaults to muted looping playback", () => {
+    const config = normalizeHomeVideoHeaderConfig({
+      ...DEFAULT_HOME_VIDEO_HEADER_CONFIG,
+      videoPath: "data:video/mp4;base64,not-a-storage-path",
+      posterPath: "https://example.test/poster.webp",
+    });
+    assert.equal(config.videoPath, "");
+    assert.equal(config.posterPath, "");
+    assert.equal(config.autoplay, true);
+    assert.equal(config.loop, true);
+    assert.equal(config.muted, true);
   });
 
   it("saves CLASSIC transaction selection without replacing global appearance", () => {

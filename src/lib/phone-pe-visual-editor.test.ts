@@ -136,13 +136,10 @@ describe("PHONE PE visual editor layout", () => {
     const homeIds = new Set(PHONE_PE_EDITOR_LAYERS.home.map((layer) => layer.id));
     const navigationIds = new Set(PHONE_PE_EDITOR_LAYERS.navigation.map((layer) => layer.id));
     for (const id of [
-      "home.help", "home.help.icon", "home.hero.demoNotice", "home.promo.disclosure",
+      "home.search", "home.search.icon", "home.notifications", "home.notifications.icon", "home.help", "home.help.icon", "home.hero.demoNotice", "home.promo.disclosure",
       "home.bill.mobile.icon", "home.bill.rent.icon", "home.bill.electricity.icon", "home.bill.loan.icon",
       "home.bills.simDelivery.icon", "home.bills.simDelivery", "home.bills.simDelivery.title", "home.bills.simDelivery.notice", "home.bills.simDelivery.moreLabel",
     ]) assert.ok(homeIds.has(id), `missing Home editor layer: ${id}`);
-    for (const id of ["home.search", "home.search.icon", "home.notifications", "home.notifications.icon"]) {
-      assert.ok(!homeIds.has(id), `removed Home hero shortcut is still registered: ${id}`);
-    }
     assert.ok(navigationIds.has("navigation.search"));
     assert.ok(navigationIds.has("navigation.alerts"));
     assert.ok(!homeIds.has("home.bill.other.icon"));
