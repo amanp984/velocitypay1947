@@ -321,7 +321,7 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
 
 function applicationReferenceLabel(config: PhonePeConfig): string {
   return config.receipt.labels.transactionId === "Demo Transaction ID"
-    ? "Application transaction reference"
+    ? "PhonePe transaction reference"
     : config.receipt.labels.transactionId;
 }
 
