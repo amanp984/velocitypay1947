@@ -45,6 +45,16 @@ describe("PHONE PE history and details settings", () => {
     assert.equal(config.receipt.showSecurityPromo, false);
   });
 
+  it("preserves the Admin-edited S1 History notice when settings are normalized", () => {
+    const notice = "Admin-edited simulated transaction notice";
+    const config = normalizePhonePeConfig({
+      ...DEFAULT_PHONE_PE_CONFIG,
+      history: { ...DEFAULT_PHONE_PE_CONFIG.history, simulationNoticeText: notice },
+    });
+
+    assert.equal(config.history.simulationNoticeText, notice);
+  });
+
   it("retains the complete security disclaimer for the detail screen", () => {
     const copy = "Biometric payments are not enabled in this demo. Check your device settings for available security options.";
     const config = normalizePhonePeConfig({

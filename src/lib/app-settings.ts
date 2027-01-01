@@ -152,6 +152,7 @@ export type PhonePeHistoryConfig = {
   showSearch: boolean;
   showFilters: boolean;
   showSimulationNotice: boolean;
+  simulationNoticeText: string;
   showMonthlyTotals: boolean;
   showStatus: boolean;
   showRecipientAccount: boolean;
@@ -305,6 +306,7 @@ export const DEFAULT_PHONE_PE_CONFIG: PhonePeConfig = {
     showSearch: true,
     showFilters: true,
     showSimulationNotice: true,
+    simulationNoticeText: "SIMULATED TRANSACTIONS · NOT BANK CONFIRMED",
     showMonthlyTotals: true,
     showStatus: true,
     showRecipientAccount: true,
@@ -496,6 +498,9 @@ export function normalizePhonePeConfig(input?: Partial<PhonePeConfig> | null): P
       showSearch: history.showSearch !== false,
       showFilters: history.showFilters !== false,
       showSimulationNotice: history.showSimulationNotice !== false,
+      simulationNoticeText: typeof history.simulationNoticeText === "string" && history.simulationNoticeText.trim()
+        ? history.simulationNoticeText.trim().slice(0, 160)
+        : DEFAULT_PHONE_PE_CONFIG.history.simulationNoticeText,
       showMonthlyTotals: history.showMonthlyTotals !== false,
       showStatus: history.showStatus !== false,
       showRecipientAccount: history.showRecipientAccount !== false,
