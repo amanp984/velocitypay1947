@@ -109,9 +109,11 @@ describe("PHONE PE visual editor layout", () => {
       "details.action.split.icon", "details.action.split.label",
       "details.action.share.icon", "details.action.share.label",
       "details.support.icon", "details.support.title", "details.support.arrow",
-      "details.disclosure.brand", "details.disclosure.simulation",
+      "details.disclosure.brand",
     ];
     for (const id of requiredIds) assert.ok(detailIds.has(id), `missing detail editor layer: ${id}`);
+    assert.ok(!detailIds.has("details.disclosure.simulation"));
+    assert.equal(isRequiredPhonePeDisclosure("details.disclosure.simulation"), false);
     assert.ok(!detailIds.has("details.account.number"));
     for (const removedId of [
       "details.dateTime.label", "details.dateTime.value",

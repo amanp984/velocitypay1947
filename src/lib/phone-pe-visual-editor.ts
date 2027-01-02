@@ -11,7 +11,6 @@ const REQUIRED_DISCLOSURES = new Set([
   "history.notice",
   "details.header",
   "details.disclosure",
-  "details.disclosure.simulation",
   "success.banner",
   "success.disclosure",
   "receipt.card",
@@ -231,7 +230,6 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "details.support.icon", label: "Support icon", kind: "content" },
     { id: "details.support.arrow", label: "Support arrow", kind: "content" },
     { id: "details.disclosure.brand", label: "Application footer brand", kind: "content" },
-    { id: "details.disclosure.simulation", label: "Simulation disclosure", kind: "text" },
   ],
   success: [
     { id: "success.banner", label: "Payment result header", kind: "section" },
