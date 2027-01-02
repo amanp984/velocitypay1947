@@ -5,7 +5,6 @@ export const PHONE_PE_EDITOR_VIEWPORTS = ["smallMobile", "standardMobile", "larg
 export type PhonePeEditorViewport = (typeof PHONE_PE_EDITOR_VIEWPORTS)[number];
 
 const REQUIRED_DISCLOSURES = new Set([
-  "home.disclosure",
   "home.hero.demoNotice",
   "home.promo.disclosure",
   "history.notice",
@@ -97,7 +96,6 @@ export const PHONE_PE_EDITOR_LAYERS: Record<PhonePeEditorScreen, PhonePeEditorLa
     { id: "home.bills", label: "Recharge and bills", kind: "section" },
     { id: "home.loans", label: "Loans", kind: "section" },
     { id: "home.metals", label: "Metals", kind: "section" },
-    { id: "home.disclosure", label: "Demo disclosure", kind: "text" },
     { id: "home.transfersTitle", label: "Money transfer heading", kind: "text" },
     { id: "home.transfers.action", label: "Transfer section action", kind: "text" },
     { id: "home.offersTitle", label: "Offers heading", kind: "text" },

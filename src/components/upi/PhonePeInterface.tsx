@@ -507,7 +507,6 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
         <Link to="/explore" className="mt-3 flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5 text-sm shadow-card"><PhonePeEditorLayer id="home.loans.moreLabel"><span>Explore simulated financial tools</span></PhonePeEditorLayer><ChevronRight className="h-4 w-4" /></Link>
       </PhoneSection></PhonePeEditorLayer>}
 
-      <PhonePeEditorLayer id="home.disclosure"><p className="px-5 py-5 text-center text-[11px] text-muted-foreground">Demo interface · no actual bank or UPI transfers</p></PhonePeEditorLayer>
     </>}
     </div>
     {previewMode && config.sections.navigation && <PhonePeBottomNav settings={settings} previewMode />}

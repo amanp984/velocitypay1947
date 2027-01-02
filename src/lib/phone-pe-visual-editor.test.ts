@@ -148,15 +148,12 @@ describe("PHONE PE visual editor layout", () => {
     assert.ok(!homeIds.has("home.bill.other.label"));
   });
 
-  it("keeps simulated-payment disclosure layers visible, locked, and uneditable", () => {
-    const config = normalizePhonePeEditor({
-      elements: { home: { "home.disclosure": { visible: false, locked: false, content: "" } } },
-    });
-    const disclosure = resolvePhonePeEditorElement(config, "home", "home.disclosure");
-    assert.equal(isRequiredPhonePeDisclosure("home.disclosure"), true);
-    assert.equal(disclosure.visible, true);
-    assert.equal(disclosure.locked, true);
-    assert.equal(setPhonePeEditorElement(config, "home", "home.disclosure", { visible: false, content: "" }), config);
+  it("omits the personal-use Home footer while keeping its Admin layer unregistered", () => {
+    assert.ok(!PHONE_PE_EDITOR_LAYERS.home.some((layer) => layer.id === "home.disclosure"));
+    assert.equal(isRequiredPhonePeDisclosure("home.disclosure"), false);
+    assert.equal(isRequiredPhonePeDisclosure("history.notice"), true);
+    assert.equal(isRequiredPhonePeDisclosure("success.disclosure"), true);
+    assert.equal(isRequiredPhonePeDisclosure("receipt.disclosure"), true);
   });
 
   it("keeps Home promotion disclosures visible and uneditable", () => {
