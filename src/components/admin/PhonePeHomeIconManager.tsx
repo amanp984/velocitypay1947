@@ -23,6 +23,44 @@ type PendingIconChange =
   | { kind: "remove" };
 type PendingIconMap = Partial<Record<PhonePeHomeIconId, PendingIconChange>>;
 const CROP_SIZE = 192;
+const UNSAFE_SVG_ELEMENTS = new Set([
+  "script", "foreignobject", "iframe", "object", "embed", "image", "audio", "video",
+  "style", "link", "animate", "animatemotion", "animatetransform", "set", "feimage",
+]);
+
+async function preparePhonePeHomeIconSource(file: File): Promise<File> {
+  if (file.type !== "image/svg+xml") return file;
+
+  const document = new DOMParser().parseFromString(await file.text(), "image/svg+xml");
+  const root = document.documentElement;
+  if (document.doctype || document.querySelector("parsererror") || root.localName.toLowerCase() !== "svg") {
+    throw new Error("This SVG file is not valid.");
+  }
+
+  for (const element of [root, ...Array.from(root.querySelectorAll("*"))]) {
+    if (UNSAFE_SVG_ELEMENTS.has(element.localName.toLowerCase())) {
+      element.remove();
+      continue;
+    }
+    for (const attribute of Array.from(element.attributes)) {
+      const name = attribute.name.toLowerCase();
+      const value = attribute.value.trim();
+      const externalUrl = Array.from(value.matchAll(/url\(([^)]*)\)/gi)).some((match) => !/^url\(\s*["']?#[-\w.:]+["']?\s*\)$/i.test(match[0]));
+      if (
+        name.startsWith("on")
+        || name === "src"
+        || ((name === "href" || name.endsWith(":href")) && !value.startsWith("#"))
+        || externalUrl
+        || (name === "style" && /@import|expression\s*\(|javascript\s*:|behavior\s*:|-moz-binding/i.test(value))
+      ) {
+        element.removeAttribute(attribute.name);
+      }
+    }
+  }
+
+  const sanitized = new XMLSerializer().serializeToString(root);
+  return new File([sanitized], file.name || "home-icon.svg", { type: "image/svg+xml" });
+}
 
 export function PhonePeHomeIconManager() {
   const saved = useAppSettings();
@@ -174,7 +212,7 @@ export function PhonePeHomeIconManager() {
             title="ICON WORLD – PHONE PE"
             subtitle="Manage every PHONE PE Home service illustration. Cropped files are saved in the existing private branding storage."
           />
-          <p className="mb-4 text-xs text-muted-foreground">PNG, JPG, JPEG, or WebP · Source image up to 8 MB · Changes appear in the live Home preview before saving.</p>
+          <p className="mb-4 text-xs text-muted-foreground">PNG, JPG, JPEG, WebP, or SVG · Source image up to 8 MB · SVG files are converted to PNG before saving.</p>
           {Array.from(new Set(PHONE_PE_HOME_ICON_OPTIONS.map((item) => item.group))).map((group) => (
             <section key={group} className="mb-5 last:mb-0">
               <h3 className="mb-2 border-b border-border pb-2 text-sm font-semibold">{group}</h3>
@@ -264,6 +302,7 @@ function PhonePeHomeIconCard({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [failedImageUrl, setFailedImageUrl] = useState("");
   const showImage = Boolean(imageUrl);
   const isPending = Boolean(change);
 
@@ -274,26 +313,33 @@ function PhonePeHomeIconCard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
-  const pickFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const pickFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
     if (!isAllowedPhonePeHomeIcon(file)) {
-      const supported = ["image/png", "image/jpeg", "image/webp"].includes(file.type);
-      toast.error(supported ? "Choose an image up to 8 MB." : "Choose a PNG, JPG, JPEG, or WebP image.");
+      const supported = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(file.type);
+      toast.error(supported ? "Choose an image up to 8 MB." : "Choose a PNG, JPG, JPEG, WebP, or SVG image.");
       return;
     }
-    setSourceFile(file);
-    onCropOpen(true);
+    try {
+      setSourceFile(await preparePhonePeHomeIconSource(file));
+      onCropOpen(true);
+    } catch {
+      toast.error("This SVG contains unsupported or unsafe content. Choose another icon.");
+    }
   };
 
+  const imageUnavailable = change?.kind !== "remove" && Boolean((hasSavedImage && !imageUrl) || (imageUrl && failedImageUrl === imageUrl));
   const status = change?.kind === "remove"
     ? "Removal not saved yet"
-    : change?.kind === "upload"
-      ? "Crop ready · not saved yet"
-      : hasSavedImage
-        ? "Saved image"
-        : "Using built-in illustration";
+    : imageUnavailable
+      ? change?.kind === "upload" ? "Preview unavailable" : "Saved image unavailable"
+      : change?.kind === "upload"
+        ? "Crop ready · not saved yet"
+        : hasSavedImage
+          ? "Saved image"
+          : "Using built-in illustration";
   const isTargetIconGroup = option.group === "Money Transfers" || option.group === "Recharge & Bills";
   const showBillContainer = option.group === "Recharge & Bills";
   const thumbnailFrameClass = showImage && isTargetIconGroup
@@ -308,7 +354,7 @@ function PhonePeHomeIconCard({
     <Card className="min-w-0 space-y-3 p-3">
     <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3">
       <div className={`grid size-14 shrink-0 place-items-center overflow-hidden ${thumbnailFrameClass}`}>
-        {showImage ? <img src={imageUrl} alt={`${label} preview`} width={56} height={56} loading="lazy" decoding="async" className={`size-full object-cover ${option.shape === "circle" ? "rounded-full" : "rounded-xl"}`} /> : <span className="px-1 text-center text-[9px] text-muted-foreground">Default icon</span>}
+        {showImage && !imageUnavailable ? <img src={imageUrl} alt={`${label} preview`} width={56} height={56} loading="lazy" decoding="async" onError={() => setFailedImageUrl(imageUrl)} className={`size-full object-contain ${option.shape === "circle" ? "rounded-full" : "rounded-xl"}`} /> : <span className="px-1 text-center text-[9px] text-muted-foreground">{imageUnavailable ? "Image unavailable" : "Default icon"}</span>}
       </div>
       <div className="min-w-0">
         <h4 className="truncate text-sm font-semibold" title={label}>{label}</h4>
@@ -321,7 +367,7 @@ function PhonePeHomeIconCard({
       ref={inputRef}
       type="file"
       aria-label={`Upload image for ${label}`}
-      accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+      accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg"
       className="sr-only"
       disabled={disabled}
       onChange={pickFile}
@@ -434,6 +480,7 @@ function PhonePeHomeIconCropEditor({
       const crop = getPhonePeHomeIconCropGeometry(naturalSize.width, naturalSize.height, zoom, offsetRef.current, CROP_SIZE);
       if (!crop) throw new Error("The source image dimensions are invalid.");
       context.clearRect(0, 0, canvas.width, canvas.height);
+      // Only the sanitized, cropped PNG is uploaded; raw SVG markup is never persisted.
       context.drawImage(image, crop.sourceX, crop.sourceY, crop.sourceSize, crop.sourceSize, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not create the cropped icon.")), "image/png");

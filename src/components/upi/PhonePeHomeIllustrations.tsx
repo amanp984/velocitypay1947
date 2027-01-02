@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { PhonePeHomeIconCropShape } from "@/lib/phonepe-home-icons";
 
 export type PhonePeHomeIllustrationKind =
@@ -24,23 +24,29 @@ type PhonePeHomeImageProps = {
   url: string;
   shape: PhonePeHomeIconCropShape;
   className: string;
+  fallback: ReactNode;
   testId?: string;
 };
 
-export function PhonePeHomeImage({ url, shape, className, testId }: PhonePeHomeImageProps) {
+export function PhonePeHomeImage({ url, shape, className, fallback, testId }: PhonePeHomeImageProps) {
+  const [failedUrl, setFailedUrl] = useState("");
+  const imageFailed = failedUrl === url;
   return <span className={`relative block shrink-0 overflow-hidden ${shape === "circle" ? "rounded-full" : "rounded-xl"} ${className}`.trim()}>
-    <img
-      src={url}
-      alt=""
-      aria-hidden="true"
-      width={96}
-      height={96}
-      {...(testId ? { "data-testid": testId } : {})}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      className="absolute inset-0 h-full w-full object-cover"
-    />
+    {imageFailed
+      ? <span {...(testId ? { "data-testid": `${testId}-fallback` } : {})}>{fallback}</span>
+      : <img
+        src={url}
+        alt=""
+        aria-hidden="true"
+        width={96}
+        height={96}
+        {...(testId ? { "data-testid": testId } : {})}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={() => setFailedUrl(url)}
+        className="absolute inset-0 h-full w-full object-contain"
+      />}
   </span>;
 }
 
@@ -89,6 +95,7 @@ export function PhonePeHomeIllustration({ kind, className, imageUrl, cropShape =
       url={imageUrl}
       shape={cropShape}
       className={className ?? ""}
+      fallback={<PhonePeHomeIllustration kind={kind} className={className ?? ""} />}
       {...(imageTestId ? { testId: imageTestId } : {})}
     />;
   }

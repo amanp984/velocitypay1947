@@ -11,14 +11,15 @@ import {
 } from "./phonepe-home-icons";
 
 describe("PHONE PE Home service icon assets", () => {
-  it("accepts PNG, JPEG and WebP files within the upload limit only", () => {
-    for (const type of ["image/png", "image/jpeg", "image/webp"]) {
+  it("accepts PNG, JPEG, WebP and SVG source files within the upload limit only", () => {
+    for (const type of ["image/png", "image/jpeg", "image/webp", "image/svg+xml"]) {
       assert.equal(isAllowedPhonePeHomeIcon({ type, size: 1 }), true);
       assert.equal(isAllowedPhonePeHomeIcon({ type, size: PHONE_PE_HOME_ICON_MAX_BYTES }), true);
       assert.equal(isAllowedPhonePeHomeIcon({ type, size: PHONE_PE_HOME_ICON_MAX_BYTES + 1 }), false);
     }
     assert.equal(isAllowedPhonePeHomeIcon({ type: "image/gif", size: 1 }), false);
     assert.equal(isAllowedPhonePeHomeIcon({ type: "image/png", size: 0 }), false);
+    assert.equal(isAllowedPhonePeHomeIcon({ type: "image/svg+xml", size: PHONE_PE_HOME_ICON_MAX_BYTES + 1 }), false);
   });
 
   it("keeps icon paths scoped to the existing PHONE PE branding folder", () => {
@@ -26,6 +27,7 @@ describe("PHONE PE Home service icon assets", () => {
     assert.equal(normalizePhonePeHomeIconPath(path), path);
     assert.equal(normalizePhonePeHomeIconPath("branding/phonepe-powered-by-11111111-2222-4333-8444-555555555555.png"), "");
     assert.equal(normalizePhonePeHomeIconPath("https://example.invalid/icon.png"), "");
+    assert.equal(normalizePhonePeHomeIconPath("branding/phonepe-home-icon-11111111-2222-4333-8444-555555555555.svg"), "");
   });
 
   it("normalizes independent icon paths for every current Home service", () => {

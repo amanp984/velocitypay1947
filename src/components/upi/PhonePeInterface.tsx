@@ -295,6 +295,7 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
     "--pe-radius": `${layout.cardRadius}px`,
     "--pe-button-radius": `${layout.buttonRadius}px`,
     "--pe-gap": `${layout.sectionSpacing}px`,
+    "--pe-nav-height": `${layout.navHeight}px`,
     "--pe-font-size": `${typography.fontSize}px`,
     "--pe-icon-size": `${typography.iconSize}px`,
     "--pe-motion": layout.animationSpeed === "none" ? "0ms" : layout.animationSpeed === "fast" ? "120ms" : layout.animationSpeed === "slow" ? "360ms" : "220ms",
@@ -331,9 +332,10 @@ function Frame({ settings, children, previewMode = false, editorScreen = "home",
   const responsiveViewport = useResponsiveEditorViewport();
   const editor = inheritedEditor ?? customerEditorContext(config.editor, editorScreen, responsiveViewport);
   const adminEditing = inheritedEditor?.editable === true;
+  const homeScroll = editorScreen === "home" && !previewMode && !adminEditing;
   const viewportWidth: Record<PhonePeEditorViewport, number> = { smallMobile: 320, standardMobile: 390, largeMobile: 430, tablet: 768, desktop: 1024 };
   const stopPreviewLinks: React.MouseEventHandler<HTMLDivElement> | undefined = previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); onClickCapture?.(event); } : onClickCapture;
-  return <PhonePeEditorProvider value={editor}><div className={`app-screen ${previewMode ? "app-screen-preview" : ""} phone-pe-page mx-auto min-h-screen w-full ${adminEditing ? "" : "max-w-md"} ${previewMode ? "" : editorScreen === "details" ? "pb-safe" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config), maxWidth: adminEditing ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div></PhonePeEditorProvider>;
+  return <PhonePeEditorProvider value={editor}><div className={`app-screen ${previewMode ? "app-screen-preview" : ""} ${homeScroll ? "phone-pe-home-scroll" : ""} phone-pe-page mx-auto min-h-screen w-full ${adminEditing ? "" : "max-w-md"} ${previewMode ? "" : editorScreen === "details" ? "pb-safe" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config), maxWidth: adminEditing ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div></PhonePeEditorProvider>;
 }
 
 function PhonePeBranding({ settings, screen, className = "", foregroundColor }: { settings: AppSettings; screen: PhonePeEditorScreen; className?: string; foregroundColor?: string }) {
@@ -517,7 +519,7 @@ function TransferAction({ action, settings }: { action: PhonePeAction; settings:
 
 function PhonePeHomeAsset({ url, shape, testId, className, children }: { url: string; shape: "circle" | "rounded-square"; testId?: string; className: string; children: React.ReactNode }) {
   if (!url) return children;
-  return <PhonePeHomeImage url={url} shape={shape} className={className} {...(testId ? { testId } : {})} />;
+  return <PhonePeHomeImage url={url} shape={shape} className={className} fallback={children} {...(testId ? { testId } : {})} />;
 }
 
 function PhoneSection({ settings, title, titleId, actionId, actionLabel, actionTo, compact = false, children }: { settings: AppSettings; title: string; titleId: string; actionId?: string; actionLabel?: string; actionTo?: AppRoute; compact?: boolean; children: React.ReactNode }) {

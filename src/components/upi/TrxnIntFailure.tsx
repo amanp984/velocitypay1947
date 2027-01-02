@@ -420,7 +420,7 @@ export function TrxnIntFailure({
   }
 
   return (
-    <main className={`app-screen ${previewMode ? "app-screen-preview" : "min-h-[100dvh]"} flex w-full justify-center`} style={{ background: style.bg, color: style.textColor, fontSize: style.bodySize }}>
+    <main className={`app-screen trxn-int-failure ${previewMode ? "app-screen-preview" : "min-h-[100dvh]"} flex w-full justify-center`} style={{ background: style.bg, color: style.textColor, fontSize: style.bodySize }}>
       <div className={`w-full max-w-md ${previewMode ? "pb-6" : "pb-8"}`} style={{ fontFamily: bodyFont }}>
         {header}
         <div className="grid px-4 py-4" style={{ gap: style.spacing }}>

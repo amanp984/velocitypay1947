@@ -107,4 +107,8 @@
 - [x] Reconstruct PHONE PE transaction Details from the latest reference while preserving saved recipient data, masked accounts, application-owned references, and the simulation notice
 - [x] Add individually selectable Details editor layers and verify History, Details, and success-view recipient consistency at 320–1280px without writes or generated screenshots
 - [ ] Verify prompt-82 Admin demo creation in a password-authenticated session and exercise pending-state refresh/restart plus Android behavior when the app/device is available
+- [x] Unify dark theme tokens across Home presets, make fixed navigation non-overlapping, and correct PHONE PE Home contrast
+- [x] Support safe SVG-to-PNG icon uploads, aspect-preserving Home display, failed-image fallback, and reload verification for eight saved icons
+- [ ] Verify PHONE PE Admin icon replacement/save round-trip in a password-authenticated session; the Admin gate prevented end-to-end testing
+- [ ] Resolve the automatic `/favicon.ico` 404 without creating or editing an icon; this request explicitly forbids visual asset changes
 - [ ] Complete the PHONE PE Home Help shortcut destination after the owner identifies an existing Help screen; verify the safe-area behavior on an Android device if provided

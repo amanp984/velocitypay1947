@@ -45,7 +45,7 @@ export function PaymentResultScreen({
     <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-[100dvh] w-full flex justify-center bg-background`}>
       <div className="flex min-h-[100dvh] w-full max-w-md flex-col animate-screen-in">
         {/* Status hero — flat, tinted, no celebratory styling */}
-        <div className="pt-safe" style={{ backgroundColor: ui.tint }}>
+        <div className="payment-result-hero pt-safe" style={{ backgroundColor: ui.tint }}>
           <AppBrandingLockup settings={settings} background={false} className="mx-auto max-w-md" />
           <div className="screen-pad py-8 text-center">
             <div

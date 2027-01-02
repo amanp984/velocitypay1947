@@ -454,14 +454,14 @@ function TemplateGPay({ txn, settings, cfg, previewMode }: TplProps) {
       <div className="w-full max-w-md min-h-[100dvh] flex flex-col animate-screen-in">
         <div className="px-6 pb-6 pt-0 text-center">
           <AppBrandingLockup settings={settings} background={false} />
-          <div className="mx-auto h-20 w-20 rounded-full bg-white shadow-md grid place-items-center">
+          <div className="success-gpay-check mx-auto h-20 w-20 rounded-full bg-white shadow-md grid place-items-center">
             <Check className="h-10 w-10" style={{ color: "#1a73e8" }} strokeWidth={3} />
           </div>
           <h1 className="mt-4 text-xl font-semibold">{settings.successMessage}</h1>
           {s.dateTime && <div className="mt-1 text-xs text-muted-foreground">{time} · {date}</div>}
           <SimulationDisclosure txn={txn} className="mt-3 px-5 text-muted-foreground" />
         </div>
-        <div className="mx-5 rounded-3xl bg-white shadow-sm p-6 text-center">
+        <div className="success-gpay-card mx-5 rounded-3xl bg-white shadow-sm p-6 text-center">
           {s.paidTo && <div className="text-sm text-muted-foreground">Paid to</div>}
           {s.paidTo && <div className="mt-1 text-lg font-semibold">{txn.beneficiaryName}</div>}
           {s.amount && <div className="mt-3 text-4xl font-bold">{formatINR(txn.amount)}</div>}
@@ -471,7 +471,7 @@ function TemplateGPay({ txn, settings, cfg, previewMode }: TplProps) {
             </div>
           )}
         </div>
-        <div className="mx-5 mt-4 rounded-3xl bg-white shadow-sm p-5 space-y-3 text-sm">
+        <div className="success-gpay-card mx-5 mt-4 rounded-3xl bg-white shadow-sm p-5 space-y-3 text-sm">
           {s.fromAccount && (
             <div className="flex items-center gap-2">
               <BankLogo bank={getBank(txn.fromBankId)} size="sm" />

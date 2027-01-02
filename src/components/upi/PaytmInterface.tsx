@@ -204,7 +204,7 @@ function HomeOfferCarousel({ content, previewMode }: { content: string; previewM
   const offers = content.split("|").map((label) => label.trim()).filter(Boolean);
   return <div className="no-scrollbar flex h-full w-max items-stretch gap-2">
     {offers.map((offer, index) => {
-      const card = <span className="flex h-full min-w-[240px] max-w-[280px] items-center rounded-2xl border border-border/70 bg-card/80 px-3 py-2 text-xs font-semibold leading-snug shadow-sm">{offer}</span>;
+      const card = <span className="paytm-home-offer-card flex h-full min-w-[240px] max-w-[280px] items-center rounded-2xl border border-border/70 bg-card/80 px-3 py-2 text-xs font-semibold leading-snug shadow-sm">{offer}</span>;
       return previewMode
         ? <span key={`${index}-${offer}`} className="h-full">{card}</span>
         : <Link key={`${index}-${offer}`} to="/explore" className="h-full">{card}</Link>;
@@ -305,7 +305,7 @@ export function PaytmPreviewCanvas({
   const previewTxn: Transaction = transaction ?? {
     id: "paytm-preview-only", amount: 845, type: "sent", status: screen === "failed" ? "failed" : screen === "pending" ? "pending" : "success", beneficiaryName: "Preview recipient", accountNumber: "0000123456", bankId: "", bankName: "Preview bank", utr: "TEST-REFERENCE", txnId: "TEST-TRANSACTION", createdAt: 1_798_848_000_000,
   };
-  return <div ref={canvasRef} data-testid="paytm-preview-canvas" onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} className={`paytm-page relative mx-auto ${previewMode ? "h-[min(74dvh,740px)] min-h-[500px] rounded-[1.7rem] border-4 border-foreground/80 shadow-card" : isHome ? "h-[1450px] min-h-[1450px] max-w-md" : "h-[min(92dvh,960px)] min-h-[720px] max-w-md"} w-full ${isHome && !previewMode ? "overflow-visible" : "overflow-hidden"}`} style={{ ...rootStyle, ...(previewMode ? { width: `${previewWidth}px`, maxWidth: "none", transform: `scale(${zoom / 100})`, transformOrigin: "top center" } : {}) }}>
+  return <div ref={canvasRef} data-testid="paytm-preview-canvas" data-paytm-screen={screen} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} className={`paytm-page relative mx-auto ${previewMode ? "h-[min(74dvh,740px)] min-h-[500px] rounded-[1.7rem] border-4 border-foreground/80 shadow-card" : isHome ? "h-[1450px] min-h-[1450px] max-w-md" : "h-[min(92dvh,960px)] min-h-[720px] max-w-md"} w-full ${isHome && !previewMode ? "overflow-visible" : "overflow-hidden"}`} style={{ ...rootStyle, ...(previewMode ? { width: `${previewWidth}px`, maxWidth: "none", transform: `scale(${zoom / 100})`, transformOrigin: "top center" } : {}) }}>
     {previewMode && <div className="pointer-events-none absolute inset-x-0 top-0 z-[100] bg-black/75 px-2 py-1 text-center text-[9px] font-bold tracking-wide text-white">ADMIN PREVIEW · TEST DATA ONLY · NOT BANK CONFIRMED</div>}
     {layers.map((layer) => {
       if (!layer.visible) return null;
@@ -326,25 +326,27 @@ export function PaytmPreviewCanvas({
           : homeCategories ? <HomeCategoryChips content={layer.content} previewMode={previewMode} />
           : homePromo ? <HomeOfferCarousel content={layer.content} previewMode={previewMode} />
           : isHome && layer.id === "home.postpaid" ? <span className="flex min-w-0 flex-col items-start gap-1 text-left leading-tight"><span className="font-bold">{content.split("|")[0] ?? content}</span><span className="text-[10px] font-medium opacity-70">{content.split("|")[1] ?? ""}</span></span>
-          : homeShortcut ? <span className="flex min-w-0 flex-col items-center justify-center gap-1.5 text-center leading-tight"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${config.colors.accent} 12%, white)`, color: config.colors.accent }}><Icon name={layer.iconName} size={layer.iconSize} /></span><span className="max-w-full break-words">{content}</span></span>
+          : homeShortcut ? <span className="flex min-w-0 flex-col items-center justify-center gap-1.5 text-center leading-tight"><span className="paytm-home-shortcut-icon grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${config.colors.accent} 12%, white)`, color: config.colors.accent }}><Icon name={layer.iconName} size={layer.iconSize} /></span><span className="max-w-full break-words">{content}</span></span>
           : isHome && layer.id === "home.profile" ? <span className="flex min-w-0 items-center justify-center truncate text-center">{content}</span>
-          : isHome && layer.id === "home.notification" ? <span className="grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${config.colors.accent} 12%, white)`, color: config.colors.accent }}><Icon name={layer.iconName} size={18} /></span>
+          : isHome && layer.id === "home.notification" ? <span className="paytm-home-notification-icon grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${config.colors.accent} 12%, white)`, color: config.colors.accent }}><Icon name={layer.iconName} size={18} /></span>
           : isHome && layer.id === "home.billsViewAll" ? <span className="flex items-center justify-end gap-1 text-primary"><span>{content}</span><Icon name="ArrowRight" size={12} /></span>
           : <span className="flex min-w-0 items-center justify-center gap-1.5 break-words leading-tight">
             {(layer.kind === "button" || layer.kind === "field") && <Icon name={layer.iconName} size={Math.min(18, layer.iconSize)} />}
             {content}
           </span>;
       const requiredDisclosure = isRequiredPaytmDisclosure(layer.id);
-      const className = `absolute flex items-center ${homeCategories || homePromo ? "justify-start overflow-x-auto overflow-y-hidden no-scrollbar" : "overflow-hidden"} border ${layer.kind === "field" ? "border-solid" : "border-transparent"} ${onSelect && !layer.locked && !requiredDisclosure ? "cursor-move touch-none" : ""} ${active ? "outline outline-2 outline-offset-1 outline-primary" : ""}`;
+      const className = `paytm-layer absolute flex items-center ${homeShortcut ? "paytm-home-shortcut" : ""} ${homeCategories || homePromo ? "justify-start overflow-x-auto overflow-y-hidden no-scrollbar" : "overflow-hidden"} border ${layer.kind === "field" ? "border-solid" : "border-transparent"} ${onSelect && !layer.locked && !requiredDisclosure ? "cursor-move touch-none" : ""} ${active ? "outline outline-2 outline-offset-1 outline-primary" : ""}`;
       const style = layerStyle(layer, settings, screen);
       const renderedInner = inlineEditingId === layer.id && editableText
         ? <input autoFocus aria-label={`Edit ${layer.label}`} value={layer.content} onPointerDown={(event) => event.stopPropagation()} onChange={(event) => onInlineTextChange?.(layer.id, event.target.value)} onBlur={() => setInlineEditingId(null)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); event.currentTarget.blur(); } }} className="absolute inset-0 z-20 h-full w-full rounded-sm border border-primary bg-card px-1 text-current outline-hidden" />
         : inner;
       const sharedContent = <>{renderedInner}{active && onPointerDown && !layer.locked && !requiredDisclosure && <button type="button" aria-label={`Drag ${layer.label}`} onPointerDown={(event) => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); onPointerDown(layer.id, event); }} className="absolute left-0 top-0 z-30 grid h-5 w-5 place-items-center rounded-br-md bg-primary text-[11px] font-bold text-primary-foreground" style={{ cursor: "move" }}><Move className="h-3 w-3" /></button>}{active && onResizePointerDown && !layer.locked && !requiredDisclosure && <button type="button" aria-label={`Resize ${layer.label}`} onPointerDown={(event) => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); onResizePointerDown(layer.id, event); }} className="absolute bottom-0 right-0 z-30 h-4 w-4 cursor-nwse-resize rounded-tl-md bg-primary text-primary-foreground"><span className="sr-only">Resize</span></button>}</>;
-      if (layer.to && !onSelect && !previewMode) return <Link key={layer.id} to={layer.to} data-testid={`paytm-layer-${layer.id}`} className={className} style={style}>{sharedContent}</Link>;
+      if (layer.to && !onSelect && !previewMode) return <Link key={layer.id} to={layer.to} data-testid={`paytm-layer-${layer.id}`} data-paytm-layer-kind={layer.kind} data-paytm-layer-id={layer.id} className={className} style={style}>{sharedContent}</Link>;
       return <div
         key={layer.id}
         data-testid={`paytm-layer-${layer.id}`}
+        data-paytm-layer-kind={layer.kind}
+        data-paytm-layer-id={layer.id}
         role={onSelect && inlineEditingId !== layer.id ? "button" : undefined}
         tabIndex={onSelect && inlineEditingId !== layer.id ? 0 : undefined}
         aria-label={onSelect ? layer.label : undefined}
@@ -364,7 +366,7 @@ export function PaytmHomeScreen({ settings }: { settings: AppSettings }) {
   const accounts = useAccounts();
   const primary = accounts.find((account) => account.isPrimary) ?? accounts[0];
   const balanceValue = primary ? `${formatINR(primary.balance)} · demo` : "No demo balance linked";
-  return <main className="paytm-page mx-auto min-h-[1450px] max-w-md pb-28" style={{ backgroundColor: settings.paytmConfig.colors.background }}>
+  return <main className="paytm-page paytm-home-scroll mx-auto min-h-[1450px] max-w-md pb-28" style={{ backgroundColor: settings.paytmConfig.colors.background, "--paytm-nav-height": `${settings.paytmConfig.layout.navHeight}px` } as CSSProperties}>
     <PaytmPreviewCanvas settings={settings} screen="home" previewMode={false} balanceValue={balanceValue} customerName={primary?.holderName ?? "Account holder"} accountName={primary?.bankName ?? "No linked account"} accountNumber={primary ? maskAccount(primary.accountNumber) : "—"} accountBankName={primary?.bankName ?? ""} />
     <Link to="/scan" className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg"><QrCode className="h-4 w-4" />Scan QR</Link>
     <div className="sr-only" aria-live="polite">Current demo balance: {balanceValue}</div>

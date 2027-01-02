@@ -30,7 +30,7 @@ export type PhonePeHomeIconGroup = (typeof PHONE_PE_HOME_ICON_OPTIONS)[number]["
 export const PHONE_PE_HOME_ICON_IDS: readonly PhonePeHomeIconId[] = PHONE_PE_HOME_ICON_OPTIONS.map((item) => item.id);
 export const PHONE_PE_HOME_ICON_MAX_BYTES = 8 * 1024 * 1024;
 
-const PHONE_PE_HOME_ICON_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const PHONE_PE_HOME_ICON_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/svg+xml"]);
 const PHONE_PE_HOME_ICON_PATH = /^branding\/phonepe-home-icon-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/i;
 
 export const DEFAULT_PHONE_PE_HOME_ICON_PATHS = Object.fromEntries(

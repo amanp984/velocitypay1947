@@ -83,24 +83,24 @@ export function TrxnIntHistory({ settings, txns, presetKey, previewMode = false 
   });
   const groups = groupTransactionsByMonth(filtered);
 
-  return <div className={`app-screen ${previewMode ? "app-screen-preview" : ""} min-h-screen w-full flex justify-center`} style={{ backgroundColor: style.bg, color: style.textColor }}>
-    <main className="min-h-screen w-full max-w-md pb-28" style={{ backgroundColor: style.bg, fontFamily: fontFamily(style.titleFont), fontSize: style.bodySize }}>
-      <header className="px-4 pb-4 pt-0" style={{ backgroundColor: style.headerBg }}>
+  return <div className={`app-screen trxn-int-history ${previewMode ? "app-screen-preview" : ""} min-h-screen w-full flex justify-center`} style={{ backgroundColor: style.bg, color: style.textColor }}>
+    <main className="trxn-int-history-main min-h-screen w-full max-w-md pb-28" style={{ backgroundColor: style.bg, fontFamily: fontFamily(style.titleFont), fontSize: style.bodySize }}>
+      <header className="trxn-int-history-header px-4 pb-4 pt-0" style={{ backgroundColor: style.headerBg }}>
         <AppBrandingLockup settings={settings} background={false} foregroundColor={style.textColor} className="mb-2" />
         <div className="flex items-center justify-between gap-3">
           <h1 className="min-w-0 text-xl font-bold">{settings.screens.labels.historyTitle || "History"}</h1>
           <Button variant="outline" size="sm" onClick={() => exportTransactions(filtered)} className="shrink-0" style={{ borderColor: style.accent, color: style.accent }}>My Statements <Download className="h-4 w-4" /></Button>
         </div>
-        <label className="mt-4 flex items-center gap-2 rounded-md border px-3" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}55` }}>
+        <label className="trxn-int-history-search mt-4 flex items-center gap-2 rounded-md border px-3" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}55` }}>
           <Search className="h-4 w-4 shrink-0" style={{ color: style.mutedColor }} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={settings.screens.labels.searchPlaceholder || "Search transactions"} aria-label="Search transactions" className="h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
           <Button type="button" variant="ghost" size="icon" aria-label="Filter transactions" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="shrink-0" style={{ color: style.accent }}><SlidersHorizontal className="h-4 w-4" /></Button>
         </label>
-        {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{FILTERS.map((filter) => <Button key={filter} type="button" variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className="shrink-0" style={active === filter ? { backgroundColor: style.accent, borderColor: style.accent } : { borderColor: `${style.mutedColor}55`, color: style.textColor }}>{filter}</Button>)}</div>}
+        {filtersOpen && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">{FILTERS.map((filter) => <Button key={filter} type="button" variant={active === filter ? "default" : "outline"} size="sm" onClick={() => setActive(active === filter ? null : filter)} className={`trxn-int-history-filter shrink-0 ${active === filter ? "is-active" : ""}`} style={active === filter ? { backgroundColor: style.accent, borderColor: style.accent } : { borderColor: `${style.mutedColor}55`, color: style.textColor }}>{filter}</Button>)}</div>}
       </header>
-      {txns.length > 0 && <div className="border-y px-4 py-2 text-[10px] font-semibold" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}33`, color: style.mutedColor }}>SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div>}
-      {groups.length === 0 ? <p className="px-5 py-16 text-center text-sm" style={{ color: style.mutedColor }}>{query || active ? "No transactions match your search." : "No saved transactions yet."}</p> : groups.map((group) => <section key={group.key}>
-        <div className="flex items-center justify-between gap-3 border-y px-4 py-3" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}33` }}>
+      {txns.length > 0 && <div className="trxn-int-history-disclosure border-y px-4 py-2 text-[10px] font-semibold" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}33`, color: style.mutedColor }}>SIMULATED TRANSACTIONS · NOT BANK CONFIRMED</div>}
+      {groups.length === 0 ? <p className="trxn-int-history-muted px-5 py-16 text-center text-sm" style={{ color: style.mutedColor }}>{query || active ? "No transactions match your search." : "No saved transactions yet."}</p> : groups.map((group) => <section key={group.key}>
+        <div className="trxn-int-history-group-header flex items-center justify-between gap-3 border-y px-4 py-3" style={{ backgroundColor: style.cardBg, borderColor: `${style.mutedColor}33` }}>
           <h2 className="min-w-0 truncate text-sm font-semibold">{group.label}</h2>
           {selected.visibility.amount && <span className="shrink-0 text-sm font-bold tabular-nums">{formatINR(group.total)}</span>}
         </div>
@@ -124,15 +124,15 @@ function TrxnIntHistoryRow({ txn, style, visibility, previewMode = false }: { tx
   const date = new Date(txn.createdAt);
   const status = statusMeta(txn.status);
   const receiverId = txn.upiId ? maskUpiId(txn.upiId) : txn.accountNumber ? maskAccount(txn.accountNumber) : txn.bankName;
-  return <Link to="/history/$txnId" params={{ txnId: txn.id }} onClick={previewMode ? (event) => event.preventDefault() : undefined} className={`grid ${visibility.receiverLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3 px-4 py-4`} style={{ backgroundColor: style.cardBg, color: style.textColor, gap: style.spacing, padding: style.padding, boxShadow: SHADOWS[style.shadow] }}>
+  return <Link to="/history/$txnId" params={{ txnId: txn.id }} onClick={previewMode ? (event) => event.preventDefault() : undefined} className={`trxn-int-history-row grid ${visibility.receiverLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3 px-4 py-4`} style={{ backgroundColor: style.cardBg, color: style.textColor, gap: style.spacing, padding: style.padding, boxShadow: SHADOWS[style.shadow] }}>
     {visibility.receiverLogo && <BankLogo bank={receiverBank} size="md" />}
     <span className="min-w-0" style={{ textAlign: style.receiverAlign }}>
-      <span className="block truncate text-[11px]" style={{ color: style.mutedColor }}>{txn.type === "received" ? "Payment from" : "Paid to"}</span>
+      <span className="trxn-int-history-muted block truncate text-[11px]" style={{ color: style.mutedColor }}>{txn.type === "received" ? "Payment from" : "Paid to"}</span>
       {visibility.receiverName && <span className="block truncate font-semibold">{txn.beneficiaryName}</span>}
-      {(visibility.receiverAccount || visibility.receiverBank) && <span className="block truncate text-xs" style={{ color: style.mutedColor }}>{visibility.receiverBank ? receiverBank?.name ?? txn.bankName : ""}{visibility.receiverBank && visibility.receiverAccount ? " · " : ""}{visibility.receiverAccount ? receiverId : ""}</span>}
-      {(visibility.date || visibility.time) && <span className="mt-1 block truncate text-[11px]" style={{ color: style.mutedColor }}>{visibility.date ? date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}{visibility.date && visibility.time ? " · " : ""}{visibility.time ? date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }) : ""}</span>}
-      <span className="mt-1 block truncate text-[10px]" style={{ color: style.mutedColor }}>App reference · {txn.txnId}</span>
-      {txn.type === "sent" && (visibility.senderBank || visibility.senderAccount) && <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[10px]" style={{ color: style.mutedColor }}>Debited from {visibility.senderLogo && <BankLogo bank={senderBank} size="sm" />} {visibility.senderBank ? txn.fromBankName || senderBank?.name || "Bank" : ""}{visibility.senderBank && visibility.senderAccount ? " · " : ""}{visibility.senderAccount ? txn.fromAccountMasked || "Account" : ""}</span>}
+      {(visibility.receiverAccount || visibility.receiverBank) && <span className="trxn-int-history-muted block truncate text-xs" style={{ color: style.mutedColor }}>{visibility.receiverBank ? receiverBank?.name ?? txn.bankName : ""}{visibility.receiverBank && visibility.receiverAccount ? " · " : ""}{visibility.receiverAccount ? receiverId : ""}</span>}
+      {(visibility.date || visibility.time) && <span className="trxn-int-history-muted mt-1 block truncate text-[11px]" style={{ color: style.mutedColor }}>{visibility.date ? date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}{visibility.date && visibility.time ? " · " : ""}{visibility.time ? date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }) : ""}</span>}
+      <span className="trxn-int-history-muted mt-1 block truncate text-[10px]" style={{ color: style.mutedColor }}>App reference · {txn.txnId}</span>
+      {txn.type === "sent" && (visibility.senderBank || visibility.senderAccount) && <span className="trxn-int-history-muted mt-1 flex min-w-0 items-center gap-1.5 truncate text-[10px]" style={{ color: style.mutedColor }}>Debited from {visibility.senderLogo && <BankLogo bank={senderBank} size="sm" />} {visibility.senderBank ? txn.fromBankName || senderBank?.name || "Bank" : ""}{visibility.senderBank && visibility.senderAccount ? " · " : ""}{visibility.senderAccount ? txn.fromAccountMasked || "Account" : ""}</span>}
       {visibility.utr && txn.utr && <span className="block truncate text-[10px]" style={{ color: style.mutedColor }}>Reference {txn.utr}</span>}
     </span>
     <span className="min-w-[5.5rem] shrink-0 text-right">
