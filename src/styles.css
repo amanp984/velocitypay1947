@@ -704,16 +704,19 @@ html[data-brand-header-background="set"] .app-branding-lockup {
 }
 
 .phone-pe-hero {
-  --pe-home-safe-header-space: max(0px, calc(28px + var(--app-safe-area-top, 0px) + var(--app-safe-area-top, 0px) - var(--pe-home-header-height, 60px)));
   background:
     radial-gradient(ellipse at 82% 18%, color-mix(in oklab, var(--pe-home-market-blue) 68%, transparent), transparent 58%),
     linear-gradient(126deg, color-mix(in oklab, var(--pe-home-market-blue) 88%, var(--pe-hero-brand)), color-mix(in oklab, var(--pe-home-market-blue) 74%, var(--pe-hero-brand)) 58%, color-mix(in oklab, var(--pe-home-market-blue) 62%, var(--pe-hero-brand)));
 }
+.phone-pe-video-container { pointer-events: none; }
 .phone-pe-home-video,
 .phone-pe-home-video-poster {
-  object-fit: cover;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: var(--phone-pe-video-fit, cover);
   object-position: var(--phone-pe-video-mobile-position, 50% 50%);
-  transform: scale(var(--phone-pe-video-mobile-scale, 1));
 }
 .phone-pe-hero-video-text-light,
 .phone-pe-hero-video-text-light .text-primary-foreground,
@@ -733,25 +736,20 @@ html[data-brand-header-background="set"] .app-branding-lockup {
   .phone-pe-home-video,
   .phone-pe-home-video-poster {
     object-position: var(--phone-pe-video-desktop-position, 50% 50%);
-    transform: scale(var(--phone-pe-video-desktop-scale, 1));
   }
 }
 .video-header-preview-mobile .phone-pe-home-video,
 .video-header-preview-mobile .phone-pe-home-video-poster {
   object-position: var(--phone-pe-video-mobile-position, 50% 50%);
-  transform: scale(var(--phone-pe-video-mobile-scale, 1));
 }
 .video-header-preview-desktop .phone-pe-home-video,
 .video-header-preview-desktop .phone-pe-home-video-poster {
   object-position: var(--phone-pe-video-desktop-position, 50% 50%);
-  transform: scale(var(--phone-pe-video-desktop-scale, 1));
 }
 .phone-pe-hero-header {
-  min-height: calc(var(--pe-home-header-height, 60px) + var(--pe-home-safe-header-space, 0px));
-  transform: translateY(-14%);
+  min-height: calc(var(--pe-home-header-height, 60px) + var(--app-safe-area-top, 0px));
+  padding-top: var(--app-safe-area-top, 0px);
 }
-.phone-pe-hero-copy { padding-bottom: max(0px, calc(1rem - var(--pe-home-safe-header-space, 0px))); }
-.phone-pe-home-actions { transform: translateY(var(--app-safe-area-top, 0px)); }
 .phone-pe-market-visual {
   position: absolute;
   z-index: 0;

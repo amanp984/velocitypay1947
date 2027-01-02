@@ -222,6 +222,7 @@ export function VideoHeaderManager() {
   const endCropDrag = () => { pointerStart.current = null; };
   const width = previewViewport === "mobile" ? 390 : 448;
   const heroHeight = settings.phonePeConfig.layout.heroHeight;
+  const previewHeroHeight = previewVisible && draft.enabled ? draft.height : heroHeight;
   const previewSettings = {
     ...settings,
     homeVideoHeader: normalizeHomeVideoHeaderConfig({ ...draft, enabled: previewVisible && draft.enabled, mobile: cropDraft.mobile, desktop: cropDraft.desktop }),
@@ -238,6 +239,9 @@ export function VideoHeaderManager() {
       <SectionTitle title="Video Header" subtitle="Upload a short, compressed MP4 or WebM background for the Home hero. Files stay in private storage." />
       <ToggleControl label="Enable video background" checked={draft.enabled} onChange={(enabled) => patch({ enabled })} />
       <ToggleControl label="Hide Header Content" description="Hide all header text, buttons and overlays to display the uploaded video clearly." checked={draft.hideHeaderContent} onChange={(hideHeaderContent) => patch({ hideHeaderContent })} />
+      <RangeControl label="Video Height" value={draft.height} min={140} max={440} step={10} onChange={(height) => patch({ height })} />
+      <label className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm"><span>Video Fit</span><select aria-label="Video Fit" value={draft.videoFit} onChange={(event) => patch({ videoFit: event.currentTarget.value === "contain" ? "contain" : "cover" })} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="cover">Cover</option><option value="contain">Contain</option></select></label>
+      <label className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm"><span>Video Position</span><select aria-label="Video Position" value={draft.videoPosition} onChange={(event) => patch({ videoPosition: event.currentTarget.value === "top" || event.currentTarget.value === "bottom" ? event.currentTarget.value : "center" })} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="top">Top</option><option value="center">Center</option><option value="bottom">Bottom</option></select></label>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => videoInputRef.current?.click()}><Upload className="h-4 w-4" />{videoFile || draft.videoPath ? "Replace video" : "Upload video"}</Button>
         {(videoFile || draft.videoPath) && <Button type="button" variant="outline" onClick={() => { setVideoFile(null); patch({ videoPath: "", enabled: false }); }}>Remove video</Button>}
@@ -266,7 +270,7 @@ export function VideoHeaderManager() {
         aria-label={`${previewViewport === "mobile" ? "Mobile" : "Desktop"} Home video crop preview`}
         data-testid="video-header-live-preview"
         className={`video-header-preview video-header-preview-${previewViewport} mx-auto overflow-hidden rounded-xl border border-border ${previewVisible && draft.enabled && videoUrl ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
-        style={{ width: `min(100%, ${width}px)`, height: `${heroHeight}px` }}
+        style={{ width: `min(100%, ${width}px)`, height: `${previewHeroHeight}px` }}
         onPointerDown={startCropDrag}
         onPointerMove={moveCropDrag}
         onPointerUp={endCropDrag}
@@ -292,10 +296,9 @@ export function VideoHeaderManager() {
     </Card>
 
     <Card className="space-y-3">
-      <SectionTitle title={`${previewViewport === "mobile" ? "Mobile" : "Desktop"} Crop`} subtitle="Drag the preview or adjust scale and position. Save Crop stores this viewport in the Admin draft." />
-      <RangeControl label="Scale" value={crop.scale} min={1} max={3} step={0.05} onChange={(scale) => patchCrop({ scale })} />
-      <RangeControl label="Horizontal position" value={crop.x} min={-50} max={50} step={1} onChange={(x) => patchCrop({ x })} />
-      <RangeControl label="Vertical position" value={crop.y} min={-50} max={50} step={1} onChange={(y) => patchCrop({ y })} />
+      <SectionTitle title={`${previewViewport === "mobile" ? "Mobile" : "Desktop"} Crop`} subtitle="Drag the preview or adjust horizontal and vertical crop. Save Crop stores this viewport in the Admin draft." />
+      <RangeControl label="Horizontal crop" value={crop.x} min={-50} max={50} step={1} onChange={(x) => patchCrop({ x })} />
+      <RangeControl label="Vertical crop" value={crop.y} min={-50} max={50} step={1} onChange={(y) => patchCrop({ y })} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => selectCrop(previewViewport, DEFAULT_HOME_VIDEO_HEADER_CONFIG[previewViewport])}><RotateCcw className="h-4 w-4" />Reset Crop</Button>
         <Button type="button" variant="outline" disabled={savingCrop || JSON.stringify(crop) === JSON.stringify(draft[previewViewport])} onClick={() => void saveCrop()}>{savingCrop ? "Saving crop…" : "Save Crop"}</Button>
@@ -318,7 +321,7 @@ function ToggleControl({ label, checked, onChange, description, disabled = false
 }
 
 function RangeControl({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) {
-  return <label className="block py-1 text-xs text-muted-foreground"><span className="mb-1 flex items-center justify-between gap-2"><span>{label}</span><span className="tabular-nums">{value}{label.toLowerCase().includes("opacity") ? "%" : ""}</span></span><input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.currentTarget.value))} className="w-full accent-primary" /></label>;
+  return <label className="block py-1 text-xs text-muted-foreground"><span className="mb-1 flex items-center justify-between gap-2"><span>{label}</span><span className="tabular-nums">{value}{label.toLowerCase().includes("opacity") ? "%" : label.toLowerCase().includes("height") ? "px" : ""}</span></span><input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.currentTarget.value))} className="w-full accent-primary" /></label>;
 }
 
 function useObjectUrl(file: File | null) {

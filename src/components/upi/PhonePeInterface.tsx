@@ -375,18 +375,24 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   const videoSource = settings.homeVideoHeaderVideoUrl;
   const posterSource = settings.homeVideoHeaderPosterUrl;
   const hideHeaderContent = videoHeader.hideHeaderContent;
+  const videoPositionBase = videoHeader.videoPosition === "top" ? 0 : videoHeader.videoPosition === "bottom" ? 100 : 50;
+  const resolveVideoPosition = (crop: typeof videoHeader.mobile) => {
+    const x = Math.min(100, Math.max(0, 50 + crop.x));
+    const y = Math.min(100, Math.max(0, videoPositionBase + crop.y));
+    return `${x}% ${y}%`;
+  };
   const canRenderVideo = videoHeader.enabled && Boolean(videoSource) && !videoFailed;
   const canShowVideo = canRenderVideo;
   const canShowPoster = videoHeader.enabled && Boolean(posterSource) && (videoFailed || !videoPlaying);
   const hasVideoSurface = (canShowVideo && videoPlaying) || canShowPoster;
   const videoTextContrast = videoHeader.textContrast === "dark" ? "phone-pe-hero-video-text-dark" : "phone-pe-hero-video-text-light";
   const videoCropStyle = {
-    "--phone-pe-video-mobile-position": `${50 + videoHeader.mobile.x}% ${50 + videoHeader.mobile.y}%`,
-    "--phone-pe-video-mobile-scale": videoHeader.mobile.scale,
-    "--phone-pe-video-desktop-position": `${50 + videoHeader.desktop.x}% ${50 + videoHeader.desktop.y}%`,
-    "--phone-pe-video-desktop-scale": videoHeader.desktop.scale,
+    "--phone-pe-video-fit": videoHeader.videoFit,
+    "--phone-pe-video-mobile-position": resolveVideoPosition(videoHeader.mobile),
+    "--phone-pe-video-desktop-position": resolveVideoPosition(videoHeader.desktop),
   } as CSSProperties;
   const videoSurfaceStyle = { ...videoCropStyle, opacity: videoPlaying ? videoHeader.videoOpacity / 100 : 0 };
+  const heroHeight = (videoHeader.enabled ? videoHeader.height : config.layout.heroHeight) * visualScale;
 
   useEffect(() => {
     setVideoFailed(false);
@@ -431,9 +437,11 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   return <Frame settings={settings} previewMode={previewMode} editorScreen="home">
     <div className={`phone-pe-home ${motionEnabled ? "" : "phone-pe-motion-off"}`}>
       {sections.home && <>
-      <PhonePeEditorLayer id="home.hero"><section className={`phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground ${hasVideoSurface ? videoTextContrast : ""}`} style={{ minHeight: `${config.layout.heroHeight * visualScale}px`, "--pe-home-header-height": `${config.layout.headerHeight * visualScale}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
-        {canShowVideo && <video ref={videoRef} key={videoSource} src={videoSource} poster={posterSource || undefined} aria-hidden="true" autoPlay={videoPlaying} loop={videoHeader.loop} muted={videoHeader.muted} playsInline preload={videoPlaying ? "metadata" : "none"} onLoadedMetadata={(event) => { event.currentTarget.playbackRate = videoHeader.playbackRate; }} onError={() => { setVideoFailed(true); setVideoPlaying(false); }} className="phone-pe-home-video pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" style={videoSurfaceStyle} />}
-        {canShowPoster && <img src={posterSource} alt="" aria-hidden="true" className="phone-pe-home-video-poster pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" style={videoCropStyle} />}
+      <PhonePeEditorLayer id="home.hero"><section className={`phone-pe-hero relative isolate flex flex-col justify-between px-5 pb-5 pt-0 text-primary-foreground ${hasVideoSurface ? videoTextContrast : ""}`} style={{ ...(videoHeader.enabled ? { height: `${heroHeight}px` } : {}), minHeight: `${heroHeight}px`, "--pe-home-header-height": `${config.layout.headerHeight * visualScale}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
+        {(canShowVideo || canShowPoster) && <div aria-hidden="true" className="phone-pe-video-container absolute inset-0 z-0 overflow-hidden">
+          {canShowVideo && <video ref={videoRef} key={videoSource} src={videoSource} poster={posterSource || undefined} autoPlay={videoPlaying} loop={videoHeader.loop} muted={videoHeader.muted} playsInline preload={videoPlaying ? "metadata" : "none"} onLoadedMetadata={(event) => { event.currentTarget.playbackRate = videoHeader.playbackRate; }} onError={() => { setVideoFailed(true); setVideoPlaying(false); }} className="phone-pe-home-video absolute inset-0 h-full w-full" style={videoSurfaceStyle} />}
+          {canShowPoster && <img src={posterSource} alt="" className="phone-pe-home-video-poster absolute inset-0 h-full w-full" style={videoCropStyle} />}
+        </div>}
         {!hideHeaderContent && hasVideoSurface && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundColor: videoHeader.overlayColor, opacity: videoHeader.overlayOpacity / 100 }} />}
         {!hideHeaderContent && hasVideoSurface && videoHeader.gradientOverlay && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={{ backgroundImage: `linear-gradient(145deg, ${videoHeader.overlayColor}00, ${videoHeader.overlayColor}99)`, opacity: videoHeader.overlayOpacity / 100 }} />}
         {!hideHeaderContent && !hasVideoSurface && config.layout.heroImageUrl && <><img src={config.layout.heroImageUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: config.colors.primary, opacity: 0.76 }} /></>}

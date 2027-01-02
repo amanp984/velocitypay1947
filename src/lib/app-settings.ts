@@ -882,9 +882,12 @@ export type HomeVideoCrop = {
 };
 
 export type HomeVideoHeaderConfig = {
-  version: 1;
+  version: 1 | 2;
   enabled: boolean;
   hideHeaderContent: boolean;
+  height: number;
+  videoFit: "cover" | "contain";
+  videoPosition: "top" | "center" | "bottom";
   videoPath: string;
   posterPath: string;
   videoOpacity: number;
@@ -908,9 +911,12 @@ export const DEFAULT_NIGHT_MODE_SCHEDULE: NightModeSchedule = {
 };
 
 export const DEFAULT_HOME_VIDEO_HEADER_CONFIG: HomeVideoHeaderConfig = {
-  version: 1,
+  version: 2,
   enabled: false,
   hideHeaderContent: false,
+  height: 250,
+  videoFit: "cover",
+  videoPosition: "top",
   videoPath: "",
   posterPath: "",
   videoOpacity: 100,
@@ -955,10 +961,21 @@ export function normalizeHomeVideoHeaderConfig(input?: Partial<HomeVideoHeaderCo
   const clamp = (value: unknown, min: number, max: number, fallback: number) =>
     typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
   const rates = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  const positions = ["top", "center", "bottom"] as const;
+  const isLegacyVideoHeader = source.version === 1;
+  const normalizeHeaderCrop = (input: unknown, fallback: HomeVideoCrop) => {
+    const crop = normalizeHomeVideoCrop(input, fallback);
+    return isLegacyVideoHeader ? { ...crop, y: fallback.y } : crop;
+  };
   return {
-    version: 1,
+    version: 2,
     enabled: source.enabled === true,
     hideHeaderContent: source.hideHeaderContent === true,
+    height: clamp(source.height, 140, 440, DEFAULT_HOME_VIDEO_HEADER_CONFIG.height),
+    videoFit: source.videoFit === "contain" ? "contain" : "cover",
+    videoPosition: isLegacyVideoHeader
+      ? DEFAULT_HOME_VIDEO_HEADER_CONFIG.videoPosition
+      : positions.find((position) => position === source.videoPosition) ?? DEFAULT_HOME_VIDEO_HEADER_CONFIG.videoPosition,
     videoPath,
     posterPath,
     videoOpacity: clamp(source.videoOpacity, 0, 100, DEFAULT_HOME_VIDEO_HEADER_CONFIG.videoOpacity),
@@ -970,8 +987,8 @@ export function normalizeHomeVideoHeaderConfig(input?: Partial<HomeVideoHeaderCo
     loop: source.loop !== false,
     muted: source.muted !== false,
     playbackRate: typeof source.playbackRate === "number" && rates.includes(source.playbackRate) ? source.playbackRate : 1,
-    mobile: normalizeHomeVideoCrop(source.mobile, DEFAULT_HOME_VIDEO_HEADER_CONFIG.mobile),
-    desktop: normalizeHomeVideoCrop(source.desktop, DEFAULT_HOME_VIDEO_HEADER_CONFIG.desktop),
+    mobile: normalizeHeaderCrop(source.mobile, DEFAULT_HOME_VIDEO_HEADER_CONFIG.mobile),
+    desktop: normalizeHeaderCrop(source.desktop, DEFAULT_HOME_VIDEO_HEADER_CONFIG.desktop),
   };
 }
 

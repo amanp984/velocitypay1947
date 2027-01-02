@@ -70,6 +70,48 @@ describe("independent saved appearance and transaction settings", () => {
     assert.deepEqual(normalized.mobile, { scale: 3, x: -50, y: 50 });
   });
 
+  it("persists the Video Header height, fit, position, and independent responsive crop", () => {
+    const baseline = getSettings();
+    const videoConfig = normalizeHomeVideoHeaderConfig({
+      ...DEFAULT_HOME_VIDEO_HEADER_CONFIG,
+      enabled: true,
+      height: 320,
+      videoFit: "contain",
+      videoPosition: "top",
+      mobile: { scale: 1.5, x: -12, y: 8 },
+      desktop: { scale: 2, x: 16, y: -10 },
+    });
+    const patch = splitForSave({ ...baseline, homeVideoHeader: videoConfig }, baseline);
+    const saved = patch.extras.homeVideoHeader as HomeVideoHeaderConfig;
+
+    assert.deepEqual(Object.keys(patch.extras), ["homeVideoHeader"]);
+    assert.equal(saved.height, 320);
+    assert.equal(saved.videoFit, "contain");
+    assert.equal(saved.videoPosition, "top");
+    assert.deepEqual(saved.mobile, { scale: 1.5, x: -12, y: 8 });
+    assert.deepEqual(saved.desktop, { scale: 2, x: 16, y: -10 });
+  });
+
+  it("moves legacy video crops to the top once and preserves new vertical crop adjustments", () => {
+    const legacy = normalizeHomeVideoHeaderConfig({
+      version: 1,
+      enabled: true,
+      mobile: { scale: 1.5, x: 8, y: 30 },
+      desktop: { scale: 1.25, x: -4, y: -24 },
+    });
+    const configured = normalizeHomeVideoHeaderConfig({
+      version: 2,
+      videoPosition: "center",
+      mobile: { scale: 1.5, x: 8, y: 30 },
+    });
+
+    assert.equal(legacy.version, 2);
+    assert.equal(legacy.videoPosition, "top");
+    assert.equal(legacy.mobile.y, 0);
+    assert.equal(legacy.desktop.y, 0);
+    assert.equal(configured.mobile.y, 30);
+  });
+
   it("keeps Home video media as storage paths and defaults to muted looping playback", () => {
     const config = normalizeHomeVideoHeaderConfig({
       ...DEFAULT_HOME_VIDEO_HEADER_CONFIG,
