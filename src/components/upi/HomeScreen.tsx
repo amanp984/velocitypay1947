@@ -118,7 +118,7 @@ function ScanFab({ naaavii = false }: { naaavii?: boolean }) {
 function NaaaviiHome({ settings, groups, chips }: { settings: AppSettings; groups: HomeGroup[]; chips: string[] }) {
   return (
     <div className="min-h-screen w-full bg-muted/40 text-foreground flex justify-center">
-      <div className="app-screen naaavii-page naaavii-home-scroll min-h-screen w-full max-w-md bg-background pb-28">
+      <div className="app-screen naaavii-page min-h-screen w-full max-w-md bg-background pb-28">
         <header className="flex items-center justify-between gap-3 px-5 pb-2 pt-0">
           <AppBrandingLockup settings={settings} background={false} className="min-w-0 flex-1" />
           <Link to="/history" aria-label="Transaction history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Bell className="h-5 w-5" /></Link>

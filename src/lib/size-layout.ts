@@ -15,7 +15,7 @@ export type IconStep = "small" | "normal" | "large" | "xl";
 export type TxnCardStep = "compact" | "normal" | "large" | "xl";
 
 export type SizeLayoutConfig = {
-  uiScale: number;        // 0.75 – 1.3
+  uiScale: number;        // 0.85 – 1.15
   width: WidthPreset;
   fontSize: FontStep;
   radius: number;         // 0 – 32 px
@@ -43,6 +43,7 @@ export const DEFAULT_SIZE_LAYOUT: SizeLayoutConfig = {
 };
 
 export const UI_SCALE_STEPS = [0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3];
+export const GLOBAL_UI_SCALE_STEPS = [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15];
 export const HEADER_GAP_STEPS = [0, 8, 16, 24, 32, 40, 56];
 export const HEADER_GAP_LABELS: Record<number, string> = {
   0: "None",
@@ -98,7 +99,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 export function normalizeSizeLayout(raw: unknown): SizeLayoutConfig {
   const p = (raw ?? {}) as Partial<SizeLayoutConfig>;
   return {
-    uiScale: clamp(Number(p.uiScale) || 1, 0.75, 1.3),
+    uiScale: clamp(Number(p.uiScale) || 1, 0.85, 1.15),
     width: WIDTH_PRESETS[p.width as WidthPreset] ? (p.width as WidthPreset) : "normal",
     fontSize: FONT_STEPS[p.fontSize as FontStep] ? (p.fontSize as FontStep) : "md",
     radius: clamp(typeof p.radius === "number" ? p.radius : 16, 0, 32),
@@ -110,6 +111,23 @@ export function normalizeSizeLayout(raw: unknown): SizeLayoutConfig {
     bhScale: clamp(Number(p.bhScale) || 1, 0.75, 1.3),
     homeScale: clamp(Number(p.homeScale) || 1, 0.75, 1.3),
   };
+}
+
+export function stepGlobalUiScale(current: number, direction: -1 | 1) {
+  const safeCurrent = Number.isFinite(current) ? clamp(current, 0.85, 1.15) : 1;
+  let nearestIndex = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < GLOBAL_UI_SCALE_STEPS.length; index += 1) {
+    const candidate = GLOBAL_UI_SCALE_STEPS[index];
+    if (candidate === undefined) continue;
+    const distance = Math.abs(candidate - safeCurrent);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestIndex = index;
+    }
+  }
+  const nextIndex = clamp(nearestIndex + direction, 0, GLOBAL_UI_SCALE_STEPS.length - 1);
+  return GLOBAL_UI_SCALE_STEPS[nextIndex] ?? DEFAULT_SIZE_LAYOUT.uiScale;
 }
 
 /** Root font size (px) for a screen — rem-based UI scales with this. */
@@ -131,12 +149,12 @@ export function applySizeLayout(cfg: SizeLayoutConfig) {
   root.style.setProperty("--screen-pad", `${1.25 * w.pad}rem`);
   root.style.setProperty("--card-gap", `${0.75 * gap}rem`);
   root.style.setProperty("--ui-density", `${1 * gap}rem`);
-  root.style.setProperty("--icon-scale", String(ICON_STEPS[cfg.iconSize].mult));
-  root.style.setProperty("--txn-scale", String(TXN_CARD_STEPS[cfg.txnCard].mult));
-  root.style.setProperty("--header-gap", `${cfg.headerGap}px`);
-  root.style.setProperty("--radius", `${cfg.radius}px`);
-  root.style.setProperty("--radius-card", `${Math.round(cfg.radius * 1.5)}px`);
-  root.style.setProperty("--radius-button", `${cfg.radius}px`);
+  root.style.setProperty("--icon-scale", String(ICON_STEPS[cfg.iconSize].mult * cfg.uiScale));
+  root.style.setProperty("--txn-scale", String(TXN_CARD_STEPS[cfg.txnCard].mult * cfg.uiScale));
+  root.style.setProperty("--header-gap", `${cfg.headerGap * cfg.uiScale}px`);
+  root.style.setProperty("--radius", `${cfg.radius * cfg.uiScale}px`);
+  root.style.setProperty("--radius-card", `${Math.round(cfg.radius * 1.5 * cfg.uiScale)}px`);
+  root.style.setProperty("--radius-button", `${cfg.radius * cfg.uiScale}px`);
   root.dataset.widthPreset = cfg.width;
 }
 

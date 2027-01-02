@@ -38,6 +38,7 @@ import { BankLogo } from "@/components/upi/BankLogo";
 import { useBankRecord } from "@/hooks/use-bank-record";
 import { getBankByName } from "@/lib/banks";
 import { DEFAULT_PHONE_PE_CONFIG, FONTS, normalizeBrandingConfig, type AppSettings, type PhonePeAction, type PhonePeConfig } from "@/lib/app-settings";
+import { normalizeSizeLayout } from "@/lib/size-layout";
 import { formatINR, setDraft, buildDraftFrom, type Transaction } from "@/lib/upi-store";
 import type { MyAccount } from "@/lib/upi-store";
 import { statusMeta } from "@/lib/screen-config";
@@ -282,7 +283,19 @@ function safeRoute(value: string): AppRoute {
   return ROUTES.has(value as AppRoute) ? value as AppRoute : "/";
 }
 
-function phonePeStyle(config: PhonePeConfig): CSSProperties {
+function phonePeVisualScale(settings: AppSettings, screen: PhonePeEditorScreen) {
+  const sizeLayout = normalizeSizeLayout(settings.sizeLayout);
+  const screenScale = screen === "home"
+    ? sizeLayout.homeScale
+    : screen === "history"
+      ? sizeLayout.bhScale
+      : screen === "details" || screen === "success" || screen === "receipt"
+        ? sizeLayout.receiptScale
+        : 1;
+  return sizeLayout.uiScale * screenScale;
+}
+
+function phonePeStyle(config: PhonePeConfig, scale = 1): CSSProperties {
   const { colors, layout, typography } = config;
   return {
     "--pe-primary": colors.primary,
@@ -292,12 +305,13 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
     "--pe-text": colors.text,
     "--pe-success": colors.success,
     "--pe-error": colors.error,
-    "--pe-radius": `${layout.cardRadius}px`,
-    "--pe-button-radius": `${layout.buttonRadius}px`,
-    "--pe-gap": `${layout.sectionSpacing}px`,
-    "--pe-nav-height": `${layout.navHeight}px`,
-    "--pe-font-size": `${typography.fontSize}px`,
-    "--pe-icon-size": `${typography.iconSize}px`,
+    "--pe-ui-scale": String(scale),
+    "--pe-radius": `${layout.cardRadius * scale}px`,
+    "--pe-button-radius": `${layout.buttonRadius * scale}px`,
+    "--pe-gap": `${layout.sectionSpacing * scale}px`,
+    "--pe-nav-height": `${layout.navHeight * scale}px`,
+    "--pe-font-size": `${typography.fontSize * scale}px`,
+    "--pe-icon-size": `${typography.iconSize * scale}px`,
     "--pe-motion": layout.animationSpeed === "none" ? "0ms" : layout.animationSpeed === "fast" ? "120ms" : layout.animationSpeed === "slow" ? "360ms" : "220ms",
     "--primary": "var(--app-brand-color, " + colors.primary + ")",
     "--primary-foreground": "#ffffff",
@@ -312,11 +326,11 @@ function phonePeStyle(config: PhonePeConfig): CSSProperties {
     "--input": "color-mix(in srgb, var(--pe-text) 20%, var(--pe-background))",
     "--success": colors.success,
     "--destructive": colors.error,
-    "--radius": `${layout.cardRadius}px`,
+    "--radius": `${layout.cardRadius * scale}px`,
     backgroundColor: colors.background,
     color: colors.text,
     fontFamily: FONTS[typography.fontKey]?.family ?? FONTS.roboto.family,
-    fontSize: `${typography.fontSize}px`,
+    fontSize: `${typography.fontSize * scale}px`,
   } as CSSProperties;
 }
 
@@ -332,18 +346,19 @@ function Frame({ settings, children, previewMode = false, editorScreen = "home",
   const responsiveViewport = useResponsiveEditorViewport();
   const editor = inheritedEditor ?? customerEditorContext(config.editor, editorScreen, responsiveViewport);
   const adminEditing = inheritedEditor?.editable === true;
-  const homeScroll = editorScreen === "home" && !previewMode && !adminEditing;
+  const visualScale = phonePeVisualScale(settings, editorScreen);
   const viewportWidth: Record<PhonePeEditorViewport, number> = { smallMobile: 320, standardMobile: 390, largeMobile: 430, tablet: 768, desktop: 1024 };
   const stopPreviewLinks: React.MouseEventHandler<HTMLDivElement> | undefined = previewMode ? (event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault(); onClickCapture?.(event); } : onClickCapture;
-  return <PhonePeEditorProvider value={editor}><div className={`app-screen ${previewMode ? "app-screen-preview" : ""} ${homeScroll ? "phone-pe-home-scroll" : ""} phone-pe-page mx-auto min-h-screen w-full ${adminEditing ? "" : "max-w-md"} ${previewMode ? "" : editorScreen === "details" ? "pb-safe" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config), maxWidth: adminEditing ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div></PhonePeEditorProvider>;
+  return <PhonePeEditorProvider value={editor}><div className={`app-screen ${previewMode ? "app-screen-preview" : ""} phone-pe-page mx-auto min-h-screen w-full ${adminEditing ? "" : "max-w-md"} ${previewMode ? "" : editorScreen === "details" ? "pb-safe" : "pb-24"}`} onClickCapture={stopPreviewLinks} style={{ ...phonePeStyle(config, visualScale), maxWidth: adminEditing ? `${viewportWidth[editor.viewport]}px` : undefined }}>{children}</div></PhonePeEditorProvider>;
 }
 
 function PhonePeBranding({ settings, screen, className = "", foregroundColor }: { settings: AppSettings; screen: PhonePeEditorScreen; className?: string; foregroundColor?: string }) {
   const branding = normalizeBrandingConfig(settings.branding);
-  const height = Math.max(52, branding.logoSize + branding.headerSpacing * 2);
+  const scale = phonePeVisualScale(settings, screen);
+  const height = Math.max(52, branding.logoSize + branding.headerSpacing * 2) * scale;
   return <div className={`app-branding-lockup relative w-full overflow-hidden ${className}`} style={{ height: `${height}px`, color: branding.brandColor || foregroundColor || "var(--foreground)", fontFamily: FONTS[branding.fontKey]?.family ?? FONTS.jakarta.family }}>
-    {branding.logoVisible && settings.appLogoUrl && <span className="phone-pe-logo-anchor absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${branding.logoX}%`, top: `${branding.logoY}%`, width: `${branding.logoSize}px`, height: `${branding.logoSize}px` }}><PhonePeEditorLayer id={`${screen}.brand.logo`} screen={screen}><img src={settings.appLogoUrl} alt="" aria-hidden="true" className="pointer-events-none h-full w-full object-contain" /></PhonePeEditorLayer></span>}
-    <div className="absolute max-w-[42%] -translate-x-1/2 -translate-y-1/2 leading-tight" style={{ left: `${branding.nameX}%`, top: `${branding.nameY}%`, textAlign: branding.textAlignment, fontSize: `${branding.fontSize}px`, fontWeight: branding.fontWeight }}>
+    {branding.logoVisible && settings.appLogoUrl && <span className="phone-pe-logo-anchor absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${branding.logoX}%`, top: `${branding.logoY}%`, width: `${branding.logoSize * scale}px`, height: `${branding.logoSize * scale}px` }}><PhonePeEditorLayer id={`${screen}.brand.logo`} screen={screen}><img src={settings.appLogoUrl} alt="" aria-hidden="true" className="pointer-events-none h-full w-full object-contain" /></PhonePeEditorLayer></span>}
+    <div className="absolute max-w-[42%] -translate-x-1/2 -translate-y-1/2 leading-tight" style={{ left: `${branding.nameX}%`, top: `${branding.nameY}%`, textAlign: branding.textAlignment, fontSize: `${branding.fontSize * scale}px`, fontWeight: branding.fontWeight }}>
       <PhonePeEditorLayer id={`${screen}.brand.name`} screen={screen}><p className="truncate">{settings.appName || "Application"}</p></PhonePeEditorLayer>
       {branding.tagline && <PhonePeEditorLayer id={`${screen}.brand.tagline`} screen={screen}><p className="mt-0.5 truncate text-[0.72em] font-normal opacity-75">{branding.tagline}</p></PhonePeEditorLayer>}
     </div>
@@ -352,6 +367,7 @@ function PhonePeBranding({ settings, screen, className = "", foregroundColor }: 
 
 export function PhonePeHome({ settings, previewMode = false }: { settings: AppSettings; previewMode?: boolean }) {
   const config = settings.phonePeConfig;
+  const visualScale = phonePeVisualScale(settings, "home");
   const videoHeader = settings.homeVideoHeader;
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -415,7 +431,7 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
   return <Frame settings={settings} previewMode={previewMode} editorScreen="home">
     <div className={`phone-pe-home ${motionEnabled ? "" : "phone-pe-motion-off"}`}>
       {sections.home && <>
-      <PhonePeEditorLayer id="home.hero"><section className={`phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground ${hasVideoSurface ? videoTextContrast : ""}`} style={{ minHeight: `${config.layout.heroHeight}px`, "--pe-home-header-height": `${config.layout.headerHeight}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
+      <PhonePeEditorLayer id="home.hero"><section className={`phone-pe-hero relative isolate flex flex-col justify-between overflow-hidden px-5 pb-5 pt-0 text-primary-foreground ${hasVideoSurface ? videoTextContrast : ""}`} style={{ minHeight: `${config.layout.heroHeight * visualScale}px`, "--pe-home-header-height": `${config.layout.headerHeight * visualScale}px`, "--pe-hero-brand": settings.branding.headerBackground || config.colors.primary } as CSSProperties}>
         {canShowVideo && <video ref={videoRef} key={videoSource} src={videoSource} poster={posterSource || undefined} aria-hidden="true" autoPlay={videoPlaying} loop={videoHeader.loop} muted={videoHeader.muted} playsInline preload={videoPlaying ? "metadata" : "none"} onLoadedMetadata={(event) => { event.currentTarget.playbackRate = videoHeader.playbackRate; }} onError={() => { setVideoFailed(true); setVideoPlaying(false); }} className="phone-pe-home-video pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" style={videoSurfaceStyle} />}
         {canShowPoster && <img src={posterSource} alt="" aria-hidden="true" className="phone-pe-home-video-poster pointer-events-none absolute inset-0 z-0 h-full w-full object-cover" style={videoCropStyle} />}
         {!hideHeaderContent && hasVideoSurface && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundColor: videoHeader.overlayColor, opacity: videoHeader.overlayOpacity / 100 }} />}
@@ -448,7 +464,7 @@ export function PhonePeHome({ settings, previewMode = false }: { settings: AppSe
           <PhonePeEditorLayer id="home.eyebrow"><p className="phone-pe-hero-eyebrow text-sm font-semibold">{homeCopy.heroEyebrow}</p></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.title"><h1 className="mt-1 text-2xl font-bold leading-tight">{homeCopy.heroTitle}</h1></PhonePeEditorLayer>
           <PhonePeEditorLayer id="home.subtitle"><p className="mt-2 text-sm opacity-80">{homeCopy.heroSubtitle}</p></PhonePeEditorLayer>
-          <PhonePeEditorLayer id="home.heroButton" heroHeight={config.layout.heroHeight}><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{homeCopy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
+          <PhonePeEditorLayer id="home.heroButton" heroHeight={config.layout.heroHeight}><Link to="/balance" className="phone-pe-hero-cta mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" style={{ borderRadius: `${config.layout.buttonRadius * visualScale}px` }}><PhonePeEditorLayer id="home.heroButton.label"><span>{homeCopy.heroButton}</span></PhonePeEditorLayer><PhonePeEditorLayer id="home.heroButton.icon"><ArrowRight className="h-4 w-4" /></PhonePeEditorLayer></Link></PhonePeEditorLayer>
         </div>
         <PhonePeEditorLayer id="home.hero.demoNotice"><p className="phone-pe-market-caption">{"\n"}</p></PhonePeEditorLayer></>}
         {!hideHeaderContent && videoHeader.enabled && videoSource && <button type="button" aria-label={videoPlaying ? "Pause Home background video" : "Play Home background video"} aria-pressed={videoPlaying} onClick={() => { if (videoFailed) setVideoFailed(false); setVideoPlaying((playing) => !playing); }} className="phone-pe-video-playback absolute bottom-2 left-2 z-20 inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-[10px] font-semibold">
@@ -540,13 +556,14 @@ const DEFAULT_NAV = [
 export function PhonePeBottomNav({ settings, previewMode = false, previewHistory = false }: { settings: AppSettings; previewMode?: boolean; previewHistory?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const config = settings.phonePeConfig;
+  const visualScale = normalizeSizeLayout(settings.sizeLayout).uiScale;
   const historyScreen = previewHistory || pathname === "/history" || pathname === "/history/";
   const inheritedEditor = useContext(EditorContext);
   const viewport = useResponsiveEditorViewport();
   const editor = inheritedEditor ?? customerEditorContext(config.editor, "navigation", viewport);
   if (!config.sections.navigation || (!previewMode && (pathname.startsWith("/admin") || pathname === "/pay/amount" || pathname === "/pay/pin"))) return null;
   const tabs = config.navigation.length === 5 ? config.navigation : DEFAULT_NAV;
-  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} ${historyScreen ? "phone-pe-history-light" : ""} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: historyScreen ? config.history.pageBackground : config.colors.background }}>
+  return <PhonePeEditorProvider value={editor}><PhonePeEditorLayer id="navigation.bar" screen="navigation"><nav aria-label="Main navigation" className={`${previewMode ? "sticky" : "fixed"} ${historyScreen ? "phone-pe-history-light" : ""} phone-pe-nav inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-5 items-end border-t border-border bg-background/95 px-1 pt-2 backdrop-blur`} style={{ minHeight: `${config.layout.navHeight * visualScale}px`, paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", backgroundColor: historyScreen ? config.history.pageBackground : config.colors.background }}>
     {tabs.map((tab, index) => {
       const defaultTab = DEFAULT_NAV.find((item) => item.id === tab.id) ?? DEFAULT_NAV[index] ?? DEFAULT_NAV[0];
       const Icon = iconComponents[tab.icon as keyof typeof iconComponents] ?? defaultTab.icon;
@@ -773,7 +790,7 @@ function PhonePeSuccessTransactionView({ txn, settings, extraSlot, previewMode }
     {mode === "success" && config.sections.success && <PhonePeEditorLayer id="success.banner" screen="success"><div className="px-5 py-4 text-primary-foreground" style={{ backgroundColor: settings.branding.headerBackground || (successful ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : config.colors.primary) }}>{config.receipt.showSuccessIcon && <PhonePeEditorLayer id="success.icon" screen="success"><div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-foreground" style={{ color: successful ? config.receipt.successIconColor : config.colors.error }}><StatusIcon className="h-8 w-8" /></div></PhonePeEditorLayer>}<PhonePeEditorLayer id="success.status" screen="success"><h1 className="mt-3 text-center text-xl font-bold">{successful ? "Payment Successful" : status.label}</h1></PhonePeEditorLayer><PhonePeEditorLayer id="success.dateTime" screen="success"><p className="mt-1 text-center text-sm">{time}</p></PhonePeEditorLayer><p className="mt-1 text-center text-[10px]">{statusUi(txn.status).message}</p><p className="mt-1 break-all text-center text-[9px]">App reference · {txn.txnId}</p><p className="mt-1 text-center text-[10px] font-semibold">SIMULATED · NOT BANK CONFIRMED</p></div></PhonePeEditorLayer>}
     {!config.sections.success && <PhonePeEditorLayer id="details.header" screen="details"><header className="flex min-h-24 flex-col gap-1 px-4 py-3 text-primary-foreground" style={{ backgroundColor: settings.branding.headerBackground || (successful ? config.receipt.headerColor : txn.status === "failed" ? config.colors.error : config.colors.primary) }}><div className="flex min-w-0 items-center gap-3"><PhonePeEditorLayer id="details.back" screen="details"><Link to="/history" aria-label="Back to history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-primary-foreground/10"><ArrowLeft className="h-6 w-6" /></Link></PhonePeEditorLayer><PhonePeBranding settings={settings} screen="details" className="min-w-0 flex-1" foregroundColor="var(--primary-foreground)" /></div><div className="pl-[3.25rem]"><PhonePeEditorLayer id="details.status" screen="details"><h1 className="text-xl font-bold">{successful ? "Transaction Successful" : status.label}</h1></PhonePeEditorLayer><PhonePeEditorLayer id="details.dateTime" screen="details"><p className="mt-1 text-sm opacity-90">{time}</p></PhonePeEditorLayer><p className="mt-1 text-[10px] opacity-90">{statusUi(txn.status).message}</p><PhonePeEditorLayer id="details.header.disclosure" screen="details"><p className="mt-1 text-[10px] font-semibold">SIMULATED · NOT BANK CONFIRMED</p></PhonePeEditorLayer></div></header></PhonePeEditorLayer>}
     <main className="min-h-screen space-y-3 px-2 pb-8 pt-3" style={{ backgroundColor: config.receipt.pageBackground }}>
-      <section className="rounded-[var(--pe-radius)] border border-border bg-card p-5" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
+      <section className="rounded-[var(--pe-radius)] border border-border bg-card p-5" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale * phonePeVisualScale(settings, editorScreen)}px` }}>
         <PhonePeEditorLayer id={`${editorScreen}.recipient`} screen={editorScreen}>{config.receipt.showRecipient && <><PhonePeEditorLayer id={`${editorScreen}.recipient.heading`} screen={editorScreen}><h2 className="text-xl font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2></PhonePeEditorLayer><div className={`mt-6 grid ${config.receipt.showLogo ? "grid-cols-[3rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-start gap-4`}>{config.receipt.showLogo && <PhonePeEditorLayer id={`${editorScreen}.recipient.logo`} screen={editorScreen}><BankLogo bank={receiverBank} size="md" /></PhonePeEditorLayer>}<div className="min-w-0"><PhonePeEditorLayer id={`${editorScreen}.recipient.name`} screen={editorScreen}><p className="break-words text-lg font-medium">{txn.beneficiaryName}</p></PhonePeEditorLayer>{maskedRecipient && <PhonePeEditorLayer id={`${editorScreen}.recipient.account`} screen={editorScreen}><p className="mt-1 break-all text-base text-muted-foreground">{txn.upiId ? `UPI ID: ${txn.upiId}` : maskedRecipient}</p></PhonePeEditorLayer>}<PhonePeEditorLayer id={`${editorScreen}.recipient.bank`} screen={editorScreen}><p className="mt-1 break-words text-base text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p></PhonePeEditorLayer></div><PhonePeEditorLayer id={`${editorScreen}.recipient.amount`} screen={editorScreen}><p className="shrink-0 text-right text-xl font-bold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer></div></>}</PhonePeEditorLayer>
         <PhonePeEditorLayer id={`${editorScreen}.account`} screen={editorScreen}>{config.receipt.showBankingInfo && txn.accountNumber && <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.5fr)] gap-3 border-y border-border py-4 text-base"><PhonePeEditorLayer id={`${editorScreen}.account.holderLabel`} screen={editorScreen}><span className="text-muted-foreground">{config.receipt.labels.bankingName}</span></PhonePeEditorLayer><span className="text-muted-foreground">:</span><span className="min-w-0"><PhonePeEditorLayer id={`${editorScreen}.account.holder`} screen={editorScreen}><span className="block break-words">{txn.beneficiaryName}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.account.numberLabel`} screen={editorScreen}><span className="mt-1 block break-all text-muted-foreground">{config.receipt.labels.bankAccount}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.account.number`} screen={editorScreen}><span className="block break-all text-muted-foreground">{maskPhonePeAccount(txn.accountNumber)}</span></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.account.verification`} screen={editorScreen}><span className="mt-1 block text-xs font-medium text-muted-foreground">{config.receipt.labels.verification}</span></PhonePeEditorLayer></span></div>}</PhonePeEditorLayer>
       <PhonePeEditorLayer id={`${editorScreen}.transfer`} screen={editorScreen}>{config.sections.details && (config.receipt.showTransaction || config.receipt.showSource || config.receipt.showDateTime || config.receipt.showPaymentMethod || config.receipt.showStatus) && <><Button type="button" variant="ghost" onClick={() => setTransferOpen((open) => !open)} aria-expanded={transferOpen} className="mt-2 h-auto w-full justify-between px-0 py-5 text-left text-base font-medium"><span className="inline-flex items-center gap-3"><PhonePeEditorLayer id={`${editorScreen}.transfer.icon`} screen={editorScreen}><ReceiptText className="h-6 w-6" /></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.transfer.heading`} screen={editorScreen}><span>{config.receipt.labels.transferDetails}</span></PhonePeEditorLayer></span><ChevronDown className={`h-5 w-5 transition-transform ${transferOpen ? "rotate-180" : ""}`} /></Button>{transferOpen && <div className="space-y-5 border-t border-border pt-4">{config.receipt.showTransaction && txn.txnId && <CopyRow label={applicationReferenceLabel(config)} value={txn.txnId} onCopy={() => void copy("Application transaction reference", txn.txnId)} idPrefix={`${editorScreen}.transaction`} screen={editorScreen} />}{config.receipt.showSource && <div><PhonePeEditorLayer id={`${editorScreen}.source.label`} screen={editorScreen}><p className="text-sm text-muted-foreground">{txn.type === "received" ? "Received through" : config.receipt.labels.debitedFrom}</p></PhonePeEditorLayer><div className={`mt-3 grid ${config.receipt.showLogo ? "grid-cols-[3rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-center gap-3`}>{config.receipt.showLogo && <PhonePeEditorLayer id={`${editorScreen}.source.logo`} screen={editorScreen}><BankLogo bank={senderBank} size="md" /></PhonePeEditorLayer>}<div className="min-w-0"><PhonePeEditorLayer id={`${editorScreen}.source.bank`} screen={editorScreen}><p className="text-base font-semibold">{senderBank?.name ?? txn.fromBankName ?? "Source bank unavailable"}</p></PhonePeEditorLayer><PhonePeEditorLayer id={`${editorScreen}.source.account`} screen={editorScreen}><p className="break-all text-sm text-muted-foreground">{maskedSource || "Account number unavailable"}</p></PhonePeEditorLayer></div><PhonePeEditorLayer id={`${editorScreen}.source.amount`} screen={editorScreen}><p className="shrink-0 text-base font-semibold tabular-nums">{formatINR(txn.amount)}</p></PhonePeEditorLayer></div></div>}{config.receipt.showTransaction && txn.utr && <CopyRow label={config.receipt.labels.reference} value={txn.utr} onCopy={() => void copy("Reference number", txn.utr)} idPrefix={`${editorScreen}.reference`} screen={editorScreen} />}{config.receipt.showDateTime && <DetailRow label={config.receipt.labels.dateTime} value={time} idPrefix={`${editorScreen}.dateTime`} screen={editorScreen} />}{config.receipt.showPaymentMethod && <DetailRow label={config.receipt.labels.paymentMethod} value={`${paymentMethodLabel(txn.paymentMethod, txn.upiId)} · simulated`} idPrefix={`${editorScreen}.paymentMethod`} screen={editorScreen} />}{config.receipt.showStatus && <DetailRow label={config.receipt.labels.status} value={`${status.label} · simulated`} idPrefix={`${editorScreen}.statusRow`} screen={editorScreen} />}</div>}</>}</PhonePeEditorLayer>
@@ -839,13 +856,13 @@ function PhonePeTransactionDetailsView({ txn, settings, extraSlot, previewMode }
       <PhonePeEditorLayer id="details.location.icon" screen="details"><span role="img" aria-label="No transaction location recorded" title="No transaction location recorded" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/10 text-primary-foreground"><MapPin className="h-5 w-5" aria-hidden="true" /></span></PhonePeEditorLayer>
     </header></PhonePeEditorLayer>
     <main className="space-y-3 px-4 pb-28 pt-2" style={{ backgroundColor: config.receipt.pageBackground }}>
-      <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-card sm:p-5" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
+      <PhonePeEditorLayer id="details.card" screen="details"><section className="rounded-[var(--pe-radius)] border border-border bg-card p-4 shadow-card sm:p-5" style={{ backgroundColor: config.receipt.backgroundColor, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale * phonePeVisualScale(settings, "details")}px` }}>
         <PhonePeEditorLayer id="details.recipient" screen="details">{config.receipt.showRecipient && <>
           <PhonePeEditorLayer id="details.recipient.heading" screen="details"><h2 className="text-base font-bold">{txn.type === "received" ? "Received from" : "Paid to"}</h2></PhonePeEditorLayer>
           <div className={`mt-4 grid ${config.receipt.showLogo ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"} items-start gap-2 sm:gap-3`}>
             {config.receipt.showLogo && <PhonePeEditorLayer id="details.recipient.logo" screen="details"><BankLogo bank={receiverBank} size="md" className="!rounded-full" /></PhonePeEditorLayer>}
             <div className="min-w-0">
-              <PhonePeEditorLayer id="details.recipient.name" screen="details"><p className="truncate text-sm font-medium sm:text-base">{txn.beneficiaryName}</p></PhonePeEditorLayer>
+              <PhonePeEditorLayer id="details.recipient.name" screen="details"><p className="break-words text-sm font-medium leading-snug sm:text-base">{txn.beneficiaryName}</p></PhonePeEditorLayer>
               {maskedRecipient && <PhonePeEditorLayer id="details.recipient.account" screen="details"><p className="mt-1 truncate text-[13px] text-muted-foreground">{txn.accountNumber ? maskedRecipient : `UPI ID · ${maskedRecipient}`}</p></PhonePeEditorLayer>}
               <PhonePeEditorLayer id="details.recipient.bank" screen="details"><p className="mt-1 truncate text-[13px] text-muted-foreground">{receiverBank?.name ?? txn.bankName ?? "Bank details unavailable"}</p></PhonePeEditorLayer>
             </div>
@@ -1076,7 +1093,7 @@ export function PhonePeReceiptPreview({ txn, settings, previewMode = false }: { 
   const senderBank = senderById ?? senderByName ?? senderFallback;
   const date = new Date(txn.createdAt);
   return <Frame settings={settings} previewMode={previewMode} editorScreen="receipt"><div className="min-h-screen p-3" style={{ backgroundColor: config.receipt.headerColor }}>
-    <PhonePeEditorLayer id="receipt.card"><article className="mx-auto flex w-full max-w-[340px] flex-col overflow-hidden border border-border shadow-card" style={{ aspectRatio: `${config.receipt.width} / ${config.receipt.height}`, borderRadius: `${config.layout.cardRadius}px`, backgroundColor: config.receipt.backgroundColor, color: config.colors.text, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale}px` }}>
+    <PhonePeEditorLayer id="receipt.card"><article className="mx-auto flex w-full max-w-[340px] flex-col overflow-hidden border border-border shadow-card" style={{ aspectRatio: `${config.receipt.width} / ${config.receipt.height}`, borderRadius: `${config.layout.cardRadius * phonePeVisualScale(settings, "receipt")}px`, backgroundColor: config.receipt.backgroundColor, color: config.colors.text, fontSize: `${config.typography.fontSize * config.receipt.fontSizeScale * phonePeVisualScale(settings, "receipt")}px` }}>
       <PhonePeEditorLayer id="receipt.header"><div className="px-3 pt-3 text-center">
         {config.receipt.showSuccessIcon && <span className="mx-auto grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: config.receipt.successIconColor, color: "white" }}><Check className="h-5 w-5" /></span>}
         <PhonePeEditorLayer id="receipt.status"><p className="mt-2 text-[10px] font-bold" style={{ color: config.receipt.headerColor }}>{txn.status === "success" ? "SIMULATED PAYMENT SUCCESSFUL" : `SIMULATED ${statusMeta(txn.status).label.toUpperCase()}`}</p></PhonePeEditorLayer>

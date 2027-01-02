@@ -679,25 +679,6 @@ input, select, textarea, button { font-size: inherit; max-width: 100%; }
   padding-top: var(--app-safe-area-top);
 }
 .app-screen-preview { --app-safe-area-top: 0px; padding-top: 0; }
-.phone-pe-home-scroll,
-.pure-phone-home-scroll,
-.naaavii-home-scroll,
-.paytm-home-scroll {
-  min-height: 0 !important;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-}
-.phone-pe-home-scroll {
-  height: calc(100dvh - var(--pe-nav-height, 64px) - 1rem - max(0.45rem, env(safe-area-inset-bottom)));
-}
-.pure-phone-home-scroll,
-.naaavii-home-scroll {
-  height: calc(100dvh - 4rem - max(0.5rem, env(safe-area-inset-bottom)) - 0.5rem);
-}
-.paytm-home-scroll {
-  height: calc(100dvh - var(--paytm-nav-height, 64px) - env(safe-area-inset-bottom) - 1rem);
-}
 .screen-pad { padding-left: var(--screen-pad, 1.25rem); padding-right: var(--screen-pad, 1.25rem); }
 .pt-safe { padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - var(--app-safe-area-top, 0px))); }
 

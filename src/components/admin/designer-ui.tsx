@@ -109,12 +109,36 @@ export function opts(arr: readonly string[]) {
 }
 
 /** Sticky phone frame used for live previews. */
-export function PhoneFrame({ title, children }: { title: string; children: ReactNode }) {
+export function PhoneFrame({
+  title,
+  children,
+  width = 340,
+  zoom = 100,
+}: {
+  title: string;
+  children: ReactNode;
+  width?: number;
+  zoom?: number;
+}) {
   return (
     <div className="sticky top-24">
       <div className="mb-2 text-xs font-semibold text-muted-foreground">{title}</div>
-      <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[2rem] border-[10px] border-foreground/85 bg-background shadow-xl">
-        <div className="max-h-[70vh] overflow-y-auto">{children}</div>
+      <div
+        className="mx-auto w-full overflow-hidden rounded-[2rem] border-[10px] border-foreground/85 bg-background shadow-xl"
+        style={{ width: `${width + 20}px`, maxWidth: "100%" }}
+        data-preview-width={width}
+      >
+        <div
+          className="max-h-[70vh] overflow-y-auto"
+          style={{
+            width: `${width}px`,
+            maxWidth: "100%",
+            transform: `scale(${zoom / 100})`,
+            transformOrigin: "top center",
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

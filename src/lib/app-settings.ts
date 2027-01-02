@@ -1307,7 +1307,7 @@ export function applyTheme(s: AppSettings) {
   const sizeLayout = normalizeSizeLayout(s.sizeLayout);
   applySizeLayout(sizeLayout);
   const activeScreenScale = Number(root.dataset.screenScale) || 1;
-  root.style.fontSize = `${(paytm ? paytmConfig.typography.baseSize : rootFontSize(sizeLayout, activeScreenScale)) * textScaleFactor}px`;
+  root.style.fontSize = `${(paytm ? paytmConfig.typography.baseSize * sizeLayout.uiScale : rootFontSize(sizeLayout, activeScreenScale)) * textScaleFactor}px`;
 
   const accent = ACCENTS[s.accent] ?? ACCENTS.green;
   const primary = naaavii
@@ -1363,9 +1363,10 @@ export function applyTheme(s: AppSettings) {
   }
 
   const preset = UI_PRESETS[s.uiPreset] ?? UI_PRESETS.classic;
-  root.style.setProperty("--radius", preset.radius);
-  root.style.setProperty("--radius-card", s.cardRadiusOverride || (phonePe ? `${phonePeConfig.layout.cardRadius}px` : paytm ? `${paytmConfig.layout.cardRadius}px` : naaavii ? naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : preset.cardRadius));
-  root.style.setProperty("--radius-button", s.buttonRadiusOverride || (phonePe ? `${phonePeConfig.layout.buttonRadius}px` : paytm ? `${paytmConfig.layout.buttonRadius}px` : naaavii ? naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : preset.buttonRadius));
+  const scaleRadius = (value: string) => `calc(${value} * ${sizeLayout.uiScale})`;
+  root.style.setProperty("--radius", scaleRadius(preset.radius));
+  root.style.setProperty("--radius-card", scaleRadius(s.cardRadiusOverride || (phonePe ? `${phonePeConfig.layout.cardRadius}px` : paytm ? `${paytmConfig.layout.cardRadius}px` : naaavii ? naaaviiConfig.cardRadius : purePhone ? purePhoneConfig.cardRadius : preset.cardRadius)));
+  root.style.setProperty("--radius-button", scaleRadius(s.buttonRadiusOverride || (phonePe ? `${phonePeConfig.layout.buttonRadius}px` : paytm ? `${paytmConfig.layout.buttonRadius}px` : naaavii ? naaaviiConfig.buttonRadius : purePhone ? purePhoneConfig.buttonRadius : preset.buttonRadius)));
   const densityMap: Record<string, string> = { compact: "0.75rem", cozy: "1rem", comfortable: "1.25rem" };
   root.style.setProperty(
     "--ui-density",

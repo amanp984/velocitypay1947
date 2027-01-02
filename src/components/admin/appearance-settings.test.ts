@@ -26,6 +26,18 @@ describe("independent saved appearance and transaction settings", () => {
     assert.deepEqual(patch.extras, { nightModeSchedule: schedule });
   });
 
+  it("persists Global UI Scale through only the existing sizeLayout setting", () => {
+    const baseline = getSettings();
+    const patch = splitForSave({
+      ...baseline,
+      sizeLayout: { ...baseline.sizeLayout, uiScale: 1.1 },
+    }, baseline);
+
+    assert.deepEqual(patch.core, {});
+    assert.deepEqual(Object.keys(patch.extras), ["sizeLayout"]);
+    assert.equal((patch.extras.sizeLayout as typeof baseline.sizeLayout).uiScale, 1.1);
+  });
+
   it("switches on the Asia/Kolkata schedule across midnight and follows the system when unscheduled", () => {
     const schedule: NightModeSchedule = { enabled: true, startTime: "22:00", endTime: "06:00", timeZone: "Asia/Kolkata" };
     assert.equal(resolveThemeMode("light", schedule, new Date("2027-01-01T16:30:00.000Z"), false), "dark");

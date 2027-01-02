@@ -9,7 +9,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { RotateCcw, Save } from "lucide-react";
-import { useAppSettings, applyTheme, type AppSettings } from "@/lib/app-settings";
+import { Button } from "@/components/ui/button";
+import { useAppSettings, applySettingsRecord, applyTheme, type AppSettings } from "@/lib/app-settings";
 import { adminSaveAllSettings } from "@/lib/admin.functions";
 import { splitForSave } from "./AppearanceManager";
 import { Card, PrimaryButton, SectionTitle } from "./ui";
@@ -19,6 +20,7 @@ import { usePrimaryAccount, useTransactions } from "@/lib/upi-store";
 import {
   DEFAULT_SIZE_LAYOUT,
   FONT_STEPS,
+  GLOBAL_UI_SCALE_STEPS,
   HEADER_GAP_LABELS,
   HEADER_GAP_STEPS,
   ICON_STEPS,
@@ -29,8 +31,15 @@ import {
   WIDTH_PRESETS,
   applySizeLayout,
   normalizeSizeLayout,
+  stepGlobalUiScale,
   type SizeLayoutConfig,
 } from "@/lib/size-layout";
+
+const DEVICE_PREVIEWS = [
+  { label: "Small Mobile", width: 360 },
+  { label: "Standard Mobile", width: 390 },
+  { label: "Large Mobile", width: 430 },
+] as const;
 
 function StepSlider<T extends string>({
   label,
@@ -107,6 +116,8 @@ export function SizeLayoutManager() {
   const save = useServerFn(adminSaveAllSettings);
   const [cfg, setCfg] = useState<SizeLayoutConfig>(() => normalizeSizeLayout(saved.sizeLayout));
   const [saving, setSaving] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState(390);
+  const [previewZoom, setPreviewZoom] = useState(100);
 
   const dirty = useMemo(
     () => JSON.stringify(cfg) !== JSON.stringify(normalizeSizeLayout(saved.sizeLayout)),
@@ -133,9 +144,11 @@ export function SizeLayoutManager() {
     setSaving(true);
     try {
       const next: AppSettings = { ...saved, sizeLayout: cfg };
-      const { core, extras } = splitForSave(next);
-      await save({ data: { core, extras } });
-      applyTheme(next);
+      const { core, extras } = splitForSave(next, saved);
+      const record = await save({ data: { core, extras } });
+      const confirmed = applySettingsRecord(record);
+      applyTheme(confirmed);
+      setCfg(normalizeSizeLayout(confirmed.sizeLayout));
       toast.success("✓ Size & Layout saved");
     } catch (e) {
       toast.error(`Save failed: ${(e as Error).message}`);
@@ -151,18 +164,23 @@ export function SizeLayoutManager() {
         subtitle="Control the overall size and spacing of the app. Preview updates instantly; press Save to apply everywhere."
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_480px]">
         <div className="space-y-4">
           <Card>
             <p className="mb-3 text-sm font-semibold">Global</p>
             <div className="space-y-4">
-              <NumSlider
-                label="Overall UI scale"
-                value={cfg.uiScale}
-                steps={UI_SCALE_STEPS}
-                format={pct}
-                onChange={(v) => set("uiScale", v)}
-              />
+              <div role="group" aria-label="Global UI Scale" className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-medium text-muted-foreground">Global UI Scale</span>
+                  <span data-testid="global-ui-scale-value" aria-live="polite" className="text-sm font-semibold tabular-nums text-foreground">{pct(cfg.uiScale)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" aria-label="Decrease Global UI Scale" disabled={cfg.uiScale <= (GLOBAL_UI_SCALE_STEPS[0] ?? 0.85)} onClick={() => set("uiScale", stepGlobalUiScale(cfg.uiScale, -1))}>−</Button>
+                  <Button type="button" variant="outline" size="sm" aria-label="Increase Global UI Scale" disabled={cfg.uiScale >= (GLOBAL_UI_SCALE_STEPS.at(-1) ?? 1.15)} onClick={() => set("uiScale", stepGlobalUiScale(cfg.uiScale, 1))}>+</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => set("uiScale", DEFAULT_SIZE_LAYOUT.uiScale)}><RotateCcw className="h-4 w-4" />Reset to Default</Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">Adjusts customer-facing text, icons, controls, cards, and spacing from 85% to 115%.</p>
+              </div>
               <SelectField
                 label="Width preset"
                 value={cfg.width}
@@ -257,9 +275,22 @@ export function SizeLayoutManager() {
           </div>
         </div>
 
-        <PhoneFrame title="Live preview — Balance & History">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-3">
+            <div role="group" aria-label="Device size preview" className="flex flex-wrap gap-1">
+              {DEVICE_PREVIEWS.map((device) => <Button key={device.width} type="button" size="sm" variant={previewWidth === device.width ? "default" : "outline"} aria-pressed={previewWidth === device.width} onClick={() => setPreviewWidth(device.width)}>{device.label}</Button>)}
+            </div>
+            <div role="group" aria-label="Preview Zoom" className="flex flex-wrap items-center justify-end gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Preview Zoom {previewZoom}%</span>
+              <Button type="button" size="sm" variant="outline" aria-label="Decrease preview zoom" disabled={previewZoom <= 60} onClick={() => setPreviewZoom((value) => Math.max(60, value - 10))}>−</Button>
+              <Button type="button" size="sm" variant="outline" aria-label="Increase preview zoom" disabled={previewZoom >= 140} onClick={() => setPreviewZoom((value) => Math.min(140, value + 10))}>+</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setPreviewZoom(100)}>Reset zoom</Button>
+            </div>
+          </div>
+          <PhoneFrame title={`Live preview — Balance & History · ${previewWidth}px`} width={previewWidth} zoom={previewZoom}>
           <BnhScreen settings={previewSettings} account={account} txns={txns} previewMode />
-        </PhoneFrame>
+          </PhoneFrame>
+        </div>
       </div>
     </div>
   );

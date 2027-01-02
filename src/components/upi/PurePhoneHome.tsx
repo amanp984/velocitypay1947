@@ -57,7 +57,7 @@ export function PurePhoneHome({ settings, previewMode = false }: { settings: App
 
   return (
     <div className="min-h-screen w-full bg-background text-foreground">
-      <main className={`app-screen ${previewMode ? "app-screen-preview" : "pure-phone-home-scroll"} pure-phone-page mx-auto min-h-screen w-full max-w-md pb-28`} style={style}>
+      <main className={`app-screen ${previewMode ? "app-screen-preview" : ""} pure-phone-page mx-auto min-h-screen w-full max-w-md pb-28`} style={style}>
         <section className="pure-phone-hero flex min-h-[19rem] flex-col justify-between bg-primary px-5 pb-6 pt-0 text-primary-foreground">
           <div className="flex items-center justify-between gap-3">
             <AppBrandingLockup settings={settings} background={false} foregroundColor="var(--primary-foreground)" className="min-w-0 flex-1" />

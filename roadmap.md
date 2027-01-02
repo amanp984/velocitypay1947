@@ -113,3 +113,8 @@
 - [ ] Resolve the automatic `/favicon.ico` 404 without creating or editing an icon; this request explicitly forbids visual asset changes
 - [ ] Complete the PHONE PE Home Help shortcut destination after the owner identifies an existing Help screen; verify the safe-area behavior on an Android device if provided
 - [ ] Verify Video Header Hide Header Content save/reload and real-video playback in the password-gated Admin preview when that session is available
+- [x] Remove fixed-height nested Home scrollers from every interface preset and preserve normal document scrolling
+- [x] Add a persistent 85%–115% Global UI Scale, separate from Admin preview zoom
+- [x] Add Small, Standard, and Large Mobile device-size preview controls
+- [x] Verify Home, Search, Alerts, Balance, History, Details, and Success/receipt at 360–430px and 85%/115% using a browser-only transaction fixture with external writes blocked
+- [ ] Verify Global UI Scale Admin save/reload and live synchronization with an authorized password-gated Admin session
