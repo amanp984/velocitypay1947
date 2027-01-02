@@ -112,3 +112,4 @@
 - [ ] Verify PHONE PE Admin icon replacement/save round-trip in a password-authenticated session; the Admin gate prevented end-to-end testing
 - [ ] Resolve the automatic `/favicon.ico` 404 without creating or editing an icon; this request explicitly forbids visual asset changes
 - [ ] Complete the PHONE PE Home Help shortcut destination after the owner identifies an existing Help screen; verify the safe-area behavior on an Android device if provided
+- [ ] Verify Video Header Hide Header Content save/reload and real-video playback in the password-gated Admin preview when that session is available

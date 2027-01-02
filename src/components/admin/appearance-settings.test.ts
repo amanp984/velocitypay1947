@@ -71,6 +71,32 @@ describe("independent saved appearance and transaction settings", () => {
     assert.equal(config.muted, true);
   });
 
+  it("persists Hide Header Content independently while preserving video playback, crop, and opacity settings", () => {
+    const baseline = getSettings();
+    const mobile = { scale: 1.75, x: -12, y: 8 };
+    const videoConfig = normalizeHomeVideoHeaderConfig({
+      ...DEFAULT_HOME_VIDEO_HEADER_CONFIG,
+      enabled: true,
+      hideHeaderContent: true,
+      videoPath: "branding/home-video-11111111-2222-4333-8444-555555555555.mp4",
+      videoOpacity: 78,
+      overlayOpacity: 24,
+      mobile,
+    });
+    const patch = splitForSave({ ...baseline, homeVideoHeader: videoConfig }, baseline);
+
+    assert.deepEqual(Object.keys(patch.extras), ["homeVideoHeader"]);
+    assert.deepEqual(patch.core, {});
+    const saved = patch.extras.homeVideoHeader as HomeVideoHeaderConfig;
+    assert.equal(saved.hideHeaderContent, true);
+    assert.equal(saved.videoOpacity, 78);
+    assert.equal(saved.overlayOpacity, 24);
+    assert.deepEqual(saved.mobile, mobile);
+    const { hideHeaderContent: defaultHidden, ...legacyConfig } = DEFAULT_HOME_VIDEO_HEADER_CONFIG;
+    assert.equal(defaultHidden, false);
+    assert.equal(normalizeHomeVideoHeaderConfig(legacyConfig).hideHeaderContent, false);
+  });
+
   it("saves CLASSIC transaction selection without replacing global appearance", () => {
     const baseline = getSettings();
     const patch = splitForSave({

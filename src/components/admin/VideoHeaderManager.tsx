@@ -237,6 +237,7 @@ export function VideoHeaderManager() {
     <Card className="space-y-3">
       <SectionTitle title="Video Header" subtitle="Upload a short, compressed MP4 or WebM background for the Home hero. Files stay in private storage." />
       <ToggleControl label="Enable video background" checked={draft.enabled} onChange={(enabled) => patch({ enabled })} />
+      <ToggleControl label="Hide Header Content" description="Hide all header text, buttons and overlays to display the uploaded video clearly." checked={draft.hideHeaderContent} onChange={(hideHeaderContent) => patch({ hideHeaderContent })} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => videoInputRef.current?.click()}><Upload className="h-4 w-4" />{videoFile || draft.videoPath ? "Replace video" : "Upload video"}</Button>
         {(videoFile || draft.videoPath) && <Button type="button" variant="outline" onClick={() => { setVideoFile(null); patch({ videoPath: "", enabled: false }); }}>Remove video</Button>}
@@ -253,7 +254,7 @@ export function VideoHeaderManager() {
 
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionTitle title="Live Home Header Preview" subtitle="Drag the video to adjust its crop. The video stays inside the banner behind the text." />
+        <SectionTitle title="Live Home Header Preview" subtitle={draft.hideHeaderContent ? "Drag the video to adjust its crop. Header content is hidden in this preview." : "Drag the video to adjust its crop. The video stays inside the banner behind the text."} />
         <Button type="button" variant="outline" onClick={() => setPreviewVisible((visible) => !visible)}>{previewVisible ? "Pause Video Preview" : "Preview Changes"}</Button>
       </div>
       <div className="flex gap-2">
@@ -312,8 +313,8 @@ export function VideoHeaderManager() {
   </div>;
 }
 
-function ToggleControl({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return <label className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm last:border-b-0"><span>{label}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} className="h-4 w-4 accent-primary disabled:opacity-50" /></label>;
+function ToggleControl({ label, checked, onChange, description, disabled = false }: { label: string; checked: boolean; onChange: (value: boolean) => void; description?: string; disabled?: boolean }) {
+  return <label className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm last:border-b-0"><span className="min-w-0"><span className="block">{label}</span>{description && <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span>}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} className="h-4 w-4 shrink-0 accent-primary disabled:opacity-50" /></label>;
 }
 
 function RangeControl({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) {

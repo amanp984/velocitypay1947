@@ -884,6 +884,7 @@ export type HomeVideoCrop = {
 export type HomeVideoHeaderConfig = {
   version: 1;
   enabled: boolean;
+  hideHeaderContent: boolean;
   videoPath: string;
   posterPath: string;
   videoOpacity: number;
@@ -909,6 +910,7 @@ export const DEFAULT_NIGHT_MODE_SCHEDULE: NightModeSchedule = {
 export const DEFAULT_HOME_VIDEO_HEADER_CONFIG: HomeVideoHeaderConfig = {
   version: 1,
   enabled: false,
+  hideHeaderContent: false,
   videoPath: "",
   posterPath: "",
   videoOpacity: 100,
@@ -956,6 +958,7 @@ export function normalizeHomeVideoHeaderConfig(input?: Partial<HomeVideoHeaderCo
   return {
     version: 1,
     enabled: source.enabled === true,
+    hideHeaderContent: source.hideHeaderContent === true,
     videoPath,
     posterPath,
     videoOpacity: clamp(source.videoOpacity, 0, 100, DEFAULT_HOME_VIDEO_HEADER_CONFIG.videoOpacity),
